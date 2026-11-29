@@ -157,7 +157,7 @@ export const COURSE_SESSIONS: CourseSession[] = [
     ],
     activity:
       'Participants will explore a sample dataset and understand a complete research workflow from dataset to experimental evaluation.',
-    keynote: { name: 'Mr. Mahir and Tashrif', role: 'Team Lead, Research Ustad', designation: 'Research Co-ordinator' },
+    keynote: { name: 'Mr. Mahir and Tashrif', role: 'Team Lead, Research Ustad', designation: 'Research Co-Ordinator' },
     guest: { name: 'Anichur Rahman', role: 'Founder & CEO, Research Ustad', designation: 'PhD Student, Georgia Southern University, USA' },
   },
   {
@@ -181,7 +181,7 @@ export const COURSE_SESSIONS: CourseSession[] = [
     activity:
       'Live demonstration of an AI-assisted research workflow from idea to literature review.',
     keynote: { name: 'Md. Jahidul Islam', role: 'Advisor, Research Ustad ', designation: 'Ph.D. Student (Applied Computing) at Georgia Southern University, USA' },
-    guest: { name: 'Saikat Islam Khan', role: 'Advisor, Research Ustad (USA)', designation: 'Graduate Research Assistant at Rensselaer Polytechnic Institute, USA' },
+    guest: { name: 'Saikat Islam Khan', role: 'Advisor, Research Ustad', designation: 'Graduate Research Assistant at Rensselaer Polytechnic Institute, USA' },
   },
 ];
 

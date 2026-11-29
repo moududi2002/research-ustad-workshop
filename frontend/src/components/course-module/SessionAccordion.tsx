@@ -124,6 +124,7 @@ export default function SessionAccordion({ sessions }: SessionAccordionProps) {
                           {session.keynote.name}
                         </dd>
                         <dd className="text-sm text-slate-500">{session.keynote.role}</dd>
+                        <dd className="text-sm text-slate-600">{session.keynote.designation}</dd>
                       </div>
 
                       <div>
@@ -134,6 +135,7 @@ export default function SessionAccordion({ sessions }: SessionAccordionProps) {
                           {session.guest.name}
                         </dd>
                         <dd className="text-sm text-slate-500">{session.guest.role}</dd>
+                        <dd className="text-sm text-slate-600">{session.guest.designation}</dd>
                       </div>
                     </dl>
                   </div>

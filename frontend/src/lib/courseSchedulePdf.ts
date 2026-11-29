@@ -281,6 +281,16 @@ function renderRow(d: jsPDF, s: CourseSession, y: number, dry: boolean): number 
     y4 = block(d, dry, [label], x4, y4, 6.8, 'bold', C.muted);
     y4 = block(d, dry, wrap(d, p.name, w4, 9, 'bold'), x4, y4 + 0.3, 9, 'bold', C.navy);
     y4 = block(d, dry, wrap(d, p.role, w4, 8), x4, y4, 8, 'normal', C.muted);
+    y4 = block(
+      d,
+      dry,
+      wrap(d, p.designation, w4, 7.5),
+      x4,
+      y4 + 0.2,
+      7.5,
+      'italic',
+      C.blue
+    );
     y4 += 2.4;
   });
 
