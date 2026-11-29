@@ -284,23 +284,6 @@ export default function ResearchFoundationPage() {
           </p>
 
           <h2 className="mt-3 font-display text-3xl font-extrabold">
-            Start Your Research Journey with Confidence
-          </h2>
-
-          <p className="mt-5 leading-8 text-slate-600">
-            This course is designed for students, recent graduates,
-            and aspiring researchers who want to understand the
-            fundamentals of academic research and prepare for
-            meaningful research activities.
-          </p>
-        </div>
-
-        <div className="mx-auto max-w-3xl text-center">
-          <p className="text-sm font-bold uppercase tracking-widest text-[#3A5A78]">
-            About the Course
-          </p>
-
-          <h2 className="mt-3 font-display text-3xl font-extrabold">
             Five Saturdays, one proposal
           </h2>
 
