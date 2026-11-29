@@ -9,6 +9,7 @@ export const COURSE_BASE_PATH = '/research-foundation-course-2026';
 export interface Speaker {
   name: string;
   role: string;
+  designation: string;
 }
 
 export interface SessionDate {
@@ -82,8 +83,8 @@ export const COURSE_SESSIONS: CourseSession[] = [
       'Building a Personal Research Career Roadmap',
     ],
     activity: 'Mapping Your Research Goals',
-    keynote: { name: 'Anichur Rahman', role: 'CEO, RU (USA)' },
-    guest: { name: 'Dr. Abu Saleh Musa Miah', role: 'Advisor, RU (Japan)' },
+    keynote: { name: 'Anichur Rahman', role: 'Founder & CEO, Research Ustad', designation: 'PhD Student, Georgia Southern University, USA' },
+    guest: { name: 'Dr. Abu Saleh Musa Miah', role: 'Advisor, Research Ustad', designation: 'Postdoctoral Researcher, The University of Aizu , Japan' },
   },
   {
     number: 2,
@@ -106,8 +107,8 @@ export const COURSE_SESSIONS: CourseSession[] = [
       'Avoiding Summary-Only Literature Reviews',
     ],
     activity: 'Identify a Research Gap from Selected Papers',
-    keynote: { name: 'Dipanjali Kundu', role: 'Advisor, RU' },
-    guest: { name: 'Md. Jahidul Islam', role: 'Advisor, RU (USA)' },
+    keynote: { name: 'Dipanjali Kundu', role: 'Advisor, Research Ustad', designation: 'Lecturer, Dept. of CSE, NITER' },
+    guest: { name: 'Md. Jahidul Islam', role: 'Advisor, Research Ustad', designation: 'Ph.D. Student (Applied Computing) at Georgia Southern University, USA'},
   },
   {
     number: 3,
@@ -133,8 +134,8 @@ export const COURSE_SESSIONS: CourseSession[] = [
       'Common Mistakes in Research Methodology and Proposal Writing',
     ],
     activity: 'Design a Methodology for a Sample Research Problem',
-    keynote: { name: 'Dr. Abu Saleh Musa Miah', role: 'Advisor, RU (Japan)' },
-    guest: { name: 'Mr. NHM Arafat', role: 'Mentor, RU (USA)' },
+    keynote: { name: 'Dr. Abu Saleh Musa Miah', role: 'Advisor, Research Ustad', designation: 'Postdoctoral Researcher, The University of Aizu , Japan' },
+    guest: { name: 'Mr. NHM Arafat', role: 'Mentor, Research Ustad ', designation: 'Ph.D. Candidate, University of Toledo, USA' },
   },
   {
     number: 4,
@@ -156,8 +157,8 @@ export const COURSE_SESSIONS: CourseSession[] = [
     ],
     activity:
       'Participants will explore a sample dataset and understand a complete research workflow from dataset to experimental evaluation.',
-    keynote: { name: 'Mr. Mahir and Tashrif', role: 'Team Lead, RU' },
-    guest: { name: 'Anichur Rahman', role: 'CEO, RU (USA)' },
+    keynote: { name: 'Mr. Mahir and Tashrif', role: 'Team Lead, Research Ustad', designation: 'Research Co-ordinator' },
+    guest: { name: 'Anichur Rahman', role: 'Founder & CEO, Research Ustad', designation: 'PhD Student, Georgia Southern University, USA' },
   },
   {
     number: 5,
@@ -179,8 +180,8 @@ export const COURSE_SESSIONS: CourseSession[] = [
     ],
     activity:
       'Live demonstration of an AI-assisted research workflow from idea to literature review.',
-    keynote: { name: 'Md. Jahidul Islam', role: 'Advisor, RU (USA)' },
-    guest: { name: 'Saikat Islam Khan Bappi', role: 'Advisor, RU (USA)' },
+    keynote: { name: 'Md. Jahidul Islam', role: 'Advisor, Research Ustad ', designation: 'Ph.D. Student (Applied Computing) at Georgia Southern University, USA' },
+    guest: { name: 'Saikat Islam Khan', role: 'Advisor, Research Ustad (USA)', designation: 'Graduate Research Assistant at Rensselaer Polytechnic Institute, USA' },
   },
 ];
 
