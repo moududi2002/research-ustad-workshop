@@ -32,22 +32,21 @@ export const COURSE = {
   name: 'Research Foundation Course-2026',
   batch: 'Batch-01',
   summary:
-    'A comprehensive introductory program for undergraduate and master’s students who are passionate about research but unsure where to begin.',
+    'The Research Foundation Course is a comprehensive introductory program designed for undergraduate and master’s students who are passionate about pursuing research but are unsure where to begin.',
   description:
-    'This course provides a structured roadmap to develop a strong research foundation by covering essential topics, including research fundamentals, literature review, research methodology, scientific writing and publication strategies. By the end of the program, participants will gain the knowledge, confidence and direction needed to take their first step toward becoming independent researchers and contributing to high-quality scientific research.',
+    'This course provides a structured roadmap to develop a strong research foundation by covering essential topics, including research fundamentals, literature review, research methodology, scientific writing, and publication strategies. By the end of the program, participants will gain the knowledge, confidence, and direction needed to take their first step toward becoming independent researchers and contributing to high-quality scientific research.',
   audience: 'Undergraduate and MSc students',
   audienceFocus: [
     'Higher Study Plan',
     'BSc & MSc Thesis Project',
     'Area Focused',
   ],
-  medium:
-    'Live sessions on Zoom. Session links are shared in a dedicated WhatsApp group.',
+  medium: 'Zoom (Live) + WhatsApp Group (Session Link Sharing).',
 } as const;
 
 export const COURSE_FACTS = [
   { label: 'Total Sessions', value: '05', note: 'Live classes' },
-  { label: 'Session Pattern', value: '1 / week', note: 'One session each week' },
+  { label: 'Session Pattern', value: '01 / week', note: 'One session per week' },
   { label: 'Duration', value: '1.30–2.00 H', note: 'Per session' },
   { label: 'Medium', value: 'Zoom', note: 'Live + WhatsApp Group' },
   { label: 'Session Time', value: 'TBA', note: 'To be announced' },
@@ -57,18 +56,18 @@ export const COURSE_FACTS = [
 export const COURSE_AWARDS = [
   {
     title: 'Certificate of Completion',
-    description: 'Awarded to all participants who complete the course.',
+    description: 'For all participants.',
   },
   {
     title: 'Outstanding Research Learner Award',
-    description: 'Top 2 participants: the most attentive and dedicated learners.',
+    description: 'Top 2 participants (Most Attentive & Dedicated).',
   },
 ] as const;
 
 export const COURSE_SESSIONS: CourseSession[] = [
   {
     number: 1,
-    date: { day: '15', month: 'AUG', weekday: 'Saturday' },
+    date: { day: '19', month: 'DEC', weekday: 'Saturday' },
     title: 'Research Mindset and the Complete Research Journey',
     tag: 'Research Overview',
     topics: [
@@ -88,7 +87,7 @@ export const COURSE_SESSIONS: CourseSession[] = [
   },
   {
     number: 2,
-    date: { day: '22', month: 'AUG', weekday: 'Saturday' },
+    date: { day: '26', month: 'DEC', weekday: 'Saturday' },
     title: 'Finding a Research Topic and Conducting a Meaningful Literature Review',
     tag: 'Topic Selection & LR',
     topics: [
@@ -112,7 +111,7 @@ export const COURSE_SESSIONS: CourseSession[] = [
   },
   {
     number: 3,
-    date: { day: '29', month: 'AUG', weekday: 'Saturday' },
+    date: { day: '02', month: 'JAN', weekday: 'Saturday' },
     title: 'Designing a Research Methodology and Developing a Thesis Proposal',
     tag: 'Methodology Design & Proposal',
     topics: [
@@ -139,12 +138,12 @@ export const COURSE_SESSIONS: CourseSession[] = [
   },
   {
     number: 4,
-    date: { day: '05', month: 'SEP', weekday: 'Saturday' },
+    date: { day: '09', month: 'JAN', weekday: 'Saturday' },
     title:
       'Introducing AI/ML, Data Science, Data Analytics using Python: Experimental Design',
     tag: 'AI, ML & Experimental Research',
     topics: [
-      'Introduction to Artificial Intelligence AI, ML and DL',
+      'Introduction to Artificial Intelligence AI, ML, and DL',
       'Overview of Cybersecurity and Its Research Opportunities',
       'Introduction to Data Analysis using Python',
       'Understanding Datasets and Data Preprocessing',
@@ -162,7 +161,7 @@ export const COURSE_SESSIONS: CourseSession[] = [
   },
   {
     number: 5,
-    date: { day: '12', month: 'SEP', weekday: 'Saturday' },
+    date: { day: '16', month: 'JAN', weekday: 'Saturday' },
     title:
       'How to Use Technological Tools and Live Prompt Engineering for Researchers (AI & Relevant Tools)',
     tag: 'AI-Powered Research Workflow',
