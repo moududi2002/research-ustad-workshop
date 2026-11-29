@@ -49,7 +49,7 @@ export const COURSE_FACTS = [
   { label: 'Session Pattern', value: '01 / week', note: 'One session per week' },
   { label: 'Duration', value: '1.30–2.00 H', note: 'Per session' },
   { label: 'Medium', value: 'Zoom', note: 'Live + WhatsApp Group' },
-  { label: 'Session Time', value: 'TBA', note: 'To be announced' },
+{ label: 'Session Time', value: '8:00 PM', note: 'BST (UTC+6)' },
   { label: 'Course Fee', value: '৳499', note: 'Early Bird · Regular ৳999' },
 ] as const;
 

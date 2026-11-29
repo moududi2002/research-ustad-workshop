@@ -7,6 +7,8 @@ import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import Footer from '@/components/Footer';
 import PayFooter from '@/components/PayFooter';
+import { COURSE_SESSIONS } from '@/data/researchFoundationCourse';
+import { FiArrowRight } from 'react-icons/fi';
 
 type CourseSettings = {
   courseName: string;
@@ -30,8 +32,50 @@ type CourseSettings = {
   };
 };
 
-const BASE =
-  '/research-foundation-course-2026';
+const BASE ='/research-foundation-course-2026';
+
+// TODO: certificate-এর attendance/assignment-এর নির্দিষ্ট শর্ত final হলে এখানে বদলাও।
+const CERTIFICATE_RULE =
+  'Given to participants who meet the attendance and assignment requirements set by Research Ustad.';
+
+const AWARD_RULE =
+  'The top 2 learners are chosen by how actively they take part in class, how well they complete the weekly assignments, and the quality of their final proposal.';
+
+const SESSION_DETAILS: Record<
+  number,
+  { outcome: string; inClass: string; complete: string; covers: string[] }
+> = {
+  1: {
+    outcome: 'write a clear research question for a topic you care about.',
+    inClass: 'Mapping your research goals',
+    complete: 'One clear research question for your own topic.',
+    covers: ['Research fundamentals', 'Research ethics', 'Career roadmap'],
+  },
+  2: {
+    outcome: 'compare three papers on your question and spot a research gap.',
+    inClass: 'Identify a research gap from selected papers',
+    complete: 'A comparison of three papers on your research question.',
+    covers: ['Topic selection', 'Literature review'],
+  },
+  3: {
+    outcome: 'choose a suitable method and draft your proposal.',
+    inClass: 'Design a methodology for a sample research problem',
+    complete: 'A first draft of your proposal with your chosen method.',
+    covers: ['Research methodology', 'Academic writing: proposal'],
+  },
+  4: {
+    outcome: 'read the results of a small data example and explain what they mean.',
+    inClass: 'Explore a sample dataset, from data to experimental evaluation',
+    complete: 'A short written explanation of the results from a small data example.',
+    covers: ['Data analysis with Python', 'Experimental design'],
+  },
+  5: {
+    outcome: 'revise your proposal using feedback and use AI tools responsibly.',
+    inClass: 'Live demo of an AI-assisted research workflow, from idea to literature review',
+    complete: 'Your final 1–2 page proposal, revised after feedback.',
+    covers: ['AI tools for research', 'Overleaf & writing tools'],
+  },
+};
 
 const money = (amount: number) =>
   `৳${Number(amount).toLocaleString('en-BD')}`;
@@ -115,18 +159,24 @@ export default function ResearchFoundationPage() {
             </h1>
 
             <p className="mt-6 text-lg leading-8 text-slate-200">
-              Build a strong foundation in academic research,
-              research methodology, scholarly communication,
-              and higher-study preparation.
+              Over five Saturdays, turn your research idea into a short proposal
+              you can discuss with a supervisor.
+            </p>
+            <p className="mt-3 text-sm leading-6 text-slate-300">
+              You finish with a 1–2 page mini research proposal on a topic of your choice.
             </p>
 
-            <div className="mt-8 flex flex-wrap gap-3">
-              {[
-                '5 Weekly Live Sessions',
-                'Online via Zoom',
-                'Beginner Friendly',
-                'Certificate',
-              ].map((item) => (
+            <div className="mt-6 rounded-2xl border border-white/15 bg-white/10 px-5 py-4">
+              <p className="font-semibold text-white">
+                5 live Zoom classes · Every Saturday · 90–120 minutes per class
+              </p>
+              <p className="mt-1 text-sm text-[#F0C9BE]">
+                8:00 PM (20:00) Bangladesh time (UTC+6)
+              </p>
+            </div>
+
+            <div className="mt-6 flex flex-wrap gap-3">
+              {['Beginner Friendly', 'Certificate'].map((item) => (
                 <span
                   key={item}
                   className="rounded-full border border-white/20 px-4 py-2 text-sm"
@@ -158,7 +208,7 @@ export default function ResearchFoundationPage() {
               href={`${BASE}/course-module`}
               className="hero-btn hero-btn-plain"
             >
-              Explore Course
+              Course Outline and Schedule
             </a>
           </div>
           </div>
@@ -245,59 +295,103 @@ export default function ResearchFoundationPage() {
           </p>
         </div>
 
-        <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {[
-            {
-              title: 'Research Fundamentals',
-              description: 'Understand research concepts, research questions and the academic research process.',
-            },
-            {
-              title: 'Research Methodology',
-              description: 'Learn about research design, data collection and methodological choices.',
-            },
-            {
-              title: 'Literature Review',
-              description: 'Explore scholarly databases, literature searching and critical reading.',
-            },
-            {
-              title: 'Academic Writing',
-              description: 'Develop academic writing skills and understand scholarly communication.',
-            },
-            {
-              title: 'Publication Awareness',
-              description: 'Learn about journals, conferences, peer review and publication ethics.',
-            },
-            {
-              title: 'Higher Study Preparation',
-              description: 'Understand how research experience can support future academic goals.',
-            },
-          ].map((item, index) => (
-            <article
-              key={item.title}
-              className="rounded-2xl border border-slate-200 bg-white p-7 shadow-sm"
-            >
-              <span className="text-sm font-bold text-[#C99589]">
-                0{index + 1}
-              </span>
-              <h3 className="mt-4 text-lg font-bold">
-                {item.title}
-              </h3>
-              <p className="mt-3 text-sm leading-7 text-slate-600">
-                {item.description}
-              </p>
-            </article>
-          ))}
+        <div className="mx-auto max-w-3xl text-center">
+          <p className="text-sm font-bold uppercase tracking-widest text-[#3A5A78]">
+            About the Course
+          </p>
+
+          <h2 className="mt-3 font-display text-3xl font-extrabold">
+            Five Saturdays, one proposal
+          </h2>
+
+          <p className="mt-5 leading-8 text-slate-600">
+            Designed for undergraduate and MSc students who want to start
+            research but are unsure where to begin. Each class builds on the
+            last, so by the end you have your own mini research proposal.
+          </p>
         </div>
+
+        <ol className="mx-auto mt-12 max-w-4xl space-y-4">
+          {COURSE_SESSIONS.map((session) => {
+            const detail = SESSION_DETAILS[session.number];
+
+            return (
+              <li
+                key={session.number}
+                className="flex gap-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
+              >
+                <div className="w-14 shrink-0 text-center sm:w-16">
+                  <span className="block text-xs font-bold uppercase tracking-widest text-[#3A5A78]">
+                    {session.date.month}
+                  </span>
+                  <span className="block font-display text-3xl font-extrabold leading-none text-[#263D55]">
+                    {session.date.day}
+                  </span>
+                  <span className="mt-1 block text-[11px] text-slate-500">
+                    {session.date.weekday}
+                  </span>
+                </div>
+
+                <div className="min-w-0 flex-1 border-l border-slate-200 pl-5">
+                  <p className="text-xs font-bold uppercase tracking-widest text-[#C99589]">
+                    Session {String(session.number).padStart(2, '0')} · {session.tag}
+                  </p>
+
+                  <p className="mt-2 text-base font-bold leading-snug text-[#263D55]">
+                    After this class, you can {detail.outcome}
+                  </p>
+
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {detail.covers.map((item) => (
+                      <span
+                        key={item}
+                        className="rounded-full bg-[#F5F8FB] px-3 py-1 text-xs text-[#3A5A78]"
+                      >
+                        {item}
+                      </span>
+                    ))}
+                  </div>
+
+                  <dl className="mt-4 space-y-2 text-sm leading-6 text-slate-600">
+                    <div>
+                      <dt className="inline font-semibold text-slate-800">In-class activity: </dt>
+                      <dd className="inline">{detail.inClass}</dd>
+                    </div>
+                    <div>
+                      <dt className="inline font-semibold text-slate-800">What you’ll complete: </dt>
+                      <dd className="inline">{detail.complete}</dd>
+                    </div>
+                  </dl>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+
+        <p className="mt-6 text-center text-sm">
+                  <div className="mt-8 text-center">
+          <Link
+            href={`${BASE}/course-module#schedule`}
+            className="group inline-flex items-center gap-2 rounded-xl border-2 border-[#3A5A78] bg-white px-7 py-3.5 text-sm font-bold text-[#3A5A78] shadow-sm transition hover:bg-[#3A5A78] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3A5A78] focus-visible:ring-offset-2"
+          >
+            See full schedule, topics and speakers
+            <FiArrowRight
+              aria-hidden="true"
+              className="h-4 w-4 transition-transform group-hover:translate-x-1"
+            />
+          </Link>
+        </div>
+        </p>
 
         <div className="mt-12 grid gap-6 md:grid-cols-2">
           <div className="rounded-2xl bg-white p-7 shadow-sm">
             <h3 className="text-xl font-bold">What is Included?</h3>
             <ul className="mt-5 space-y-3 text-sm leading-7 text-slate-600">
-              <li>✓ Five weekly live Zoom sessions</li>
+              <li>✓ Five live Zoom classes, every Saturday at 8:00 PM (UTC+6)</li>
+              <li>✓ A weekly task that builds your own proposal</li>
               <li>✓ Learning resources and guided activities</li>
               <li>✓ Official course WhatsApp group</li>
-              <li>✓ Certificate after meeting course requirements</li>
-              <li>✓ Opportunity for Outstanding Research Learner Award</li>
+              <li>✓ Certificate: {CERTIFICATE_RULE}</li>
             </ul>
           </div>
 
@@ -306,13 +400,7 @@ export default function ResearchFoundationPage() {
               Outstanding Research Learner Award
             </h3>
             <p className="mt-4 text-sm leading-7 text-slate-200">
-              The top two outstanding participants may receive
-              recognition based on their participation, assignments,
-              and overall learning performance.
-            </p>
-            <p className="mt-4 text-xs leading-6 text-slate-300">
-              Award selection is subject to the course assessment
-              criteria of Research Ustad.
+              {AWARD_RULE}
             </p>
           </div>
         </div>

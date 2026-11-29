@@ -16,6 +16,8 @@ import {
   LEARNING_OUTCOMES,
 } from '@/data/researchFoundationCourse';
 
+import DownloadScheduleButton from '@/components/course-module/DownloadScheduleButton';
+
 const PAGE_PATH = `${COURSE_BASE_PATH}/course-module`;
 
 export const metadata: Metadata = {
@@ -193,6 +195,14 @@ export default function CourseModulePage() {
 
           <Reveal delay={100} className="mt-12">
             <SessionAccordion sessions={COURSE_SESSIONS} />
+          </Reveal>
+          <Reveal delay={150} className="mt-10 text-center">
+            <DownloadScheduleButton
+              course={COURSE}
+              facts={COURSE_FACTS}
+              sessions={COURSE_SESSIONS}
+              basePath={COURSE_BASE_PATH}
+            />
           </Reveal>
         </div>
       </section>
