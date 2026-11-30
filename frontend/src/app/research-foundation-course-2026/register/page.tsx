@@ -7,8 +7,17 @@ import Image from 'next/image';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
+import { FiArrowRight, FiLock, FiMail } from 'react-icons/fi';
+
 import Footer from '@/components/Footer';
 import PayFooter from '@/components/PayFooter';
+
+import {
+  CourseSummaryCard,
+  FlowCard,
+  FlowHeader,
+  FlowHero,
+} from '@/components/batch-flow/BatchFlow';
 
 const BASE = '/research-foundation-course-2026';
 
@@ -75,23 +84,34 @@ type Settings = {
 
 function Field({
   label,
+  hint,
   children,
 }: {
   label: string;
+  hint?: string;
   children: React.ReactNode;
 }) {
   return (
-    <div>
-      <label className="mb-2 block text-sm font-semibold text-slate-700">
+    <label className="block">
+      <span className="mb-2 block text-sm font-semibold text-slate-700">
         {label}
-      </label>
+      </span>
       {children}
-    </div>
+      {hint && (
+        <span className="mt-1.5 block text-xs leading-5 text-slate-500">
+          {hint}
+        </span>
+      )}
+    </label>
   );
 }
 
-const inputClass =
-  'w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-[#3A5A78] focus:ring-4 focus:ring-[#3A5A78]/10';
+function money(amount: number) {
+  return `৳${Number(amount || 0).toLocaleString('en-BD')}`;
+}
+
+const inputClass = 'w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#3A5A78] focus:ring-4 focus:ring-[#3A5A78]/10';
+
 
 export default function Batch01RegistrationPage() {
   const router = useRouter();
@@ -282,49 +302,62 @@ export default function Batch01RegistrationPage() {
     }
   }
 
-  const isOpen = settings?.registration?.isOpen ?? false;
+  
 
-    if (resumeEmail) {
+    const isOpen = settings?.registration?.isOpen ?? false;
+
+  // Existing-registration verification screen.
+  if (resumeEmail) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#F5F8FB] px-4 py-12">
-        <div className="w-full max-w-lg overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl">
-          <div className="bg-[#3A5A78] px-8 py-10 text-center text-white">
-            <p className="text-sm font-medium uppercase tracking-widest text-white/70">
-              Research Ustad · Batch-01
-            </p>
+      <main className="min-h-screen bg-[#F5F8FB] text-slate-900">
+        <FlowHeader
+          label="BATCH-01 REGISTRATION"
+          backHref={BASE}
+          backLabel="Course Details"
+        />
 
-            <h1 className="mt-3 text-2xl font-extrabold sm:text-3xl">
+        <section className="bg-[#263D55] pb-36 pt-12 text-center text-white sm:pt-16">
+          <div className="container-custom">
+            <p className="inline-flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.2em] text-[#F0C9BE]">
+              <span className="h-px w-8 bg-[#F0C9BE]" aria-hidden="true" />
+              Research Ustad · Batch-01
+              <span className="h-px w-8 bg-[#F0C9BE]" aria-hidden="true" />
+            </p>
+            <h1 className="mt-4 font-display text-3xl font-extrabold sm:text-4xl">
               Resume Your Registration
             </h1>
-
-            <p className="mt-3 text-sm leading-7 text-white/80">
-              This email has an existing registration.
-              Verify your identity to securely continue.
+            <p className="mx-auto mt-4 max-w-xl text-base leading-7 text-slate-200">
+              This email already has a registration. Verify your identity to
+              securely continue where you left off.
             </p>
           </div>
+        </section>
 
-          <div className="space-y-6 p-7 sm:p-9">
-            <div className="rounded-xl border border-slate-200 bg-[#F5F8FB] p-4 text-center">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#3A5A78]">
-                Verification Email
-              </p>
-
-              <p className="mt-2 break-all font-bold text-slate-900">
-                {resumeEmail}
-              </p>
-
-              <p className="mt-2 text-xs leading-6 text-slate-500">
-                Enter the six-digit code sent to your inbox.
-                The code expires after 10 minutes.
-              </p>
+        <div className="container-custom relative z-10 -mt-24 pb-16">
+          <div className="mx-auto max-w-lg rounded-2xl border border-slate-200 bg-white p-7 shadow-card sm:p-9">
+            <div className="flex items-center gap-4 rounded-xl bg-[#F5F8FB] p-4">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#263D55] text-white">
+                <FiMail aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#3A5A78]">
+                  Verification email
+                </p>
+                <p className="break-all font-bold text-slate-900">{resumeEmail}</p>
+              </div>
             </div>
 
-            <div>
+            <p className="mt-4 text-sm leading-6 text-slate-500">
+              Enter the six-digit code sent to your inbox. The code expires
+              after 10 minutes.
+            </p>
+
+            <div className="mt-6">
               <label
                 htmlFor="batch01ResumeOtp"
                 className="mb-2 block text-sm font-semibold text-slate-700"
               >
-                Six-Digit Verification Code
+                Six-digit verification code
               </label>
 
               <input
@@ -348,7 +381,7 @@ export default function Batch01RegistrationPage() {
               type="button"
               onClick={() => void verifyResumeOtp()}
               disabled={resumeLoading || resumeOtp.length !== 6}
-              className="w-full rounded-xl bg-[#3A5A78] px-6 py-4 font-bold text-white transition hover:bg-[#2d465e] disabled:cursor-not-allowed disabled:bg-slate-300"
+              className="mt-6 w-full rounded-xl bg-[#3A5A78] px-6 py-4 font-bold text-white transition hover:bg-[#263D55] disabled:cursor-not-allowed disabled:bg-slate-300"
             >
               {resumeLoading ? 'Verifying...' : 'Verify & Continue to Checkout'}
             </button>
@@ -357,12 +390,12 @@ export default function Batch01RegistrationPage() {
               type="button"
               disabled={resumeLoading}
               onClick={() => void requestResumeOtp(resumeEmail)}
-              className="w-full text-center text-sm font-semibold text-[#3A5A78] hover:underline disabled:opacity-50"
+              className="mt-4 w-full text-center text-sm font-semibold text-[#3A5A78] hover:underline disabled:opacity-50"
             >
-              Resend Verification Code
+              Resend verification code
             </button>
 
-            <div className="border-t border-slate-100 pt-5 text-center">
+            <div className="mt-5 border-t border-slate-100 pt-5 text-center">
               <button
                 type="button"
                 onClick={() => {
@@ -371,256 +404,224 @@ export default function Batch01RegistrationPage() {
                 }}
                 className="text-sm font-medium text-slate-500 hover:text-[#3A5A78]"
               >
-                Back to Registration Form
+                Back to registration form
               </button>
             </div>
           </div>
         </div>
+
+        <Footer />
+        <PayFooter />
       </main>
     );
   }
 
+  const currentFee = settings?.pricing?.currentFee;
+  const originalPrice = settings?.pricing?.originalPrice;
+
   return (
     <main className="min-h-screen bg-[#F5F8FB] text-slate-900">
-      <header className="border-b bg-white">
-        <div className="container-custom flex h-20 items-center justify-between">
-          <Link href="/" className="flex items-center gap-3">
-            <Image
-              src="/images/RU_logo.png"
-              alt="Research Ustad"
-              width={48}
-              height={48}
-            />
-            <div>
-              <p className="font-bold">Research Ustad</p>
-              <p className="text-xs text-[#3A5A78]">
-                BATCH-01 REGISTRATION
+      <FlowHeader
+        label="BATCH-01 REGISTRATION"
+        backHref={BASE}
+        backLabel="Course Details"
+      />
+
+      <FlowHero
+        eyebrow="Research Foundation Course-2026 · Batch-01"
+        title="Register for Batch-01"
+        subtitle="Tell us about yourself. Your details are saved securely, and you can review the payable fee before paying."
+        step={0}
+      />
+
+      <div className="container-custom relative z-10 -mt-14 pb-16">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+          {/* ------------------------------------------------ form column */}
+          <div className="space-y-6">
+            {!isOpen && settings && (
+              <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm leading-7 text-amber-900">
+                We are no longer taking registration. Try for Batch-02.
+              </div>
+            )}
+
+            <section className="rounded-2xl border border-slate-200 border-l-4 border-l-[#C99589] bg-white p-6 shadow-soft sm:p-7">
+              <h2 className="font-display text-lg font-bold text-[#263D55]">
+                Already registered?
+              </h2>
+
+              <p className="mt-2 text-sm leading-6 text-slate-500">
+                Lost your session or switched device? Enter your registered
+                email address and we will send a six-digit code so you can
+                continue where you left off.
               </p>
-            </div>
-          </Link>
 
-          <Link
-            href={BASE}
-            className="text-sm font-semibold text-[#3A5A78]"
-          >
-            Course Details
-          </Link>
-        </div>
-      </header>
+              <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+                <input
+                  type="email"
+                  maxLength={254}
+                  autoComplete="email"
+                  className={`${inputClass} min-w-0 flex-1`}
+                  placeholder="Registered email address"
+                  value={resumeInput}
+                  onChange={(e) => setResumeInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      void requestResumeOtp(resumeInput);
+                    }
+                  }}
+                />
 
-      <div className="container-custom py-12">
-        <div className="mx-auto max-w-4xl">
-          <p className="text-sm font-bold uppercase tracking-widest text-[#3A5A78]">
-            Research Foundation Course-2026 · Batch-01
-          </p>
+                <button
+                  type="button"
+                  disabled={resumeLoading}
+                  onClick={() => void requestResumeOtp(resumeInput)}
+                  className="rounded-xl border-2 border-[#3A5A78] px-6 py-3 font-bold text-[#3A5A78] transition hover:bg-[#F5F8FB] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {resumeLoading ? 'Sending...' : 'Send Code'}
+                </button>
+              </div>
+            </section>
 
-          <h1 className="mt-3 text-3xl font-extrabold sm:text-4xl">
-            Registration Form
-          </h1>
-
-          <p className="mt-4 leading-7 text-slate-600">
-            Complete your personal and academic information.
-            Your registration will be saved securely and you
-            can review the payable fee before proceeding.
-          </p>
-
-          {!isOpen && settings && (
-            <div className="mt-7 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm leading-7 text-amber-900">
-              We are no longer taking registration. Try for Batch-02.
-            </div>
-          )}
-
-          <section className="mt-8 rounded-3xl border border-[#3A5A78]/20 bg-white p-6 shadow-sm sm:p-8">
-            <h2 className="text-lg font-bold">
-              Already registered?
-            </h2>
-
-            <p className="mt-2 text-sm leading-7 text-slate-600">
-              Lost your session or switched device? Enter your
-              registered email address and we will send a
-              six-digit code so you can continue where you left off.
-            </p>
-
-            <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-              <input
-                type="email"
-                maxLength={254}
-                autoComplete="email"
-                className={`${inputClass} min-w-0 flex-1`}
-                placeholder="Registered email address"
-                value={resumeInput}
-                onChange={(e) => setResumeInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    void requestResumeOtp(resumeInput);
-                  }
-                }}
-              />
-
-              <button
-                type="button"
-                disabled={resumeLoading}
-                onClick={() => void requestResumeOtp(resumeInput)}
-                className="rounded-xl border-2 border-[#3A5A78] px-6 py-3 font-bold text-[#3A5A78] transition hover:bg-[#F5F8FB] disabled:cursor-not-allowed disabled:opacity-50"
+            <form onSubmit={onSubmit} className="space-y-6">
+              <FlowCard
+                step={1}
+                title="Personal Information"
+                description="We use these details to contact you and issue your certificate."
               >
-                {resumeLoading ? 'Sending...' : 'Send Code'}
-              </button>
-            </div>
-          </section>
-
-          <form onSubmit={onSubmit} className="mt-7 space-y-7">
-            <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-              <h2 className="text-xl font-bold">
-                Personal Information
-              </h2>
-
-              <div className="mt-6 grid gap-5 sm:grid-cols-2">
-                <div className="sm:col-span-2">
-                  <Field label="Full Name *">
-                    <input
-                      required
-                      minLength={3}
-                      maxLength={100}
-                      className={inputClass}
-                      placeholder="Enter your full name"
-                      value={form.fullName}
-                      onChange={(e) => update('fullName', e.target.value)}
-                    />
-                  </Field>
-                </div>
-
-                <Field label="Email Address *">
-                  <input
-                    required
-                    type="email"
-                    maxLength={254}
-                    className={inputClass}
-                    placeholder="you@example.com"
-                    value={form.email}
-                    onChange={(e) => update('email', e.target.value)}
-                  />
-                </Field>
-
-                <Field label="WhatsApp Number *">
-                  <input
-                    required
-                    type="tel"
-                    minLength={10}
-                    maxLength={20}
-                    className={inputClass}
-                    placeholder="01XXXXXXXXX"
-                    value={form.whatsapp}
-                    onChange={(e) => update('whatsapp', e.target.value)}
-                  />
-                </Field>
-              </div>
-            </section>
-
-            <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-              <h2 className="text-xl font-bold">
-                Academic Information
-              </h2>
-
-              <div className="mt-6 grid gap-5 sm:grid-cols-2">
-                <Field label="Academic Status *">
-                  <select
-                    required
-                    className={inputClass}
-                    value={form.academicStatus}
-                    onChange={(e) => update('academicStatus', e.target.value)}
-                  >
-                    <option value="">Select your status</option>
-                    {academicStatuses.map((item) => (
-                      <option key={item}>{item}</option>
-                    ))}
-                  </select>
-                </Field>
-
-                <Field label="University / Institution *">
-                  <input
-                    required
-                    minLength={2}
-                    maxLength={150}
-                    className={inputClass}
-                    placeholder="University name"
-                    value={form.universityName}
-                    onChange={(e) => update('universityName', e.target.value)}
-                  />
-                </Field>
-
-                <div className="sm:col-span-2">
-                  <Field label="Department / Discipline">
-                    <input
-                      maxLength={150}
-                      className={inputClass}
-                      placeholder="e.g. Computer Science"
-                      value={form.department}
-                      onChange={(e) => update('department', e.target.value)}
-                    />
-                  </Field>
-                </div>
-              </div>
-            </section>
-
-            <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-              <h2 className="text-xl font-bold">
-                Research Background
-              </h2>
-
-              <div className="mt-6 grid gap-5 sm:grid-cols-2">
-                <Field label="Research Knowledge Level *">
-                  <select
-                    required
-                    className={inputClass}
-                    value={form.researchLevel}
-                    onChange={(e) => update('researchLevel', e.target.value)}
-                  >
-                    <option value="">Select your level</option>
-                    {researchLevels.map((item) => (
-                      <option key={item}>{item}</option>
-                    ))}
-                  </select>
-                </Field>
-
-                <Field label="Interested in Higher Study? *">
-                  <select
-                    required
-                    className={inputClass}
-                    value={form.higherStudyInterest}
-                    onChange={(e) => update('higherStudyInterest', e.target.value)}
-                  >
-                    <option value="">Select an option</option>
-                    <option value="Yes">Yes</option>
-                    <option value="No">No</option>
-                  </select>
-                </Field>
-
-                {form.higherStudyInterest === 'Yes' && (
+                <div className="grid gap-5 sm:grid-cols-2">
                   <div className="sm:col-span-2">
-                    <Field label="Preferred Country">
-                      <select
+                    <Field label="Full Name *">
+                      <input
+                        required
+                        minLength={3}
+                        maxLength={100}
                         className={inputClass}
-                        value={form.preferredCountry}
-                        onChange={(e) => update('preferredCountry', e.target.value)}
-                      >
-                        <option value="">Select a country</option>
-                        {countries.map((item) => (
-                          <option key={item}>{item}</option>
-                        ))}
-                      </select>
+                        placeholder="Enter your full name"
+                        value={form.fullName}
+                        onChange={(e) => update('fullName', e.target.value)}
+                      />
                     </Field>
                   </div>
-                )}
-              </div>
-            </section>
 
-            <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-              <h2 className="text-xl font-bold">
-                Registration Information
-              </h2>
+                  <Field label="Email Address *" hint="Your enrollment confirmation and receipt are sent here.">
+                    <input
+                      required
+                      type="email"
+                      maxLength={254}
+                      className={inputClass}
+                      placeholder="you@example.com"
+                      value={form.email}
+                      onChange={(e) => update('email', e.target.value)}
+                    />
+                  </Field>
 
-              <div className="mt-6">
+                  <Field label="WhatsApp Number *" hint="Class links are shared in the course WhatsApp group.">
+                    <input
+                      required
+                      type="tel"
+                      minLength={10}
+                      maxLength={20}
+                      className={inputClass}
+                      placeholder="01XXXXXXXXX"
+                      value={form.whatsapp}
+                      onChange={(e) => update('whatsapp', e.target.value)}
+                    />
+                  </Field>
+                </div>
+              </FlowCard>
+
+              <FlowCard step={2} title="Academic Information">
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <Field label="Academic Status *">
+                    <select
+                      required
+                      className={inputClass}
+                      value={form.academicStatus}
+                      onChange={(e) => update('academicStatus', e.target.value)}
+                    >
+                      <option value="">Select your status</option>
+                      {academicStatuses.map((item) => (
+                        <option key={item}>{item}</option>
+                      ))}
+                    </select>
+                  </Field>
+
+                  <Field label="University / Institution *">
+                    <input
+                      required
+                      minLength={2}
+                      maxLength={150}
+                      className={inputClass}
+                      placeholder="University name"
+                      value={form.universityName}
+                      onChange={(e) => update('universityName', e.target.value)}
+                    />
+                  </Field>
+
+                  <div className="sm:col-span-2">
+                    <Field label="Department / Discipline">
+                      <input
+                        maxLength={150}
+                        className={inputClass}
+                        placeholder="e.g. Computer Science"
+                        value={form.department}
+                        onChange={(e) => update('department', e.target.value)}
+                      />
+                    </Field>
+                  </div>
+                </div>
+              </FlowCard>
+
+              <FlowCard step={3} title="Research Background">
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <Field label="Research Knowledge Level *">
+                    <select
+                      required
+                      className={inputClass}
+                      value={form.researchLevel}
+                      onChange={(e) => update('researchLevel', e.target.value)}
+                    >
+                      <option value="">Select your level</option>
+                      {researchLevels.map((item) => (
+                        <option key={item}>{item}</option>
+                      ))}
+                    </select>
+                  </Field>
+
+                  <Field label="Interested in Higher Study? *">
+                    <select
+                      required
+                      className={inputClass}
+                      value={form.higherStudyInterest}
+                      onChange={(e) => update('higherStudyInterest', e.target.value)}
+                    >
+                      <option value="">Select an option</option>
+                      <option value="Yes">Yes</option>
+                      <option value="No">No</option>
+                    </select>
+                  </Field>
+
+                  {form.higherStudyInterest === 'Yes' && (
+                    <div className="sm:col-span-2">
+                      <Field label="Preferred Country">
+                        <select
+                          className={inputClass}
+                          value={form.preferredCountry}
+                          onChange={(e) => update('preferredCountry', e.target.value)}
+                        >
+                          <option value="">Select a country</option>
+                          {countries.map((item) => (
+                            <option key={item}>{item}</option>
+                          ))}
+                        </select>
+                      </Field>
+                    </div>
+                  )}
+                </div>
+              </FlowCard>
+
+              <FlowCard step={4} title="Registration Information">
                 <Field label="How did you hear about Research Ustad? *">
                   <select
                     required
@@ -634,44 +635,79 @@ export default function Batch01RegistrationPage() {
                     ))}
                   </select>
                 </Field>
+
+                <label className="mt-6 flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-[#F5F8FB] p-5 transition hover:border-[#3A5A78]/40">
+                  <input
+                    type="checkbox"
+                    required
+                    checked={form.consent}
+                    onChange={(e) => update('consent', e.target.checked)}
+                    className="mt-1 h-5 w-5 shrink-0 accent-[#3A5A78]"
+                  />
+
+                  <span className="text-sm leading-7 text-slate-700">
+                    I confirm that the information provided is accurate. I
+                    understand that submitting this form does not confirm my
+                    enrollment. My enrollment will be subject to successful
+                    payment verification and applicable course requirements.
+                  </span>
+                </label>
+              </FlowCard>
+
+              <div className="flex flex-col-reverse gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <Link
+                  href={BASE}
+                  className="rounded-xl border border-slate-300 bg-white px-7 py-4 text-center font-semibold text-slate-700 transition hover:bg-slate-50"
+                >
+                  Back to Course
+                </Link>
+
+                <button
+                  type="submit"
+                  disabled={loading || !isOpen}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#3A5A78] px-8 py-4 font-bold text-white transition hover:bg-[#263D55] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {loading ? 'Saving Registration...' : 'Continue to Checkout'}
+                  {!loading && <FiArrowRight aria-hidden="true" />}
+                </button>
               </div>
 
-              <label className="mt-7 flex cursor-pointer items-start gap-3 rounded-xl bg-[#F5F8FB] p-5">
-                <input
-                  type="checkbox"
-                  required
-                  checked={form.consent}
-                  onChange={(e) => update('consent', e.target.checked)}
-                  className="mt-1 h-5 w-5 accent-[#3A5A78]"
-                />
+              <p className="flex items-center justify-center gap-2 text-xs text-slate-500">
+                <FiLock aria-hidden="true" className="h-3.5 w-3.5" />
+                Your information is saved securely. You will not be charged on this page.
+              </p>
+            </form>
+          </div>
 
-                <span className="text-sm leading-7 text-slate-700">
-                  I confirm that the information provided is accurate.
-                  I understand that submitting this form does not
-                  confirm my enrollment. My enrollment will be subject
-                  to successful payment verification and applicable
-                  course requirements.
-                </span>
-              </label>
-            </section>
+          {/* --------------------------------------------- summary column */}
+          <aside className="space-y-6 lg:sticky lg:top-24">
+            {currentFee != null && (
+              <div className="rounded-2xl border border-[#C99589]/40 bg-white p-6 shadow-soft">
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#B07468]">
+                  Course fee
+                </p>
 
-            <div className="flex flex-col-reverse gap-4 sm:flex-row sm:justify-between">
-              <Link
-                href={BASE}
-                className="rounded-xl border border-slate-300 bg-white px-7 py-4 text-center font-semibold text-slate-700"
-              >
-                Back to Course
-              </Link>
+                <div className="mt-2 flex items-baseline gap-3">
+                  <span className="font-display text-4xl font-extrabold text-[#263D55]">
+                    {money(currentFee)}
+                  </span>
 
-              <button
-                type="submit"
-                disabled={loading || !isOpen}
-                className="rounded-xl bg-[#3A5A78] px-8 py-4 font-bold text-white transition hover:bg-[#2d465e] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {loading ? 'Saving Registration...' : 'Continue to Checkout'}
-              </button>
-            </div>
-          </form>
+                  {originalPrice != null && originalPrice > currentFee && (
+                    <span className="text-lg text-slate-400 line-through">
+                      {money(originalPrice)}
+                    </span>
+                  )}
+                </div>
+
+                <p className="mt-3 text-xs leading-5 text-slate-500">
+                  Coupon codes can be applied at checkout. The final payable
+                  amount is shown before you pay.
+                </p>
+              </div>
+            )}
+
+            <CourseSummaryCard />
+          </aside>
         </div>
       </div>
 
@@ -679,4 +715,4 @@ export default function Batch01RegistrationPage() {
       <PayFooter />
     </main>
   );
-}
+} 

@@ -10,6 +10,16 @@ import PayFooter from '@/components/PayFooter';
 import { COURSE_SESSIONS } from '@/data/researchFoundationCourse';
 import { FiArrowRight } from 'react-icons/fi';
 
+import {
+  FiAward,
+  FiBookOpen,
+  FiCheckSquare,
+  FiFileText,
+  FiLayers,
+  FiMessageCircle,
+  FiVideo,
+} from 'react-icons/fi';
+
 type CourseSettings = {
   courseName: string;
   batchName: string;
@@ -367,26 +377,97 @@ export default function ResearchFoundationPage() {
         </p>
 
         <div className="mt-12 grid gap-6 md:grid-cols-2">
-          <div className="rounded-2xl bg-white p-7 shadow-sm">
-            <h3 className="text-xl font-bold">What is Included?</h3>
-            <ul className="mt-5 space-y-3 text-sm leading-7 text-slate-600">
-              <li>✓ Five live Zoom classes, every Saturday at 8:00 PM (UTC+6)</li>
-              <li>✓ A weekly task that builds your own proposal</li>
-              <li>✓ Learning resources and guided activities</li>
-              <li>✓ Official course WhatsApp group</li>
-              <li>✓ Certificate: {CERTIFICATE_RULE}</li>
-            </ul>
+        {/* What's included */}
+        <div className="group relative overflow-hidden rounded-2xl border border-[#3A5A78]/15 bg-white p-6 shadow-sm hover:shadow-lg motion-safe:transition-[transform,box-shadow] motion-safe:duration-300 motion-safe:hover:-translate-y-1 sm:p-7">
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#3A5A78] via-[#7895AC] to-[#C99589]"
+          />
+
+          <div className="flex items-center gap-3">
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#F0F5F8] text-[#3A5A78] motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:-rotate-6">
+              <FiLayers aria-hidden="true" size={23} />
+            </span>
+
+            <h3 className="text-xl font-bold tracking-tight text-[#333456]">
+              What is Included?
+            </h3>
           </div>
 
-          <div className="rounded-2xl bg-[#333456] p-7 text-white">
-            <h3 className="text-xl font-bold">
-              Outstanding Research Learner Award
-            </h3>
-            <p className="mt-4 text-sm leading-7 text-slate-200">
-              {AWARD_RULE}
-            </p>
-          </div>
+          <ul className="mt-5 divide-y divide-[#3A5A78]/10">
+            {[
+              {
+                Icon: FiVideo,
+                text: 'Five live Zoom classes, every Saturday at 8:00 PM (UTC+6)',
+              },
+              {
+                Icon: FiCheckSquare,
+                text: 'A weekly task that builds your own proposal',
+              },
+              {
+                Icon: FiBookOpen,
+                text: 'Learning resources and guided activities',
+              },
+              {
+                Icon: FiMessageCircle,
+                text: 'Official course WhatsApp group',
+              },
+              {
+                Icon: FiFileText,
+                text: <>Certificate: {CERTIFICATE_RULE}</>,
+              },
+            ].map(({ Icon, text }, index) => (
+              <li
+                key={index}
+                className="flex items-start gap-3 py-3 text-sm leading-6 text-slate-600 last:pb-0"
+              >
+                <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md bg-[#F5F8FB] text-[#3A5A78]">
+                  <Icon aria-hidden="true" size={15} />
+                </span>
+                <span>{text}</span>
+              </li>
+            ))}
+          </ul>
         </div>
+
+        {/* Outstanding Research Learner Award */}
+        <div className="group relative isolate flex flex-col justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-[#333456] via-[#334D69] to-[#3A5A78] p-6 text-white shadow-sm hover:shadow-lg motion-safe:transition-[transform,box-shadow] motion-safe:duration-300 motion-safe:hover:-translate-y-1 sm:p-7">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-16 -top-16 -z-10 h-52 w-52 rounded-full border border-white/10"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-8 -top-8 -z-10 h-36 w-36 rounded-full border border-white/10"
+          />
+
+          <div className="relative mb-6 grid h-16 w-16 place-items-center overflow-hidden rounded-2xl border border-[#EACB88]/50 bg-[#EACB88]/10 text-[#F2D595]">
+            <FiAward
+              aria-hidden="true"
+              size={35}
+              strokeWidth={1.6}
+              className="motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:rotate-6"
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-[-30%] left-0 hidden w-5 -translate-x-10 rotate-[-25deg] bg-white/25 blur-sm motion-safe:block motion-safe:transition-transform motion-safe:duration-700 motion-safe:group-hover:translate-x-24"
+            />
+          </div>
+
+          <h3 className="max-w-sm text-2xl font-bold leading-tight tracking-tight">
+            Outstanding Research Learner Award
+          </h3>
+
+          <div
+            aria-hidden="true"
+            className="my-4 h-0.5 w-12 origin-left rounded-full bg-[#EACB88] motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-x-150"
+          />
+
+          <p className="text-sm leading-7 text-slate-200">
+            {AWARD_RULE}
+          </p>
+        </div>
+      </div>
 
         <div className="mt-12 text-center">
           {isOpen ? (
