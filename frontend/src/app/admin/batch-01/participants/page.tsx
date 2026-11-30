@@ -79,11 +79,11 @@ const emptyOverview: Overview = {
 };
 
 const statusColors: Record<RegistrationStatus, string> = {
-  draft: 'bg-slate-100 text-slate-700 border-slate-200',
-  initiating: 'bg-amber-50 text-amber-700 border-amber-200',
-  pending: 'bg-orange-50 text-orange-700 border-orange-200',
-  paid: 'bg-blue-50 text-blue-700 border-blue-200',
-  confirmed: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  draft: 'bg-gray-100 text-gray-700 border-gray-200',
+  initiating: 'bg-yellow-100 text-yellow-800 border-yellow-200',
+  pending: 'bg-amber-100 text-amber-800 border-amber-200',
+  paid: 'bg-blue-100 text-blue-800 border-blue-200',
+  confirmed: 'bg-green-100 text-green-800 border-green-200',
 };
 
 function formatDate(value: string | null | undefined) {
@@ -113,28 +113,28 @@ function Metric({ label, value, caption, icon, tone }: {
   icon: React.ReactNode; tone: 'indigo' | 'emerald' | 'amber' | 'sky';
 }) {
   const tones = {
-    indigo: 'bg-indigo-50 text-indigo-600',
-    emerald: 'bg-emerald-50 text-emerald-600',
-    amber: 'bg-amber-50 text-amber-600',
-    sky: 'bg-sky-50 text-sky-600',
+    indigo: 'bg-[#F5F8FB] text-[#3A5A78]',
+    emerald: 'bg-green-100 text-green-800',
+    amber: 'bg-amber-100 text-amber-800',
+    sky: 'bg-blue-100 text-blue-800',
   };
   return (
-    <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <div className="min-w-0 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
       <div className="flex items-center justify-between gap-3">
-        <p className="truncate text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
+        <p className="truncate text-xs font-semibold uppercase tracking-wide text-gray-500">{label}</p>
         <span className={`rounded-xl p-2.5 ${tones[tone]}`}>{icon}</span>
       </div>
-      <div className="mt-2 text-2xl font-extrabold tabular-nums text-slate-900">{value}</div>
-      <p className="mt-1 truncate text-xs text-slate-400">{caption}</p>
+      <div className="mt-2 text-2xl font-extrabold tabular-nums text-[#333456]">{value}</div>
+      <p className="mt-1 truncate text-xs text-gray-500">{caption}</p>
     </div>
   );
 }
 
 function Detail({ label, value }: { label: string; value?: string | number | null }) {
   return (
-    <div className="min-w-0 border-b border-slate-100 py-3 last:border-0">
-      <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-400">{label}</p>
-      <p className="break-words text-sm font-semibold text-slate-800">{value === null || value === undefined || value === '' ? '—' : value}</p>
+    <div className="min-w-0 border-b border-gray-100 py-3 last:border-0">
+      <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">{label}</p>
+      <p className="break-words text-sm font-semibold text-[#333456]">{value === null || value === undefined || value === '' ? '—' : value}</p>
     </div>
   );
 }
@@ -150,8 +150,8 @@ function ActionButton({
   working: string;
 }) {
   const style = tone === 'indigo'
-    ? 'bg-indigo-700 text-white hover:bg-indigo-800'
-    : 'border border-indigo-200 bg-white text-indigo-700 hover:bg-indigo-50';
+    ? 'bg-[#3A5A78] text-white hover:bg-[#333456]'
+    : 'border border-gray-200 bg-white text-[#3A5A78] hover:bg-[#F5F8FB]';
 
   return (
     <button
@@ -195,23 +195,23 @@ function ParticipantDetails({
 
   const p = participant;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-3 backdrop-blur-sm sm:p-6"
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#333456]/75 p-3 backdrop-blur-sm sm:p-6"
       onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <section role="dialog" aria-modal="true" aria-labelledby="participant-dialog-title"
         className="flex max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
-        <div className="flex shrink-0 items-start justify-between gap-4 bg-gradient-to-r from-indigo-950 to-indigo-700 p-6 text-white">
+        <div className="flex shrink-0 items-start justify-between gap-4 bg-gradient-to-r from-[#F5F8FB] to-[#F5F8FB] p-6 text-[#333456]">
           <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-indigo-200">Batch 01 Participant</p>
+            <p className="text-xs font-bold uppercase tracking-widest text-[#C99589]">Batch 01 Participant</p>
             <h2 id="participant-dialog-title" className="mt-2 text-2xl font-extrabold">{p.fullName}</h2>
-            <p className="mt-1 break-all text-sm text-indigo-100">{p.registrationId}</p>
+            <p className="mt-1 break-all text-sm text-gray-500">{p.registrationId}</p>
           </div>
           <button ref={closeRef} type="button" onClick={onClose} aria-label="Close details"
-            className="rounded-xl bg-white/15 p-2.5 hover:bg-white/25"><FiX size={20} /></button>
+            className="rounded-xl bg-white text-[#3A5A78] p-2.5 hover:bg-gray-100"><FiX size={20} /></button>
         </div>
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5 sm:p-7">
-          <div className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 p-4">
+          <div className="flex items-center justify-between gap-3 rounded-xl bg-[#F5F8FB] p-4">
             <StatusPill status={p.status} />
-            <span className="text-lg font-extrabold text-indigo-900">{money(p.amount)}</span>
+            <span className="text-lg font-extrabold text-[#333456]">{money(p.amount)}</span>
           </div>
           <div className="grid gap-x-7 sm:grid-cols-2">
             <Detail label="Email" value={p.email} />
@@ -235,8 +235,8 @@ function ParticipantDetails({
             <Detail label="Email notification" value={p.notifications?.email} />
             <Detail label="SMS notification" value={p.notifications?.sms} />
           </div>
-          <div className="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-5">
-            <div className="mb-3 flex items-center gap-2 font-extrabold text-indigo-950"><FiMonitor /> Device at registration</div>
+          <div className="rounded-2xl border border-gray-100 bg-[#F5F8FB]/60 p-5">
+            <div className="mb-3 flex items-center gap-2 font-extrabold text-[#333456]"><FiMonitor /> Device at registration</div>
             {p.deviceInfo ? (
               <div className="grid gap-x-6 sm:grid-cols-2">
                 <Detail label="Device type" value={p.deviceInfo.type} />
@@ -245,10 +245,10 @@ function ParticipantDetails({
                 <Detail label="Masked network" value={p.deviceInfo.network} />
                 <div className="sm:col-span-2"><Detail label="Browser user agent (reported)" value={p.deviceInfo.userAgent} /></div>
               </div>
-            ) : <p className="text-sm text-slate-600">Device information was not captured for this earlier registration.</p>}
+            ) : <p className="text-sm text-gray-600">Device information was not captured for this earlier registration.</p>}
           </div>
         </div>
-        <div className="shrink-0 border-t border-slate-100 bg-slate-50 p-4">
+        <div className="shrink-0 border-t border-gray-100 bg-[#F5F8FB] p-4">
           <div className="flex flex-col-reverse justify-between gap-3 sm:flex-row sm:items-center">
             <div className="flex flex-wrap items-center gap-2">
               {p.status === 'paid' && (
@@ -267,7 +267,7 @@ function ParticipantDetails({
                   type="button"
                   onClick={onDownloadReceipt}
                   disabled={downloadingReceipt}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-green-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {downloadingReceipt ? (
                     <>
@@ -316,7 +316,7 @@ function ParticipantDetails({
               )}
 
               {p.status !== 'confirmed' && (
-                <p className="text-xs font-medium text-slate-500">
+                <p className="text-xs font-medium text-gray-500">
                   Receipt will be available after payment confirmation.
                 </p>
               )}
@@ -325,7 +325,7 @@ function ParticipantDetails({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl bg-indigo-700 px-6 py-2.5 text-sm font-bold text-white hover:bg-indigo-800"
+              className="rounded-xl bg-[#3A5A78] px-6 py-2.5 text-sm font-bold text-white hover:bg-[#333456]"
             >
               Close
             </button>
@@ -654,7 +654,7 @@ function Batch01ParticipantsDashboard() {
       withCredentials: true,
     });
 
-  
+
     function onConnect() {
       if (stopped) return;
 
@@ -760,18 +760,18 @@ function Batch01ParticipantsDashboard() {
   }
 
   return (
-    <main className="flex h-[100dvh] min-h-[500px] flex-col overflow-hidden bg-slate-50 text-slate-900">
-      <header className="shrink-0 bg-gradient-to-r from-slate-950 via-indigo-950 to-indigo-800 px-4 py-4 text-white sm:px-7">
+    <main className="flex h-[100dvh] min-h-[500px] flex-col overflow-hidden bg-[#F5F8FB] text-[#333456]">
+      <header className="shrink-0 bg-gradient-to-r from-[#F5F8FB] via-[#F5F8FB] to-[#F5F8FB] px-4 py-4 text-[#333456] sm:px-7">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-4">
           <div className="min-w-0">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-indigo-200"><FiUsers /> Research Ustad · Batch 01</div>
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#C99589]"><FiUsers /> Research Ustad · Batch 01</div>
             <h1 className="mt-1 truncate text-xl font-extrabold sm:text-2xl">Batch-01 Participant Management</h1>
           </div>
-          <div className="hidden items-center gap-2 text-xs font-semibold text-indigo-100 md:flex">
+          <div className="hidden items-center gap-2 text-xs font-semibold text-gray-500 md:flex">
             <span
               className={`h-2.5 w-2.5 rounded-full ${
                 liveConnected
-                  ? 'bg-emerald-400'
+                  ? 'bg-green-400'
                   : 'bg-amber-400'
               }`}
             />
@@ -781,8 +781,8 @@ function Batch01ParticipantsDashboard() {
             : 'Live unavailable · Auto sync'}
           </div>
           <div className="flex shrink-0 gap-2">
-            <Link href="/admin" className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-3 py-2.5 text-sm font-bold hover:bg-white/20"><FiArrowLeft /> <span className="hidden sm:inline">Admin</span></Link>
-            <Link href="/admin/batch-01" className="rounded-xl bg-white/10 px-3 py-2.5 text-sm font-bold hover:bg-white/20">Settings &amp; Coupons</Link>
+            <Link href="/admin" className="inline-flex items-center gap-2 rounded-xl bg-white text-[#3A5A78] px-3 py-2.5 text-sm font-bold hover:bg-gray-100"><FiArrowLeft /> <span className="hidden sm:inline">Admin</span></Link>
+            <Link href="/admin/batch-01" className="rounded-xl bg-white text-[#3A5A78] px-3 py-2.5 text-sm font-bold hover:bg-gray-100">Settings &amp; Coupons</Link>
           </div>
         </div>
       </header>
@@ -796,62 +796,62 @@ function Batch01ParticipantsDashboard() {
           <div className="col-span-2 lg:col-span-1"><Metric label="Batch-01 Revenue" value={money(overview.revenue)} caption="Verified Batch-01 fees" icon={<FiCreditCard />} tone="emerald" /></div>
         </div>
 
-        <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 sm:px-5">
+        <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-4 py-3 sm:px-5">
             <div>
-              <h2 className="text-sm font-extrabold text-slate-900 sm:text-base">Participant Records</h2>
-              <p className="text-xs text-slate-500">Showing {rows.length} of {total.toLocaleString()} matches · Scroll inside the table to load 20 more</p>
+              <h2 className="text-sm font-extrabold text-[#333456] sm:text-base">Participant Records</h2>
+              <p className="text-xs text-gray-500">Showing {rows.length} of {total.toLocaleString()} matches · Scroll inside the table to load 20 more</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <label className="relative">
-                <FiSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <FiSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
                 <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, email, ID..." maxLength={80}
-                  className="w-40 rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-xs outline-none focus:border-indigo-500 sm:w-56" />
+                  className="w-40 rounded-xl border border-gray-200 bg-[#F5F8FB] py-2.5 pl-9 pr-3 text-xs outline-none focus:border-[#3A5A78] sm:w-56" />
               </label>
-              <label className="relative flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs">
-                <FiFilter className="text-slate-400" />
+              <label className="relative flex items-center gap-2 rounded-xl border border-gray-200 bg-[#F5F8FB] px-3 py-2.5 text-xs">
+                <FiFilter className="text-gray-500" />
                 <select aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value)} className="bg-transparent font-bold outline-none">
                   <option value="all">All statuses</option><option value="draft">Draft</option><option value="initiating">Initiating</option><option value="pending">Pending</option><option value="paid">Paid</option><option value="confirmed">Confirmed</option>
                 </select>
               </label>
-              <button type="button" onClick={() => setRefreshKey((n) => n + 1)} title="Refresh" className="rounded-xl border border-slate-200 p-2.5 text-slate-600 hover:bg-slate-100"><FiRefreshCw /></button>
-              <button type="button" onClick={downloadLoadedCsv} disabled={rows.length === 0} title="Export currently loaded rows (not all matches)" className="flex items-center gap-2 rounded-xl bg-indigo-700 px-3 py-2.5 text-xs font-bold text-white hover:bg-indigo-800 disabled:opacity-50"><FiDownload /> Loaded CSV</button>
+              <button type="button" onClick={() => setRefreshKey((n) => n + 1)} title="Refresh" className="rounded-xl border border-gray-200 p-2.5 text-gray-600 hover:bg-gray-100"><FiRefreshCw /></button>
+              <button type="button" onClick={downloadLoadedCsv} disabled={rows.length === 0} title="Export currently loaded rows (not all matches)" className="flex items-center gap-2 rounded-xl bg-[#3A5A78] px-3 py-2.5 text-xs font-bold text-white hover:bg-[#333456] disabled:opacity-50"><FiDownload /> Loaded CSV</button>
             </div>
           </div>
 
-          {error && <div role="alert" className="shrink-0 border-b border-rose-200 bg-rose-50 px-4 py-2 text-xs text-rose-700">{error}</div>}
+          {error && <div role="alert" className="shrink-0 border-b border-red-200 bg-red-50 px-4 py-2 text-xs text-red-700">{error}</div>}
 
           <div ref={scrollBox} onScroll={onTableScroll} className="min-h-0 flex-1 overflow-auto overscroll-contain" tabIndex={0} aria-label="Scrollable Batch-01 participants table">
             <table className="w-full min-w-[1420px] border-separate border-spacing-0 text-left text-sm">
-              <thead className="sticky top-0 z-10 bg-slate-100 text-xs font-bold uppercase tracking-wide text-slate-500 shadow-sm">
+              <thead className="sticky top-0 z-10 bg-[#F5F8FB] text-xs font-bold uppercase tracking-wide text-gray-500 shadow-sm">
                 <tr>
                   {['Registration ID', 'Participant', 'Contact', 'University / Academic', 'Payment', 'Coupon', 'Device', 'Registered', 'Details'].map((name) => (
-                    <th key={name} scope="col" className="border-b border-slate-200 px-4 py-4">{name}</th>
+                    <th key={name} scope="col" className="border-b border-gray-200 px-4 py-4">{name}</th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-gray-100">
                 {rows.map((p, index) => (
-                  <tr key={p.id} className={`${index % 2 ? 'bg-slate-50/60' : 'bg-white'} transition hover:bg-indigo-50/70`}>
-                    <td className="whitespace-nowrap px-4 py-4 font-mono text-xs font-bold text-indigo-800">{p.registrationId}</td>
-                    <td className="px-4 py-4"><p className="max-w-[175px] truncate font-bold text-slate-900" title={p.fullName}>{p.fullName}</p><span className="text-xs text-slate-400">{p.academicStatus || '—'}</span></td>
-                    <td className="px-4 py-4"><div className="flex items-center gap-2 text-xs"><FiMail className="shrink-0 text-indigo-400" /> <span title={p.email} className="max-w-[185px] truncate">{p.email}</span></div><div className="mt-1 flex items-center gap-2 text-xs text-slate-500"><FiPhone className="shrink-0" /> {p.whatsapp}</div></td>
-                    <td className="px-4 py-4"><p className="max-w-[160px] truncate text-xs font-semibold" title={p.universityName}>{p.universityName}</p><p className="mt-1 max-w-[160px] truncate text-xs text-slate-400">{p.researchLevel}</p></td>
-                    <td className="whitespace-nowrap px-4 py-4"><StatusPill status={p.status} /><p className="mt-2 text-xs font-bold text-slate-700">{money(p.amount)} <span className="font-normal text-slate-400">{p.paymentMethod || ''}</span></p></td>
-                    <td className="px-4 py-4"><span className="text-xs font-semibold text-slate-700">{p.couponCode || '—'}</span><p className="text-xs text-emerald-600">{p.discountAmount ? `−${money(p.discountAmount)}` : ''}</p></td>
-                    <td className="px-4 py-4"><div className="flex items-center gap-2 text-xs font-semibold text-slate-700"><FiMonitor className="shrink-0 text-indigo-400" />{p.deviceInfo?.type || 'Not captured'}</div><p className="mt-1 max-w-[160px] truncate text-xs text-slate-400" title={p.deviceInfo?.browser}>{[p.deviceInfo?.browser, p.deviceInfo?.os].filter(Boolean).join(' · ') || 'Earlier registration'}</p></td>
-                    <td className="whitespace-nowrap px-4 py-4 text-xs text-slate-500">{formatDate(p.createdAt)}</td>
-                    <td className="px-4 py-4"><button type="button" onClick={() => setSelected(p)} className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-100">View Details</button></td>
+                  <tr key={p.id} className={`${index % 2 ? 'bg-[#F5F8FB]/60' : 'bg-white'} transition hover:bg-[#F5F8FB]/70`}>
+                    <td className="whitespace-nowrap px-4 py-4 font-mono text-xs font-bold text-[#3A5A78]">{p.registrationId}</td>
+                    <td className="px-4 py-4"><p className="max-w-[175px] truncate font-bold text-[#333456]" title={p.fullName}>{p.fullName}</p><span className="text-xs text-gray-500">{p.academicStatus || '—'}</span></td>
+                    <td className="px-4 py-4"><div className="flex items-center gap-2 text-xs"><FiMail className="shrink-0 text-[#3A5A78]" /> <span title={p.email} className="max-w-[185px] truncate">{p.email}</span></div><div className="mt-1 flex items-center gap-2 text-xs text-gray-500"><FiPhone className="shrink-0" /> {p.whatsapp}</div></td>
+                    <td className="px-4 py-4"><p className="max-w-[160px] truncate text-xs font-semibold" title={p.universityName}>{p.universityName}</p><p className="mt-1 max-w-[160px] truncate text-xs text-gray-500">{p.researchLevel}</p></td>
+                    <td className="whitespace-nowrap px-4 py-4"><StatusPill status={p.status} /><p className="mt-2 text-xs font-bold text-gray-700">{money(p.amount)} <span className="font-normal text-gray-500">{p.paymentMethod || ''}</span></p></td>
+                    <td className="px-4 py-4"><span className="text-xs font-semibold text-gray-700">{p.couponCode || '—'}</span><p className="text-xs text-green-700">{p.discountAmount ? `−${money(p.discountAmount)}` : ''}</p></td>
+                    <td className="px-4 py-4"><div className="flex items-center gap-2 text-xs font-semibold text-gray-700"><FiMonitor className="shrink-0 text-[#3A5A78]" />{p.deviceInfo?.type || 'Not captured'}</div><p className="mt-1 max-w-[160px] truncate text-xs text-gray-500" title={p.deviceInfo?.browser}>{[p.deviceInfo?.browser, p.deviceInfo?.os].filter(Boolean).join(' · ') || 'Earlier registration'}</p></td>
+                    <td className="whitespace-nowrap px-4 py-4 text-xs text-gray-500">{formatDate(p.createdAt)}</td>
+                    <td className="px-4 py-4"><button type="button" onClick={() => setSelected(p)} className="rounded-lg border border-gray-200 bg-[#F5F8FB] px-3 py-2 text-xs font-bold text-[#3A5A78] hover:bg-gray-100">View Details</button></td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            {loading && <div className="flex h-48 items-center justify-center gap-3 text-sm text-slate-500"><FiRefreshCw className="animate-spin text-indigo-600" /> Loading participants...</div>}
-            {!loading && !error && rows.length === 0 && <div className="flex h-48 items-center justify-center text-sm text-slate-500">No participants found for this filter.</div>}
-            {loadingMore && <div className="flex items-center justify-center gap-2 py-5 text-xs text-indigo-600"><FiRefreshCw className="animate-spin" /> Loading next 20...</div>}
-            {!loading && rows.length > 0 && rows.length >= total && <div className="border-t border-slate-100 py-4 text-center text-xs text-slate-400">All matching participants loaded</div>}
+            {loading && <div className="flex h-48 items-center justify-center gap-3 text-sm text-gray-500"><FiRefreshCw className="animate-spin text-[#3A5A78]" /> Loading participants...</div>}
+            {!loading && !error && rows.length === 0 && <div className="flex h-48 items-center justify-center text-sm text-gray-500">No participants found for this filter.</div>}
+            {loadingMore && <div className="flex items-center justify-center gap-2 py-5 text-xs text-[#3A5A78]"><FiRefreshCw className="animate-spin" /> Loading next 20...</div>}
+            {!loading && rows.length > 0 && rows.length >= total && <div className="border-t border-gray-100 py-4 text-center text-xs text-gray-500">All matching participants loaded</div>}
           </div>
-          <div className="flex shrink-0 items-center justify-between border-t border-slate-100 bg-slate-50 px-4 py-2.5 text-xs text-slate-500">
+          <div className="flex shrink-0 items-center justify-between border-t border-gray-100 bg-[#F5F8FB] px-4 py-2.5 text-xs text-gray-500">
             <span>Only administrators can view these records</span>
             <span className="font-semibold">{rows.length} / {total} loaded</span>
           </div>
@@ -871,3 +871,5 @@ function Batch01ParticipantsDashboard() {
     </main>
   );
 }
+
+
