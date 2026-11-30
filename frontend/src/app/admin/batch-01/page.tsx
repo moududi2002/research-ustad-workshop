@@ -1,833 +1,873 @@
-// frontend/src/app/admin/batch-01/page.tsx
+// frontend/src/app/admin/batch-01/participants/page.tsx
 
 'use client';
 
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import toast from 'react-hot-toast';
+import AdminGuard from '@/components/AdminGuard';
+import {
+  FiArrowLeft, FiRefreshCw, FiSearch, FiUsers, FiCheckCircle,
+  FiClock, FiCreditCard, FiMonitor, FiX, FiMail, FiPhone,
+  FiDownload, FiFilter,
+} from 'react-icons/fi';
+
+import { io } from 'socket.io-client';
 import adminApi from '@/lib/adminApi';
 
-type Settings = {
-  courseId: string;
-  courseName: string;
-  batchName: string;
-  timezone: string;
-  pricing: {
-    currency: string;
-    earlyBirdFee: number;
-    regularFee: number;
-    currentFee: number;
-    originalPrice: number;
-    pricingType: string;
-  };
-  dates: {
-    earlyBirdEndsAt: string;
-    registrationClosesAt: string;
-    courseStartAt: string;
-  };
-  registration: {
-    isOpen: boolean;
-    closedReason: string | null;
-    registrationEnabled: boolean;
-    expired: boolean;
-  };
+import toast from 'react-hot-toast';
+
+const PAGE_SIZE = 20;
+
+type ParticipantAction = 'confirm' | 'payment-email' | 'enrollment-email' | 'sms';
+type RegistrationStatus = 'draft' | 'initiating' | 'pending' | 'paid' | 'confirmed';
+type DeviceInfo = {
+  type: string;
+  browser: string;
+  os: string;
+  network: string;
+  userAgent: string;
 };
 
-type Coupon = {
-  code: string;
-  type: 'final_price' | 'percentage' | 'fixed';
-  value: number;
-  active: boolean;
-  allowedEmail: string | null;
-  expiresAt: string | null;
-  expired: boolean;
+type Participant = {
+  id: string;
+  registrationId: string;
+  fullName: string;
+  email: string;
+  whatsapp: string;
+  academicStatus: string;
+  universityName: string;
+  department: string;
+  researchLevel: string;
+  higherStudyInterest: string;
+  preferredCountry: string;
+  registrationSource: string;
+  status: RegistrationStatus;
+  amount: number;
+  originalAmount: number;
+  couponCode: string | null;
+  discountAmount: number;
+  environment: string;
+  invoiceNumber: string | null;
+  transactionId: string | null;
+  paymentMethod: string | null;
+  paidAt: string | null;
+  confirmedAt: string | null;
   createdAt: string;
+  updatedAt: string;
+  notifications: { email: string; sms: string };
+  deviceInfo: DeviceInfo | null;
 };
 
-type SettingsForm = {
-  registrationEnabled: boolean;
-  earlyBirdFee: string;
-  regularFee: string;
-  earlyBirdEndsAt: string;
-  registrationClosesAt: string;
-  courseStartAt: string;
+type Overview = {
+  total: number;
+  awaitingPayment: number;
+  paid: number;
+  confirmed: number;
+  revenue: number;
 };
 
-type CouponForm = {
-  code: string;
-  type: Coupon['type'];
-  value: string;
-  allowedEmail: string;
-  expiresAt: string;
+type ApiResponse = {
+  rows: Participant[];
+  total: number;
+  page: number;
+  pageSize: number;
+  overview: Overview;
 };
 
-const initialCoupon: CouponForm = {
-  code: '',
-  type: 'percentage',
-  value: '',
-  allowedEmail: '',
-  expiresAt: '',
+const emptyOverview: Overview = {
+  total: 0, awaitingPayment: 0, paid: 0, confirmed: 0, revenue: 0,
 };
 
-function toLocalInput(value: string) {
-  if (!value) return '';
+const statusColors: Record<RegistrationStatus, string> = {
+  draft: 'bg-slate-100 text-slate-700 border-slate-200',
+  initiating: 'bg-amber-50 text-amber-700 border-amber-200',
+  pending: 'bg-orange-50 text-orange-700 border-orange-200',
+  paid: 'bg-blue-50 text-blue-700 border-blue-200',
+  confirmed: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+};
 
+function formatDate(value: string | null | undefined) {
+  if (!value) return '—';
   const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) return '';
-
-  const offset = date.getTimezoneOffset() * 60000;
-
-  return new Date(date.getTime() - offset)
-    .toISOString()
-    .slice(0, 16);
+  if (Number.isNaN(date.getTime())) return '—';
+  return new Intl.DateTimeFormat('en-GB', {
+    dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Dhaka',
+  }).format(date);
 }
 
-function toIso(value: string) {
-  return value ? new Date(value).toISOString() : undefined;
+function money(value: number) {
+  return `৳${Number(value || 0).toLocaleString('en-BD')}`;
 }
 
-function formatDate(value?: string | null) {
-  if (!value) return 'No expiry';
-
-  return new Date(value).toLocaleString('en-BD', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone: 'Asia/Dhaka',
-  });
+function StatusPill({ status }: { status: RegistrationStatus }) {
+  return (
+    <span className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-bold capitalize ${statusColors[status] || statusColors.draft}`}>
+      <span className="mr-2 h-1.5 w-1.5 rounded-full bg-current" />
+      {status}
+    </span>
+  );
 }
 
-function getError(error: unknown) {
-  const value = error as {
-    response?: {
-      data?: {
-        message?: string | string[];
-      };
+function Metric({ label, value, caption, icon, tone }: {
+  label: string; value: string; caption: string;
+  icon: React.ReactNode; tone: 'indigo' | 'emerald' | 'amber' | 'sky';
+}) {
+  const tones = {
+    indigo: 'bg-indigo-50 text-indigo-600',
+    emerald: 'bg-emerald-50 text-emerald-600',
+    amber: 'bg-amber-50 text-amber-600',
+    sky: 'bg-sky-50 text-sky-600',
+  };
+  return (
+    <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="flex items-center justify-between gap-3">
+        <p className="truncate text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
+        <span className={`rounded-xl p-2.5 ${tones[tone]}`}>{icon}</span>
+      </div>
+      <div className="mt-2 text-2xl font-extrabold tabular-nums text-slate-900">{value}</div>
+      <p className="mt-1 truncate text-xs text-slate-400">{caption}</p>
+    </div>
+  );
+}
+
+function Detail({ label, value }: { label: string; value?: string | number | null }) {
+  return (
+    <div className="min-w-0 border-b border-slate-100 py-3 last:border-0">
+      <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-400">{label}</p>
+      <p className="break-words text-sm font-semibold text-slate-800">{value === null || value === undefined || value === '' ? '—' : value}</p>
+    </div>
+  );
+}
+
+function ActionButton({
+  tone, busy, disabled, onClick, idle, working,
+}: {
+  tone: 'indigo' | 'outline';
+  busy: boolean;
+  disabled: boolean;
+  onClick: () => void;
+  idle: React.ReactNode;
+  working: string;
+}) {
+  const style = tone === 'indigo'
+    ? 'bg-indigo-700 text-white hover:bg-indigo-800'
+    : 'border border-indigo-200 bg-white text-indigo-700 hover:bg-indigo-50';
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-60 ${style}`}
+    >
+      {busy ? <><FiRefreshCw className="animate-spin" /> {working}</> : idle}
+    </button>
+  );
+}
+
+function ParticipantDetails({
+  participant,
+  onClose,
+  onDownloadReceipt,
+  downloadingReceipt,
+  onAction,
+  actionBusy,
+}: {
+  participant: Participant;
+  onClose: () => void;
+  onDownloadReceipt: () => void;
+  downloadingReceipt: boolean;
+  onAction: (action: ParticipantAction) => void;
+  actionBusy: ParticipantAction | null;
+}) {
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    closeRef.current?.focus();
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener('keydown', onKey);
     };
-    message?: string;
+  }, [onClose]);
+
+  const p = participant;
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-3 backdrop-blur-sm sm:p-6"
+      onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <section role="dialog" aria-modal="true" aria-labelledby="participant-dialog-title"
+        className="flex max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
+        <div className="flex shrink-0 items-start justify-between gap-4 bg-gradient-to-r from-indigo-950 to-indigo-700 p-6 text-white">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-widest text-indigo-200">Batch 01 Participant</p>
+            <h2 id="participant-dialog-title" className="mt-2 text-2xl font-extrabold">{p.fullName}</h2>
+            <p className="mt-1 break-all text-sm text-indigo-100">{p.registrationId}</p>
+          </div>
+          <button ref={closeRef} type="button" onClick={onClose} aria-label="Close details"
+            className="rounded-xl bg-white/15 p-2.5 hover:bg-white/25"><FiX size={20} /></button>
+        </div>
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5 sm:p-7">
+          <div className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 p-4">
+            <StatusPill status={p.status} />
+            <span className="text-lg font-extrabold text-indigo-900">{money(p.amount)}</span>
+          </div>
+          <div className="grid gap-x-7 sm:grid-cols-2">
+            <Detail label="Email" value={p.email} />
+            <Detail label="WhatsApp" value={p.whatsapp} />
+            <Detail label="Academic status" value={p.academicStatus} />
+            <Detail label="University" value={p.universityName} />
+            <Detail label="Department" value={p.department} />
+            <Detail label="Research knowledge" value={p.researchLevel} />
+            <Detail label="Higher study interest" value={p.higherStudyInterest} />
+            <Detail label="Preferred country" value={p.preferredCountry} />
+            <Detail label="Registration source" value={p.registrationSource} />
+            <Detail label="Registration created" value={formatDate(p.createdAt)} />
+            <Detail label="Coupon code" value={p.couponCode} />
+            <Detail label="Coupon discount" value={money(p.discountAmount)} />
+            <Detail label="Invoice" value={p.invoiceNumber} />
+            <Detail label="Transaction ID" value={p.transactionId} />
+            <Detail label="Payment method" value={p.paymentMethod} />
+            <Detail label="Payment environment" value={p.environment} />
+            <Detail label="Paid at" value={formatDate(p.paidAt)} />
+            <Detail label="Confirmed at" value={formatDate(p.confirmedAt)} />
+            <Detail label="Email notification" value={p.notifications?.email} />
+            <Detail label="SMS notification" value={p.notifications?.sms} />
+          </div>
+          <div className="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-5">
+            <div className="mb-3 flex items-center gap-2 font-extrabold text-indigo-950"><FiMonitor /> Device at registration</div>
+            {p.deviceInfo ? (
+              <div className="grid gap-x-6 sm:grid-cols-2">
+                <Detail label="Device type" value={p.deviceInfo.type} />
+                <Detail label="Operating system" value={p.deviceInfo.os} />
+                <Detail label="Browser" value={p.deviceInfo.browser} />
+                <Detail label="Masked network" value={p.deviceInfo.network} />
+                <div className="sm:col-span-2"><Detail label="Browser user agent (reported)" value={p.deviceInfo.userAgent} /></div>
+              </div>
+            ) : <p className="text-sm text-slate-600">Device information was not captured for this earlier registration.</p>}
+          </div>
+        </div>
+        <div className="shrink-0 border-t border-slate-100 bg-slate-50 p-4">
+          <div className="flex flex-col-reverse justify-between gap-3 sm:flex-row sm:items-center">
+            <div className="flex flex-wrap items-center gap-2">
+              {p.status === 'paid' && (
+                <ActionButton
+                  tone="indigo"
+                  busy={actionBusy === 'confirm'}
+                  disabled={actionBusy !== null}
+                  onClick={() => onAction('confirm')}
+                  idle={<><FiCheckCircle /> Confirm Enrollment</>}
+                  working="Confirming..."
+                />
+              )}
+
+              {p.status === 'confirmed' && (
+                <button
+                  type="button"
+                  onClick={onDownloadReceipt}
+                  disabled={downloadingReceipt}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {downloadingReceipt ? (
+                    <>
+                      <FiRefreshCw className="animate-spin" />
+                      Generating Receipt...
+                    </>
+                  ) : (
+                    <>
+                      <FiDownload />
+                      Download Payment Receipt
+                    </>
+                  )}
+                </button>
+              )}
+
+              {(p.status === 'paid' || p.status === 'confirmed') && (
+                <ActionButton
+                  tone="outline"
+                  busy={actionBusy === 'payment-email'}
+                  disabled={actionBusy !== null}
+                  onClick={() => onAction('payment-email')}
+                  idle={<><FiMail /> Resend Payment Email</>}
+                  working="Sending..."
+                />
+              )}
+
+              {p.status === 'confirmed' && (
+                <>
+                  <ActionButton
+                    tone="outline"
+                    busy={actionBusy === 'enrollment-email'}
+                    disabled={actionBusy !== null}
+                    onClick={() => onAction('enrollment-email')}
+                    idle={<><FiMail /> Resend Enrollment Email</>}
+                    working="Sending..."
+                  />
+                  <ActionButton
+                    tone="outline"
+                    busy={actionBusy === 'sms'}
+                    disabled={actionBusy !== null}
+                    onClick={() => onAction('sms')}
+                    idle={<><FiPhone /> Resend SMS</>}
+                    working="Sending..."
+                  />
+                </>
+              )}
+
+              {p.status !== 'confirmed' && (
+                <p className="text-xs font-medium text-slate-500">
+                  Receipt will be available after payment confirmation.
+                </p>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-xl bg-indigo-700 px-6 py-2.5 text-sm font-bold text-white hover:bg-indigo-800"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+export default function Batch01ParticipantsPage() {
+  return <AdminGuard><Batch01ParticipantsDashboard /></AdminGuard>;
+}
+
+function Batch01ParticipantsDashboard() {
+  const [rows, setRows] = useState<Participant[]>([]);
+  const [overview, setOverview] = useState<Overview>(emptyOverview);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(0);
+  const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [status, setStatus] = useState('all');
+  const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [error, setError] = useState('');
+  const [selected, setSelected] = useState<Participant | null>(null);
+  const [downloadingReceiptId, setDownloadingReceiptId] = useState<string | null>(null);
+  const [actionBusy, setActionBusy] = useState<ParticipantAction | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const generation = useRef(0);
+  const loadingMoreLock = useRef(false);
+  const scrollBox = useRef<HTMLDivElement>(null);
+
+  const [liveConnected, setLiveConnected] = useState(false);
+
+  const liveRefreshRef = useRef<() => Promise<void>>(
+    async () => {},
+  );
+
+  const handleDownloadReceipt = async (participant: Participant) => {
+    if (downloadingReceiptId) return;
+
+    setDownloadingReceiptId(participant.id);
+
+    try {
+      const response = await adminApi.get(
+        `/course/batch-01/admin/participants/${participant.id}/receipt`,
+        { responseType: 'blob' },
+      );
+
+      const url = window.URL.createObjectURL(response.data as Blob);
+      const link = document.createElement('a');
+
+      link.href = url;
+      link.download = `Research-Ustad-Receipt-${participant.registrationId}.pdf`;
+
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+
+      toast.success('Payment receipt downloaded successfully.');
+    } catch (error) {
+      console.error('Receipt download failed:', error);
+      toast.error('Unable to download payment receipt.');
+    } finally {
+      setDownloadingReceiptId(null);
+    }
   };
 
-  const message = value?.response?.data?.message;
+  const handleAction = async (participant: Participant, action: ParticipantAction) => {
+    if (actionBusy) return;
 
-  if (Array.isArray(message)) return message.join(', ');
+    const config: Record<ParticipantAction, { path: string; question: string }> = {
+      confirm: {
+        path: 'confirm',
+        question: `Confirm enrollment for ${participant.fullName}?`,
+      },
+      'payment-email': {
+        path: 'resend-payment-email',
+        question: `Resend the payment email to ${participant.email}?`,
+      },
+      'enrollment-email': {
+        path: 'resend-enrollment-email',
+        question: `Resend the enrollment email to ${participant.email}?`,
+      },
+      sms: {
+        path: 'resend-sms',
+        question: `Resend the SMS to ${participant.whatsapp}?`,
+      },
+    };
 
-  return message || value?.message || 'Something went wrong';
-}
+    if (!window.confirm(config[action].question)) return;
 
-const inputClass =
-  'w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-[#3A5A78] focus:ring-4 focus:ring-[#3A5A78]/10';
+    setActionBusy(action);
 
-const labelClass =
-  'mb-2 block text-sm font-semibold text-slate-700';
+    try {
+      const response = await adminApi.post(
+        `/course/batch-01/admin/participants/${participant.id}/${config[action].path}`,
+      );
 
-export default function Batch01AdminPage() {
-  const [settings, setSettings] = useState<Settings | null>(null);
-  const [form, setForm] = useState<SettingsForm | null>(null);
+      toast.success(response.data?.message || 'Action completed successfully.');
 
-  const [coupons, setCoupons] = useState<Coupon[]>([]);
-  const [couponForm, setCouponForm] =
-    useState<CouponForm>(initialCoupon);
+      // The socket also refreshes every open admin tab; this makes this tab instant.
+      await liveRefreshRef.current();
+    } catch (error) {
+      const message = (
+        error as { response?: { data?: { message?: string | string[] } } }
+      )?.response?.data?.message;
 
-  const [loading, setLoading] = useState(true);
-  const [savingSettings, setSavingSettings] = useState(false);
-  const [creatingCoupon, setCreatingCoupon] = useState(false);
-  const [updatingCoupon, setUpdatingCoupon] = useState<string | null>(null);
-
-  const loadData = useCallback(async () => {
-    const [settingsResponse, couponsResponse] = await Promise.all([
-      adminApi.get('/course/batch-01/settings'),
-      adminApi.get('/course/batch-01/admin/coupons/list'),
-    ]);
-
-    const nextSettings = settingsResponse.data as Settings;
-
-    setSettings(nextSettings);
-
-    setForm({
-      registrationEnabled:
-        nextSettings.registration.registrationEnabled,
-      earlyBirdFee: String(nextSettings.pricing.earlyBirdFee),
-      regularFee: String(nextSettings.pricing.regularFee),
-      earlyBirdEndsAt: toLocalInput(
-        nextSettings.dates.earlyBirdEndsAt,
-      ),
-      registrationClosesAt: toLocalInput(
-        nextSettings.dates.registrationClosesAt,
-      ),
-      courseStartAt: toLocalInput(
-        nextSettings.dates.courseStartAt,
-      ),
-    });
-
-    setCoupons(couponsResponse.data as Coupon[]);
-  }, []);
+      toast.error(
+        Array.isArray(message)
+          ? message.join(', ')
+          : message || 'The requested action could not be completed.',
+      );
+    } finally {
+      setActionBusy(null);
+    }
+  };
 
   useEffect(() => {
-    let active = true;
+    const timer = window.setTimeout(() => setDebouncedSearch(search.trim()), 350);
+    return () => window.clearTimeout(timer);
+  }, [search]);
 
-    async function load() {
+
+  const requestPage = useCallback(
+    async (
+      n: number,
+      signal?: AbortSignal,
+    ): Promise<ApiResponse> => {
       try {
-        await loadData();
+        const response = await adminApi.get<ApiResponse>(
+          '/course/batch-01/admin/participant-records',
+          {
+            params: {
+              page: n,
+              limit: PAGE_SIZE,
+              search: debouncedSearch,
+              status,
+            },
+            signal,
+          },
+        );
+
+        return response.data;
       } catch (error) {
-        if (active) toast.error(getError(error));
+        const code = (
+          error as { response?: { status?: number } }
+        )?.response?.status;
+
+        if (code === 401 || code === 403) {
+          throw new Error(
+            'Admin session expired. Please sign in again.',
+          );
+        }
+
+        throw error;
+      }
+    },
+    [debouncedSearch, status],
+  );
+
+
+  useEffect(() => {
+    const ticket = ++generation.current;
+    const controller = new AbortController();
+    loadingMoreLock.current = false;
+    setLoading(true);
+    setLoadingMore(false);
+    setRows([]);
+    setPage(0);
+    setError('');
+    scrollBox.current?.scrollTo({ top: 0 });
+
+    void requestPage(1, controller.signal).then((result) => {
+      if (ticket !== generation.current) return;
+      setRows(result.rows);
+      setTotal(result.total);
+      setOverview(result.overview);
+      setPage(1);
+    }).catch((err) => {
+      if (ticket !== generation.current || controller.signal.aborted) return;
+      setError(err instanceof Error ? err.message : 'Unable to load participants');
+    }).finally(() => {
+      if (ticket === generation.current) setLoading(false);
+    });
+
+    return () => { ++generation.current; controller.abort(); };
+  }, [requestPage, refreshKey]);
+
+  const fetchNextPage = useCallback(async () => {
+    if (loadingMoreLock.current || loading || rows.length >= total || page === 0) return;
+    loadingMoreLock.current = true;
+    setLoadingMore(true);
+    const ticket = generation.current;
+    try {
+      const result = await requestPage(page + 1);
+      if (ticket !== generation.current) return;
+      setRows((current) => {
+        const ids = new Set(current.map((row) => row.id));
+        return [...current, ...result.rows.filter((row) => !ids.has(row.id))];
+      });
+      setPage(page + 1);
+      setTotal(result.total);
+    } catch (err) {
+      if (ticket === generation.current) setError(err instanceof Error ? err.message : 'Unable to load more');
+    } finally {
+      if (ticket === generation.current) { loadingMoreLock.current = false; setLoadingMore(false); }
+    }
+  }, [loading, rows.length, total, page, requestPage]);
+
+
+    const refreshLiveRecords = useCallback(async () => {
+      if (page < 1) return;
+
+      const ticket = generation.current;
+      const loadedPages = page;
+
+      try {
+        // Refresh every currently loaded 20-row page.
+        // This preserves the internal table's scroll position.
+        const results = await Promise.all(
+          Array.from(
+            { length: loadedPages },
+            (_, index) => requestPage(index + 1),
+          ),
+        );
+
+        if (ticket !== generation.current) return;
+
+        const unique = new Map<string, Participant>();
+
+        for (const result of results) {
+          for (const participant of result.rows) {
+            unique.set(participant.id, participant);
+          }
+        }
+
+        const updatedRows = Array.from(unique.values());
+
+        setRows(updatedRows);
+
+        if (results.length > 0) {
+          setTotal(results[0].total);
+          setOverview(results[0].overview);
+        }
+
+        // Keep an opened detail modal synchronized.
+        setSelected((current) => {
+          if (!current) return null;
+
+          return (
+            updatedRows.find((row) => row.id === current.id) ||
+            null
+          );
+        });
+
+        setError('');
+      } catch (error) {
+        if (ticket !== generation.current) return;
+
+        setError(
+          error instanceof Error
+            ? error.message
+            : 'Live refresh failed',
+        );
+      }
+    }, [page, requestPage]);
+
+    useEffect(() => {
+      liveRefreshRef.current = refreshLiveRecords;
+    }, [refreshLiveRecords]);
+
+
+  useEffect(() => {
+    let stopped = false;
+    let running = false;
+    let rerun = false;
+
+    let refreshTimer: ReturnType<typeof setTimeout> | null =
+      null;
+
+    function scheduleRefresh() {
+      if (stopped) return;
+
+      if (refreshTimer) {
+        clearTimeout(refreshTimer);
+      }
+
+      refreshTimer = setTimeout(() => {
+        void runRefresh();
+      }, 300);
+    }
+
+    async function runRefresh() {
+      if (stopped) return;
+
+      if (running) {
+        rerun = true;
+        return;
+      }
+
+      running = true;
+
+      try {
+        await liveRefreshRef.current();
       } finally {
-        if (active) setLoading(false);
+        running = false;
+
+        if (!stopped && rerun) {
+          rerun = false;
+          scheduleRefresh();
+        }
       }
     }
 
-    void load();
+    const socket = io('/batch-01-admin', {
+      path: '/socket.io',
+      transports: ['websocket'],
+      autoConnect: false,
+      reconnection: true,
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 5000,
+      withCredentials: true,
+    });
+
+  
+    function onConnect() {
+      if (stopped) return;
+
+      // Connected at transport level, but waiting
+      // for backend authentication confirmation.
+      setLiveConnected(false);
+    }
+
+    function onCourseReady() {
+      if (stopped) return;
+
+      // Backend has authenticated the admin
+      // and joined the private Socket.IO room.
+      setLiveConnected(true);
+
+      // Fetch any changes missed before joining.
+      scheduleRefresh();
+    }
+
+
+    function onDisconnect() {
+      if (stopped) return;
+
+      setLiveConnected(false);
+    }
+
+    function onConnectError(error: Error) {
+      if (stopped) return;
+
+      setLiveConnected(false);
+
+      console.warn(
+        '[Batch-01 Dashboard] WebSocket:',
+        error.message,
+      );
+    }
+
+    function onCourseChanged() {
+      scheduleRefresh();
+    }
+
+    socket.on('connect', onConnect);
+    socket.on('batch01:ready', onCourseReady);
+    socket.on('disconnect', onDisconnect);
+    socket.on('connect_error', onConnectError);
+
+    socket.on('batch01:changed', onCourseChanged);
+
+    socket.connect();
+
+    // Reconcile occasionally in case an event was missed.
+    const fallbackTimer = window.setInterval(() => {
+      scheduleRefresh();
+    }, 60000);
 
     return () => {
-      active = false;
+      stopped = true;
+
+      if (refreshTimer) {
+        clearTimeout(refreshTimer);
+      }
+
+      window.clearInterval(fallbackTimer);
+
+      socket.off('connect', onConnect);
+      socket.off('batch01:ready', onCourseReady);
+      socket.off('disconnect', onDisconnect);
+      socket.off('connect_error', onConnectError);
+
+      socket.off('batch01:changed', onCourseChanged);
+
+      socket.disconnect();
     };
-  }, [loadData]);
+  }, []);
 
-  function updateSettingsForm(
-    key: keyof SettingsForm,
-    value: string | boolean,
-  ) {
-    setForm((previous) =>
-      previous
-        ? { ...previous, [key]: value }
-        : previous,
-    );
+
+
+  function onTableScroll(event: React.UIEvent<HTMLDivElement>) {
+    const el = event.currentTarget;
+    if (el.scrollHeight - el.scrollTop - el.clientHeight < 220) void fetchNextPage();
   }
 
-  function updateCouponForm(
-    key: keyof CouponForm,
-    value: string,
-  ) {
-    setCouponForm((previous) => ({
-      ...previous,
-      [key]: value,
-    }));
-  }
-
-  async function saveSettings(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    if (!form) return;
-
-    const earlyFee = Number(form.earlyBirdFee);
-    const regularFee = Number(form.regularFee);
-
-    if (
-      !Number.isInteger(earlyFee) ||
-      !Number.isInteger(regularFee) ||
-      earlyFee < 1 ||
-      regularFee < 1
-    ) {
-      toast.error('Enter valid course fees');
-      return;
-    }
-
-    if (earlyFee > regularFee) {
-      toast.error('Early Bird fee cannot exceed Regular fee');
-      return;
-    }
-
-    const earlyDeadline = new Date(form.earlyBirdEndsAt);
-    const registrationDeadline = new Date(
-      form.registrationClosesAt,
-    );
-
-    const courseStart = new Date(form.courseStartAt);
-
-    if (
-      !form.earlyBirdEndsAt ||
-      !form.registrationClosesAt ||
-      !form.courseStartAt ||
-      Number.isNaN(earlyDeadline.getTime()) ||
-      Number.isNaN(registrationDeadline.getTime()) ||
-      Number.isNaN(courseStart.getTime())
-    ) {
-      toast.error('Please provide all course dates');
-      return;
-    }
-
-    if (earlyDeadline > registrationDeadline) {
-      toast.error(
-        'Early Bird deadline cannot be after registration closing date',
-      );
-      return;
-    }
-
-    setSavingSettings(true);
-
-    try {
-      await adminApi.patch(
-        '/course/batch-01/admin/settings',
-        {
-          registrationEnabled: form.registrationEnabled,
-          earlyBirdFee: earlyFee,
-          regularFee,
-          earlyBirdEndsAt: toIso(form.earlyBirdEndsAt),
-          registrationClosesAt: toIso(
-            form.registrationClosesAt,
-          ),
-          courseStartAt: toIso(form.courseStartAt),
-        },
-      );
-
-      await loadData();
-
-      toast.success('Batch-01 settings updated');
-    } catch (error) {
-      toast.error(getError(error));
-    } finally {
-      setSavingSettings(false);
-    }
-  }
-
-  async function createCoupon(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    const code = couponForm.code.trim().toUpperCase();
-    const value = Number(couponForm.value);
-
-    if (!/^[A-Z0-9_-]{4,32}$/.test(code)) {
-      toast.error('Coupon code must contain 4–32 valid characters');
-      return;
-    }
-
-    if (!Number.isInteger(value) || value < 1) {
-      toast.error('Enter a valid coupon value');
-      return;
-    }
-
-    if (
-      couponForm.type === 'percentage' &&
-      value > 99
-    ) {
-      toast.error('Percentage must be between 1 and 99');
-      return;
-    }
-
-    if (couponForm.type === 'final_price' && value > 999) {
-      toast.error('Final price must not exceed 999');
-      return;
-    }
-
-    if (couponForm.type === 'fixed' && value > 999) {
-      toast.error('Fixed discount must not exceed 999');
-      return;
-    }
-
-    setCreatingCoupon(true);
-
-    try {
-      await adminApi.post(
-        '/course/batch-01/admin/coupons',
-        {
-          code,
-          type: couponForm.type,
-          value,
-          ...(couponForm.allowedEmail.trim()
-            ? { allowedEmail: couponForm.allowedEmail.trim() }
-            : {}),
-          ...(couponForm.expiresAt
-            ? { expiresAt: toIso(couponForm.expiresAt) }
-            : {}),
-        },
-      );
-
-      setCouponForm(initialCoupon);
-
-      await loadData();
-
-      toast.success('Coupon created successfully');
-    } catch (error) {
-      toast.error(getError(error));
-    } finally {
-      setCreatingCoupon(false);
-    }
-  }
-
-  async function toggleCoupon(coupon: Coupon) {
-    setUpdatingCoupon(coupon.code);
-
-    try {
-      await adminApi.patch(
-        `/course/batch-01/admin/coupons/${encodeURIComponent(coupon.code)}`,
-        {
-          active: !coupon.active,
-        },
-      );
-
-      await loadData();
-
-      toast.success(
-        coupon.active
-          ? 'Coupon deactivated'
-          : 'Coupon activated',
-      );
-    } catch (error) {
-      toast.error(getError(error));
-    } finally {
-      setUpdatingCoupon(null);
-    }
-  }
-
-  if (loading) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-[#F5F8FB]">
-        <p className="font-semibold text-[#3A5A78]">
-          Loading Batch-01 administration...
-        </p>
-      </main>
-    );
+  function downloadLoadedCsv() {
+    const headers = ['Registration ID', 'Full Name', 'Email', 'WhatsApp', 'University', 'Status', 'Course Fee', 'Coupon', 'Payment Method', 'Invoice', 'Transaction ID', 'Device Type', 'OS', 'Browser', 'Masked Network', 'Created At'];
+    const csvCell = (value: unknown) => {
+      let data = String(value ?? '');
+      if (/^[\s]*[=+@\-\t\r]/.test(data)) data = `'${data}`;
+      return `"${data.replace(/"/g, '""')}"`;
+    };
+    const content = [headers, ...rows.map((p) => [
+      p.registrationId, p.fullName, p.email, p.whatsapp, p.universityName,
+      p.status, p.amount, p.couponCode, p.paymentMethod, p.invoiceNumber,
+      p.transactionId, p.deviceInfo?.type, p.deviceInfo?.os,
+      p.deviceInfo?.browser, p.deviceInfo?.network, p.createdAt,
+    ])].map((values) => values.map(csvCell).join(',')).join('\r\n');
+    const blob = new Blob(['\uFEFF', content], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'batch-01-participants-loaded.csv';
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   return (
-    <main className="min-h-screen bg-[#F5F8FB]">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-5 sm:px-6">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-[#3A5A78]">
-              Research Ustad Administration
-            </p>
-            <h1 className="mt-1 text-xl font-extrabold text-slate-900 sm:text-2xl">
-              Batch-01 Management
-            </h1>
+    <main className="flex h-[100dvh] min-h-[500px] flex-col overflow-hidden bg-slate-50 text-slate-900">
+      <header className="shrink-0 bg-gradient-to-r from-slate-950 via-indigo-950 to-indigo-800 px-4 py-4 text-white sm:px-7">
+        <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-4">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-indigo-200"><FiUsers /> Research Ustad · Batch 01</div>
+            <h1 className="mt-1 truncate text-xl font-extrabold sm:text-2xl">Batch-01 Participant Management</h1>
           </div>
+          <div className="hidden items-center gap-2 text-xs font-semibold text-indigo-100 md:flex">
+            <span
+              className={`h-2.5 w-2.5 rounded-full ${
+                liveConnected
+                  ? 'bg-emerald-400'
+                  : 'bg-amber-400'
+              }`}
+            />
 
-          <Link
-            href="/admin"
-            className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            Back to Admin
-          </Link>
-            <div>
-                <a
-                    href="/admin/batch-01/participants"
-                    className="inline-flex items-center rounded-lg bg-[#3A5A78] px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
-                    >
-                    Manage Participants
-                </a>
-            </div>
+            {liveConnected
+            ? 'Live updates connected'
+            : 'Live unavailable · Auto sync'}
+          </div>
+          <div className="flex shrink-0 gap-2">
+            <Link href="/admin" className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-3 py-2.5 text-sm font-bold hover:bg-white/20"><FiArrowLeft /> <span className="hidden sm:inline">Admin</span></Link>
+            <Link href="/admin/batch-01" className="rounded-xl bg-white/10 px-3 py-2.5 text-sm font-bold hover:bg-white/20">Settings &amp; Coupons</Link>
+          </div>
         </div>
       </header>
 
-      <div className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6">
-        {settings && (
-          <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-2xl border border-slate-200 bg-white p-5">
-              <p className="text-sm text-slate-500">Current Course Fee</p>
-              <p className="mt-2 text-2xl font-extrabold text-[#3A5A78]">
-                ৳{settings.pricing.currentFee.toLocaleString('en-BD')}
-              </p>
-              <p className="mt-1 text-xs text-slate-500">
-                {settings.pricing.pricingType === 'early_bird'
-                  ? 'Early Bird'
-                  : 'Regular'}
-              </p>
-            </div>
+      <div className="mx-auto flex w-full max-w-[1600px] min-h-0 flex-1 flex-col gap-3 px-3 py-3 sm:px-6 sm:py-5">
+        <div className="grid shrink-0 grid-cols-2 gap-2 lg:grid-cols-5 lg:gap-3">
+          <Metric label="All Enrollments" value={overview.total.toLocaleString()} caption="Total Batch-01 registrations" icon={<FiUsers />} tone="indigo" />
+          <Metric label="Awaiting Payment" value={overview.awaitingPayment.toLocaleString()} caption="Pending / initiating" icon={<FiClock />} tone="amber" />
+          <Metric label="Payments Verified" value={overview.paid.toLocaleString()} caption="Paid or confirmed" icon={<FiCreditCard />} tone="sky" />
+          <Metric label="Confirmed" value={overview.confirmed.toLocaleString()} caption="Enrollment complete" icon={<FiCheckCircle />} tone="emerald" />
+          <div className="col-span-2 lg:col-span-1"><Metric label="Batch-01 Revenue" value={money(overview.revenue)} caption="Verified Batch-01 fees" icon={<FiCreditCard />} tone="emerald" /></div>
+        </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-5">
-              <p className="text-sm text-slate-500">Registration Status</p>
-              <p className={`mt-2 text-xl font-extrabold ${
-                settings.registration.isOpen
-                  ? 'text-emerald-700'
-                  : 'text-red-600'
-              }`}>
-                {settings.registration.isOpen ? 'Open' : 'Closed'}
-              </p>
-              <p className="mt-1 text-xs text-slate-500">
-                {settings.registration.closedReason || 'Accepting registrations'}
-              </p>
+        <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 sm:px-5">
+            <div>
+              <h2 className="text-sm font-extrabold text-slate-900 sm:text-base">Participant Records</h2>
+              <p className="text-xs text-slate-500">Showing {rows.length} of {total.toLocaleString()} matches · Scroll inside the table to load 20 more</p>
             </div>
-
-            <div className="rounded-2xl border border-slate-200 bg-white p-5">
-              <p className="text-sm text-slate-500">Early Bird Deadline</p>
-              <p className="mt-2 text-base font-bold text-slate-900">
-                {formatDate(settings.dates.earlyBirdEndsAt)}
-              </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="relative">
+                <FiSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, email, ID..." maxLength={80}
+                  className="w-40 rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-xs outline-none focus:border-indigo-500 sm:w-56" />
+              </label>
+              <label className="relative flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs">
+                <FiFilter className="text-slate-400" />
+                <select aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value)} className="bg-transparent font-bold outline-none">
+                  <option value="all">All statuses</option><option value="draft">Draft</option><option value="initiating">Initiating</option><option value="pending">Pending</option><option value="paid">Paid</option><option value="confirmed">Confirmed</option>
+                </select>
+              </label>
+              <button type="button" onClick={() => setRefreshKey((n) => n + 1)} title="Refresh" className="rounded-xl border border-slate-200 p-2.5 text-slate-600 hover:bg-slate-100"><FiRefreshCw /></button>
+              <button type="button" onClick={downloadLoadedCsv} disabled={rows.length === 0} title="Export currently loaded rows (not all matches)" className="flex items-center gap-2 rounded-xl bg-indigo-700 px-3 py-2.5 text-xs font-bold text-white hover:bg-indigo-800 disabled:opacity-50"><FiDownload /> Loaded CSV</button>
             </div>
-
-            <div className="rounded-2xl border border-slate-200 bg-white p-5">
-              <p className="text-sm text-slate-500">Registration Closing</p>
-              <p className="mt-2 text-base font-bold text-slate-900">
-                {formatDate(settings.dates.registrationClosesAt)}
-              </p>
-            </div>
-          </section>
-        )}
-
-        <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-[#3A5A78]">
-              Course Configuration
-            </p>
-            <h2 className="mt-2 text-xl font-extrabold">
-              Course Settings
-            </h2>
-            <p className="mt-2 text-sm leading-6 text-slate-500">
-              Changes here affect Batch-01 only. New payment amounts
-              are recalculated by the backend before checkout.
-            </p>
           </div>
 
-          {form && (
-            <form onSubmit={saveSettings} className="mt-8 space-y-6">
-              <label className="flex items-center justify-between gap-4 rounded-2xl bg-[#F5F8FB] p-5">
-                <span>
-                  <span className="block font-bold text-slate-900">
-                    Registration Availability
-                  </span>
-                  <span className="mt-1 block text-sm text-slate-500">
-                    Enable or manually close new registrations.
-                  </span>
-                </span>
+          {error && <div role="alert" className="shrink-0 border-b border-rose-200 bg-rose-50 px-4 py-2 text-xs text-rose-700">{error}</div>}
 
-                <input
-                  type="checkbox"
-                  checked={form.registrationEnabled}
-                  onChange={(event) =>
-                    updateSettingsForm(
-                      'registrationEnabled',
-                      event.target.checked,
-                    )
-                  }
-                  className="h-6 w-6 accent-[#3A5A78]"
-                />
-              </label>
-
-              <div className="grid gap-5 sm:grid-cols-2">
-                <div>
-                  <label className={labelClass}>
-                    Early Bird Fee (BDT)
-                  </label>
-                  <input
-                    type="number"
-                    min="1"
-                    step="1"
-                    required
-                    value={form.earlyBirdFee}
-                    onChange={(event) =>
-                      updateSettingsForm('earlyBirdFee', event.target.value)
-                    }
-                    className={inputClass}
-                  />
-                </div>
-
-                <div>
-                  <label className={labelClass}>
-                    Regular Fee (BDT)
-                  </label>
-                  <input
-                    type="number"
-                    min="1"
-                    step="1"
-                    required
-                    value={form.regularFee}
-                    onChange={(event) =>
-                      updateSettingsForm('regularFee', event.target.value)
-                    }
-                    className={inputClass}
-                  />
-                </div>
-
-                <div>
-                  <label className={labelClass}>
-                    Early Bird Deadline (Dhaka Time)
-                  </label>
-                  <input
-                    type="datetime-local"
-                    required
-                    value={form.earlyBirdEndsAt}
-                    onChange={(event) =>
-                      updateSettingsForm('earlyBirdEndsAt', event.target.value)
-                    }
-                    className={inputClass}
-                  />
-                </div>
-
-                <div>
-                  <label className={labelClass}>
-                    Registration Closing (Dhaka Time)
-                  </label>
-                  <input
-                    type="datetime-local"
-                    required
-                    value={form.registrationClosesAt}
-                    onChange={(event) =>
-                      updateSettingsForm(
-                        'registrationClosesAt',
-                        event.target.value,
-                      )
-                    }
-                    className={inputClass}
-                  />
-                </div>
-
-                <div className="sm:col-span-2">
-                  <label className={labelClass}>
-                    Course Start Date (Dhaka Time)
-                  </label>
-                  <input
-                    type="datetime-local"
-                    required
-                    value={form.courseStartAt}
-                    onChange={(event) =>
-                      updateSettingsForm('courseStartAt', event.target.value)
-                    }
-                    className={inputClass}
-                  />
-                  <p className="mt-2 text-xs text-slate-500">
-                    If registration closing date is not separately
-                    provided, the backend uses the course start date
-                    as the closing date.
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap justify-end gap-3">
-                <button
-                  type="button"
-                  onClick={() => void loadData()}
-                  className="rounded-xl border border-slate-200 px-6 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-                >
-                  Reset Changes
-                </button>
-
-                <button
-                  type="submit"
-                  disabled={savingSettings}
-                  className="rounded-xl bg-[#3A5A78] px-7 py-3 text-sm font-bold text-white hover:bg-[#2d465e] disabled:opacity-50"
-                >
-                  {savingSettings ? 'Saving...' : 'Save Course Settings'}
-                </button>
-              </div>
-            </form>
-          )}
-        </section>
-
-        <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-[#3A5A78]">
-              Discount Management
-            </p>
-            <h2 className="mt-2 text-xl font-extrabold">
-              Create Coupon
-            </h2>
-          </div>
-
-          <form
-            onSubmit={createCoupon}
-            className="mt-7 grid gap-5 sm:grid-cols-2"
-          >
-            <div>
-              <label className={labelClass}>Coupon Code</label>
-              <input
-                required
-                minLength={4}
-                maxLength={32}
-                value={couponForm.code}
-                onChange={(event) =>
-                  updateCouponForm(
-                    'code',
-                    event.target.value.toUpperCase(),
-                  )
-                }
-                placeholder="e.g. RUFOUNDATION20"
-                className={inputClass}
-              />
-            </div>
-
-            <div>
-              <label className={labelClass}>Discount Type</label>
-              <select
-                value={couponForm.type}
-                onChange={(event) =>
-                  updateCouponForm(
-                    'type',
-                    event.target.value as Coupon['type'],
-                  )
-                }
-                className={inputClass}
-              >
-                <option value="percentage">Percentage Discount</option>
-                <option value="fixed">Fixed Amount Discount</option>
-                <option value="final_price">Set Final Course Price</option>
-              </select>
-            </div>
-
-            <div>
-              <label className={labelClass}>
-                {couponForm.type === 'percentage'
-                  ? 'Discount Percentage'
-                  : couponForm.type === 'fixed'
-                    ? 'Discount Amount (BDT)'
-                    : 'Final Price (BDT)'}
-              </label>
-              <input
-                required
-                type="number"
-                min="1"
-                max={couponForm.type === 'percentage' ? 99 : 999}
-                step="1"
-                value={couponForm.value}
-                onChange={(event) =>
-                  updateCouponForm('value', event.target.value)
-                }
-                className={inputClass}
-              />
-            </div>
-
-            <div>
-              <label className={labelClass}>
-                Allowed Email (Optional)
-              </label>
-              <input
-                type="email"
-                value={couponForm.allowedEmail}
-                onChange={(event) =>
-                  updateCouponForm('allowedEmail', event.target.value)
-                }
-                placeholder="participant@example.com"
-                className={inputClass}
-              />
-            </div>
-
-            <div className="sm:col-span-2">
-              <label className={labelClass}>
-                Coupon Expiry (Optional)
-              </label>
-              <input
-                type="datetime-local"
-                value={couponForm.expiresAt}
-                onChange={(event) =>
-                  updateCouponForm('expiresAt', event.target.value)
-                }
-                className={inputClass}
-              />
-              <p className="mt-2 text-xs text-slate-500">
-                Leave blank if the coupon should not have a scheduled expiry.
-              </p>
-            </div>
-
-            <div className="sm:col-span-2 flex justify-end">
-              <button
-                type="submit"
-                disabled={creatingCoupon}
-                className="rounded-xl bg-[#3A5A78] px-7 py-3 font-bold text-white hover:bg-[#2d465e] disabled:opacity-50"
-              >
-                {creatingCoupon ? 'Creating...' : 'Create Coupon'}
-              </button>
-            </div>
-          </form>
-        </section>
-
-        <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-          <div className="border-b border-slate-100 p-6 sm:p-8">
-            <h2 className="text-xl font-extrabold">
-              Batch-01 Coupons
-            </h2>
-            <p className="mt-2 text-sm text-slate-500">
-              Manage coupon availability and expiry.
-            </p>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-left">
-              <thead className="bg-[#F5F8FB] text-xs uppercase tracking-wider text-slate-500">
+          <div ref={scrollBox} onScroll={onTableScroll} className="min-h-0 flex-1 overflow-auto overscroll-contain" tabIndex={0} aria-label="Scrollable Batch-01 participants table">
+            <table className="w-full min-w-[1420px] border-separate border-spacing-0 text-left text-sm">
+              <thead className="sticky top-0 z-10 bg-slate-100 text-xs font-bold uppercase tracking-wide text-slate-500 shadow-sm">
                 <tr>
-                  <th className="px-6 py-4">Code</th>
-                  <th className="px-6 py-4">Type</th>
-                  <th className="px-6 py-4">Value</th>
-                  <th className="px-6 py-4">Allowed Email</th>
-                  <th className="px-6 py-4">Expiry</th>
-                  <th className="px-6 py-4">Status</th>
-                  <th className="px-6 py-4">Action</th>
+                  {['Registration ID', 'Participant', 'Contact', 'University / Academic', 'Payment', 'Coupon', 'Device', 'Registered', 'Details'].map((name) => (
+                    <th key={name} scope="col" className="border-b border-slate-200 px-4 py-4">{name}</th>
+                  ))}
                 </tr>
               </thead>
-
               <tbody className="divide-y divide-slate-100">
-                {coupons.map((coupon) => (
-                  <tr key={coupon.code}>
-                    <td className="px-6 py-4 font-mono text-sm font-bold">
-                      {coupon.code}
-                    </td>
-
-                    <td className="px-6 py-4 text-sm">
-                      {coupon.type === 'percentage'
-                        ? 'Percentage'
-                        : coupon.type === 'fixed'
-                          ? 'Fixed'
-                          : 'Final Price'}
-                    </td>
-
-                    <td className="px-6 py-4 text-sm font-semibold">
-                      {coupon.type === 'percentage'
-                        ? `${coupon.value}%`
-                        : `৳${coupon.value}`}
-                    </td>
-
-                    <td className="px-6 py-4 text-sm text-slate-600">
-                      {coupon.allowedEmail || 'All participants'}
-                    </td>
-
-                    <td className="px-6 py-4 text-sm text-slate-600">
-                      {formatDate(coupon.expiresAt)}
-                    </td>
-
-                    <td className="px-6 py-4">
-                      <span className={`rounded-full px-3 py-1 text-xs font-bold ${
-                        coupon.active && !coupon.expired
-                          ? 'bg-emerald-50 text-emerald-700'
-                          : 'bg-red-50 text-red-700'
-                      }`}>
-                        {coupon.expired
-                          ? 'Expired'
-                          : coupon.active
-                            ? 'Active'
-                            : 'Inactive'}
-                      </span>
-                    </td>
-
-                    <td className="px-6 py-4">
-                      <button
-                        type="button"
-                        disabled={
-                          updatingCoupon === coupon.code ||
-                          coupon.expired
-                        }
-                        onClick={() => void toggleCoupon(coupon)}
-                        className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-                      >
-                        {updatingCoupon === coupon.code
-                          ? 'Updating...'
-                          : coupon.active
-                            ? 'Deactivate'
-                            : 'Activate'}
-                      </button>
-                    </td>
+                {rows.map((p, index) => (
+                  <tr key={p.id} className={`${index % 2 ? 'bg-slate-50/60' : 'bg-white'} transition hover:bg-indigo-50/70`}>
+                    <td className="whitespace-nowrap px-4 py-4 font-mono text-xs font-bold text-indigo-800">{p.registrationId}</td>
+                    <td className="px-4 py-4"><p className="max-w-[175px] truncate font-bold text-slate-900" title={p.fullName}>{p.fullName}</p><span className="text-xs text-slate-400">{p.academicStatus || '—'}</span></td>
+                    <td className="px-4 py-4"><div className="flex items-center gap-2 text-xs"><FiMail className="shrink-0 text-indigo-400" /> <span title={p.email} className="max-w-[185px] truncate">{p.email}</span></div><div className="mt-1 flex items-center gap-2 text-xs text-slate-500"><FiPhone className="shrink-0" /> {p.whatsapp}</div></td>
+                    <td className="px-4 py-4"><p className="max-w-[160px] truncate text-xs font-semibold" title={p.universityName}>{p.universityName}</p><p className="mt-1 max-w-[160px] truncate text-xs text-slate-400">{p.researchLevel}</p></td>
+                    <td className="whitespace-nowrap px-4 py-4"><StatusPill status={p.status} /><p className="mt-2 text-xs font-bold text-slate-700">{money(p.amount)} <span className="font-normal text-slate-400">{p.paymentMethod || ''}</span></p></td>
+                    <td className="px-4 py-4"><span className="text-xs font-semibold text-slate-700">{p.couponCode || '—'}</span><p className="text-xs text-emerald-600">{p.discountAmount ? `−${money(p.discountAmount)}` : ''}</p></td>
+                    <td className="px-4 py-4"><div className="flex items-center gap-2 text-xs font-semibold text-slate-700"><FiMonitor className="shrink-0 text-indigo-400" />{p.deviceInfo?.type || 'Not captured'}</div><p className="mt-1 max-w-[160px] truncate text-xs text-slate-400" title={p.deviceInfo?.browser}>{[p.deviceInfo?.browser, p.deviceInfo?.os].filter(Boolean).join(' · ') || 'Earlier registration'}</p></td>
+                    <td className="whitespace-nowrap px-4 py-4 text-xs text-slate-500">{formatDate(p.createdAt)}</td>
+                    <td className="px-4 py-4"><button type="button" onClick={() => setSelected(p)} className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-100">View Details</button></td>
                   </tr>
                 ))}
-
-                {coupons.length === 0 && (
-                  <tr>
-                    <td
-                      colSpan={7}
-                      className="px-6 py-12 text-center text-sm text-slate-500"
-                    >
-                      No coupons have been created for Batch-01.
-                    </td>
-                  </tr>
-                )}
               </tbody>
             </table>
+            {loading && <div className="flex h-48 items-center justify-center gap-3 text-sm text-slate-500"><FiRefreshCw className="animate-spin text-indigo-600" /> Loading participants...</div>}
+            {!loading && !error && rows.length === 0 && <div className="flex h-48 items-center justify-center text-sm text-slate-500">No participants found for this filter.</div>}
+            {loadingMore && <div className="flex items-center justify-center gap-2 py-5 text-xs text-indigo-600"><FiRefreshCw className="animate-spin" /> Loading next 20...</div>}
+            {!loading && rows.length > 0 && rows.length >= total && <div className="border-t border-slate-100 py-4 text-center text-xs text-slate-400">All matching participants loaded</div>}
+          </div>
+          <div className="flex shrink-0 items-center justify-between border-t border-slate-100 bg-slate-50 px-4 py-2.5 text-xs text-slate-500">
+            <span>Only administrators can view these records</span>
+            <span className="font-semibold">{rows.length} / {total} loaded</span>
           </div>
         </section>
-
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm leading-7 text-amber-950">
-          <strong>Note:</strong> This admin page currently manages
-          course settings and coupons. The current backend does not
-          expose a Batch-01 admin participant listing or manual
-          enrollment confirmation endpoint. Those require separate
-          backend APIs before participant management can be added.
-        </div>
       </div>
+
+      {selected && (
+        <ParticipantDetails
+          participant={selected}
+          onClose={() => setSelected(null)}
+          onDownloadReceipt={() => handleDownloadReceipt(selected)}
+          downloadingReceipt={downloadingReceiptId === selected.id}
+          onAction={(action) => handleAction(selected, action)}
+          actionBusy={actionBusy}
+        />
+      )}
     </main>
   );
 }

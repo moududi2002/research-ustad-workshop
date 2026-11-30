@@ -21,6 +21,7 @@ import { Batch01ConfirmationService } from './services/batch-01-confirmation.ser
 
 import { Batch01AdminController } from './controllers/batch-01-admin.controller';
 import { Batch01AdminService } from './services/batch-01-admin.service';  
+import { Batch01AdminGateway } from './batch-01-admin.gateway';
 
 @Module({
   imports: [
@@ -46,6 +47,7 @@ import { Batch01AdminService } from './services/batch-01-admin.service';
     Batch01NotificationService,
     Batch01ConfirmationService,
     Batch01AdminService,
+    Batch01AdminGateway,
   ],
 
   exports: [

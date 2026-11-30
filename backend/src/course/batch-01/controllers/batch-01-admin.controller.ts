@@ -9,8 +9,11 @@ import {
   Post,
   Query,
   Req,
+  Res,
   UseGuards,
 } from '@nestjs/common';
+
+import { Response } from 'express';
 
 import { JwtAuthGuard } from '../../../auth/jwt-auth.guard';
 import { Batch01AdminService } from '../services/batch-01-admin.service';
@@ -35,6 +38,41 @@ export class Batch01AdminController {
       search,
       status,
     });
+  }
+
+    // Same response shape as the Course-1 admin list: { rows, total, page, pageSize, overview }.
+  @Get('participant-records')
+  async participantRecords(
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+    @Query('search') search?: string,
+    @Query('status') status?: string,
+  ) {
+    return this.adminService.getParticipantRecords({
+      page: Number(page),
+      limit: Number(limit),
+      search,
+      status,
+    });
+  }
+
+  // Admin payment-receipt PDF for a confirmed Batch-01 participant.
+  @Get('participants/:id/receipt')
+  async receipt(
+    @Param('id') id: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, filename } =
+      await this.adminService.generateReceipt(id);
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${filename}"`,
+    );
+    res.setHeader('Content-Length', buffer.length);
+
+    return res.send(buffer);
   }
 
   // Keep "stats" above ":id" so it is not treated as an ID.

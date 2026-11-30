@@ -11,10 +11,15 @@ import {
 import { Collection, ObjectId } from 'mongodb';
 
 import { Batch01DatabaseService } from '../database/batch-01-database.service';
-import { BATCH_01_COURSE_ID } from '../config/batch-01.defaults';
+
+import {
+  BATCH_01_COURSE_ID,
+  BATCH_01_DEFAULTS,
+} from '../config/batch-01.defaults';
 
 import { Batch01NotificationService } from './batch-01-notification.service';
 import { Batch01ConfirmationService } from './batch-01-confirmation.service';
+import { PaymentReceiptsService } from 'src/payment-receipts/payment-receipts.service';
 
 @Injectable()
 export class Batch01AdminService {
@@ -22,6 +27,7 @@ export class Batch01AdminService {
     private readonly databaseService: Batch01DatabaseService,
     private readonly notificationService: Batch01NotificationService,
     private readonly confirmationService: Batch01ConfirmationService,
+    private readonly receiptService: PaymentReceiptsService,
   ) {}
 
   private get registrations(): Collection<any> {
@@ -130,6 +136,158 @@ export class Batch01AdminService {
         total,
         totalPages: Math.ceil(total / limit),
       },
+    };
+  }
+
+    /**
+   * Course-1 style list used by /admin/batch-01/participants:
+   * { rows, total, page, pageSize, overview }.
+   */
+  async getParticipantRecords(query: {
+    search?: string;
+    status?: string;
+    page?: number;
+    limit?: number;
+  }) {
+    const page = Math.max(1, Number(query.page) || 1);
+    const limit = Math.min(100, Math.max(1, Number(query.limit) || 20));
+
+    const filter: Record<string, any> = {
+      courseId: BATCH_01_COURSE_ID,
+    };
+
+    if (query.status && query.status !== 'all') {
+      const allowedStatuses = ['draft', 'initiating', 'pending', 'paid', 'confirmed'];
+
+      if (!allowedStatuses.includes(query.status)) {
+        throw new BadRequestException('Invalid registration status');
+      }
+
+      filter.status = query.status;
+    }
+
+    const search = String(query.search || '').trim().slice(0, 80);
+
+    if (search) {
+      const regex = new RegExp(
+        search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+        'i',
+      );
+
+      filter.$or = [
+        { fullName: regex },
+        { email: regex },
+        { whatsapp: regex },
+        { registrationId: regex },
+        { transactionId: regex },
+        { invoiceNumber: regex },
+        { universityName: regex },
+      ];
+    }
+
+    const [records, total, summary] = await Promise.all([
+      this.registrations
+        .find(filter, { projection: { accessHash: 0, resumeOtpHash: 0 } })
+        .sort({ createdAt: -1, _id: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .toArray(),
+
+      this.registrations.countDocuments(filter),
+
+      this.registrations
+        .aggregate([
+          { $match: { courseId: BATCH_01_COURSE_ID } },
+          {
+            $group: {
+              _id: null,
+              total: { $sum: 1 },
+              awaitingPayment: {
+                $sum: {
+                  $cond: [{ $in: ['$status', ['pending', 'initiating']] }, 1, 0],
+                },
+              },
+              paid: {
+                $sum: {
+                  $cond: [{ $in: ['$status', ['paid', 'confirmed']] }, 1, 0],
+                },
+              },
+              confirmed: {
+                $sum: { $cond: [{ $eq: ['$status', 'confirmed'] }, 1, 0] },
+              },
+              revenue: {
+                $sum: {
+                  $cond: [{ $in: ['$status', ['paid', 'confirmed']] }, '$amount', 0],
+                },
+              },
+            },
+          },
+        ])
+        .next(),
+    ]);
+
+    return {
+      page,
+      pageSize: limit,
+      total,
+      overview: {
+        total: summary?.total || 0,
+        awaitingPayment: summary?.awaitingPayment || 0,
+        paid: summary?.paid || 0,
+        confirmed: summary?.confirmed || 0,
+        revenue: summary?.revenue || 0,
+      },
+      rows: records.map((r: any) => ({
+        id: r._id.toHexString(),
+        registrationId: r.registrationId,
+        fullName: r.fullName,
+        email: r.email,
+        whatsapp: r.whatsapp,
+        academicStatus: r.academicStatus,
+        universityName: r.universityName,
+        department: r.department,
+        researchLevel: r.researchLevel,
+        higherStudyInterest: r.higherStudyInterest,
+        preferredCountry: r.preferredCountry,
+        registrationSource: r.registrationSource,
+        status: r.status,
+        amount: r.amount,
+        originalAmount: r.originalAmount,
+        couponCode: r.couponCode || null,
+        discountAmount: r.discountAmount || 0,
+        environment: r.environment,
+        invoiceNumber: r.invoiceNumber || null,
+        transactionId: r.transactionId || null,
+        paymentMethod: r.paymentMethod || null,
+        paidAt: r.paidAt || null,
+        confirmedAt: r.confirmedAt || null,
+        createdAt: r.createdAt,
+        updatedAt: r.updatedAt,
+        notifications: r.notifications,
+        deviceInfo: r.deviceInfo || null,
+      })),
+    };
+  }
+
+  // Admin receipt PDF (Batch-01 records live in batch_01_registrations).
+  async generateReceipt(id: string) {
+    const participant = await this.findParticipantById(id);
+
+    if (participant.status !== 'confirmed') {
+      throw new ConflictException(
+        'Payment receipt is available after enrollment confirmation',
+      );
+    }
+
+    const buffer = await this.receiptService.generatePdf({
+      ...participant,
+      courseName: BATCH_01_DEFAULTS.courseName,
+      batchName: BATCH_01_DEFAULTS.batchName,
+    } as any);
+
+    return {
+      buffer,
+      filename: `Research-Ustad-Receipt-${participant.registrationId}.pdf`,
     };
   }
 
