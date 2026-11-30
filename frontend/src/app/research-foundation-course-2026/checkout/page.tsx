@@ -494,7 +494,15 @@ export default function Batch01CheckoutPage() {
                     deductions, payment gateway charges, or course
                     participation-related deductions will follow that
                     published policy. Please review the official policy
-                    before making payment
+                    before making payment and contact Research Ustad for any clarifications. 
+                    <a
+                      href="https://researchustad.org/return-and-refund-policy"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-amber-700 underline hover:text-amber-900"
+                    >
+                      Read Refund Policy
+                    </a>
                   </div>
 
                   <label className="mt-4 flex cursor-pointer items-start gap-3">
