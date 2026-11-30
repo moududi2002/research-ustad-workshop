@@ -9,6 +9,8 @@ import toast from 'react-hot-toast';
 import Footer from '@/components/Footer';
 import PayFooter from '@/components/PayFooter';
 
+import ConfirmingOverlay from '@/components/ConfirmingOverlay';
+
 const BASE = '/research-foundation-course-2026';
 
 type NotificationStatus =
@@ -210,16 +212,34 @@ export default function Batch01ConfirmationPage() {
           ? error.message
           : 'Unable to confirm registration',
       );
+       // If the server finished but the response was lost (e.g. timeout),
+      // pick up the real state instead of leaving the page stale.
+      await loadStatus().catch(() => undefined);
     } finally {
       setWorking(false);
     }
   }
 
   async function downloadReceipt() {
+    const endpoint = '/api/course/batch-01/receipt';
+
+    // iPhone/iPad and Facebook/Messenger/WhatsApp in-app browsers often cannot
+    // save a blob: URL. Let the browser download straight from the server
+    // instead (the server already sends "Content-Disposition: attachment").
+    const ua = navigator.userAgent;
+    const needsNativeDownload =
+      /iPad|iPhone|iPod/.test(ua) ||
+      /FBAN|FBAV|FB_IAB|Instagram|Messenger|WhatsApp|Line\//i.test(ua);
+
+    if (needsNativeDownload) {
+      window.location.assign(endpoint);
+      return;
+    }
+
     setDownloading(true);
 
     try {
-      const response = await fetch('/api/course/batch-01/receipt', {
+      const response = await fetch(endpoint, {
         method: 'GET',
         credentials: 'same-origin',
         cache: 'no-store',
@@ -228,7 +248,7 @@ export default function Batch01ConfirmationPage() {
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
         throw new Error(
-          data.message || 'Unable to download payment receipt',
+          data.message || `Unable to download payment receipt (${response.status})`,
         );
       }
 
@@ -244,7 +264,8 @@ export default function Batch01ConfirmationPage() {
       link.click();
       link.remove();
 
-      URL.revokeObjectURL(objectUrl);
+      // Do not revoke immediately: Safari/Firefox can cancel the download.
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
 
       toast.success('Payment receipt downloaded');
     } catch (error) {
@@ -257,6 +278,7 @@ export default function Batch01ConfirmationPage() {
       setDownloading(false);
     }
   }
+      
 
   if (loading) {
     return (
@@ -275,6 +297,7 @@ export default function Batch01ConfirmationPage() {
 
   return (
     <main className="min-h-screen bg-[#F5F8FB] text-slate-900">
+      <ConfirmingOverlay open={working} />
       <header className="border-b border-slate-200 bg-white">
         <div className="container-custom flex h-20 items-center justify-between">
           <Link href="/" className="font-bold text-[#333456]">
