@@ -2,419 +2,872 @@
 
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import AdminGuard from '@/components/AdminGuard';
+import {
+  FiArrowLeft, FiRefreshCw, FiSearch, FiUsers, FiCheckCircle,
+  FiClock, FiCreditCard, FiMonitor, FiX, FiMail, FiPhone,
+  FiDownload, FiFilter,
+} from 'react-icons/fi';
+
+import { io } from 'socket.io-client';
 import adminApi from '@/lib/adminApi';
 
+import toast from 'react-hot-toast';
+
+const PAGE_SIZE = 20;
+
+type ParticipantAction = 'confirm' | 'payment-email' | 'enrollment-email' | 'sms';
+type RegistrationStatus = 'draft' | 'initiating' | 'pending' | 'paid' | 'confirmed';
+type DeviceInfo = {
+  type: string;
+  browser: string;
+  os: string;
+  network: string;
+  userAgent: string;
+};
+
 type Participant = {
-  _id: string;
+  id: string;
   registrationId: string;
   fullName: string;
   email: string;
   whatsapp: string;
-  universityName: string;
-  department?: string;
   academicStatus: string;
+  universityName: string;
+  department: string;
   researchLevel: string;
   higherStudyInterest: string;
-  preferredCountry?: string;
-  status: 'draft' | 'initiating' | 'pending' | 'paid' | 'confirmed';
+  preferredCountry: string;
+  registrationSource: string;
+  status: RegistrationStatus;
   amount: number;
   originalAmount: number;
-  pricingType: string;
-  couponCode?: string;
-  invoiceNumber?: string;
-  transactionId?: string;
-  paymentMethod?: string;
-  paidAt?: string;
-  confirmedAt?: string;
-  notifications?: {
-    email?: string;
-    sms?: string;
-  };
-  enrollmentEmailStatus?: string;
+  couponCode: string | null;
+  discountAmount: number;
+  environment: string;
+  invoiceNumber: string | null;
+  transactionId: string | null;
+  paymentMethod: string | null;
+  paidAt: string | null;
+  confirmedAt: string | null;
   createdAt: string;
+  updatedAt: string;
+  notifications: { email: string; sms: string };
+  deviceInfo: DeviceInfo | null;
 };
 
-type Stats = {
+type Overview = {
   total: number;
-  draft: number;
-  pending: number;
+  awaitingPayment: number;
   paid: number;
   confirmed: number;
   revenue: number;
 };
 
-const statusStyles: Record<string, string> = {
-  draft: 'bg-gray-100 text-gray-700',
-  initiating: 'bg-yellow-100 text-yellow-800',
-  pending: 'bg-amber-100 text-amber-800',
-  paid: 'bg-blue-100 text-blue-800',
-  confirmed: 'bg-green-100 text-green-800',
+type ApiResponse = {
+  rows: Participant[];
+  total: number;
+  page: number;
+  pageSize: number;
+  overview: Overview;
 };
 
-export default function Batch01ParticipantsPage() {
-  const [participants, setParticipants] = useState<Participant[]>([]);
-  const [stats, setStats] = useState<Stats | null>(null);
-  const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('all');
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [loading, setLoading] = useState(true);
-  const [actionId, setActionId] = useState('');
-  const [message, setMessage] = useState('');
-  const [error, setError] = useState('');
+const emptyOverview: Overview = {
+  total: 0, awaitingPayment: 0, paid: 0, confirmed: 0, revenue: 0,
+};
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    setError('');
+const statusColors: Record<RegistrationStatus, string> = {
+  draft: 'bg-slate-100 text-slate-700 border-slate-200',
+  initiating: 'bg-amber-50 text-amber-700 border-amber-200',
+  pending: 'bg-orange-50 text-orange-700 border-orange-200',
+  paid: 'bg-blue-50 text-blue-700 border-blue-200',
+  confirmed: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+};
 
-    try {
-      const [participantResponse, statsResponse] = await Promise.all([
-        adminApi.get('/course/batch-01/admin/participants', {
-          params: {
-            search: search.trim() || undefined,
-            status,
-            page,
-            limit: 20,
-          },
-        }),
-        adminApi.get('/course/batch-01/admin/participants/stats'),
-      ]);
+function formatDate(value: string | null | undefined) {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return new Intl.DateTimeFormat('en-GB', {
+    dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Dhaka',
+  }).format(date);
+}
 
-      setParticipants(participantResponse.data.data || []);
-      setTotalPages(
-        participantResponse.data.pagination?.totalPages || 1,
-      );
-      setStats(statsResponse.data);
-    } catch (err: any) {
-      setError(
-        err?.response?.data?.message ||
-        'Unable to load Batch-01 participants.',
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [search, status, page]);
+function money(value: number) {
+  return `৳${Number(value || 0).toLocaleString('en-BD')}`;
+}
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      loadData();
-    }, 250);
+function StatusPill({ status }: { status: RegistrationStatus }) {
+  return (
+    <span className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-bold capitalize ${statusColors[status] || statusColors.draft}`}>
+      <span className="mr-2 h-1.5 w-1.5 rounded-full bg-current" />
+      {status}
+    </span>
+  );
+}
 
-    return () => clearTimeout(timer);
-  }, [loadData]);
-
-  const runAction = async (
-    id: string,
-    action: 'confirm' | 'payment-email' | 'enrollment-email',
-  ) => {
-    const messages: Record<string, string> = {
-      confirm: 'Confirm this paid participant’s enrollment?',
-      'payment-email': 'Resend payment confirmation email?',
-      'enrollment-email': 'Resend enrollment confirmation email?',
-    };
-
-    if (!window.confirm(messages[action])) return;
-
-    setActionId(id);
-    setMessage('');
-    setError('');
-
-    try {
-      let endpoint = '';
-
-      if (action === 'confirm') {
-        endpoint = `/course/batch-01/admin/participants/${id}/confirm`;
-      } else if (action === 'payment-email') {
-        endpoint = `/course/batch-01/admin/participants/${id}/resend-payment-email`;
-      } else {
-        endpoint = `/course/batch-01/admin/participants/${id}/resend-enrollment-email`;
-      }
-
-      const response = await adminApi.post(endpoint);
-
-      setMessage(
-        response.data?.message || 'Action completed successfully.',
-      );
-
-      await loadData();
-    } catch (err: any) {
-      setError(
-        err?.response?.data?.message ||
-        'The requested action could not be completed.',
-      );
-    } finally {
-      setActionId('');
-    }
+function Metric({ label, value, caption, icon, tone }: {
+  label: string; value: string; caption: string;
+  icon: React.ReactNode; tone: 'indigo' | 'emerald' | 'amber' | 'sky';
+}) {
+  const tones = {
+    indigo: 'bg-indigo-50 text-indigo-600',
+    emerald: 'bg-emerald-50 text-emerald-600',
+    amber: 'bg-amber-50 text-amber-600',
+    sky: 'bg-sky-50 text-sky-600',
   };
+  return (
+    <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="flex items-center justify-between gap-3">
+        <p className="truncate text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
+        <span className={`rounded-xl p-2.5 ${tones[tone]}`}>{icon}</span>
+      </div>
+      <div className="mt-2 text-2xl font-extrabold tabular-nums text-slate-900">{value}</div>
+      <p className="mt-1 truncate text-xs text-slate-400">{caption}</p>
+    </div>
+  );
+}
 
-  const money = (value: number) =>
-    `৳${Number(value || 0).toLocaleString('en-BD')}`;
+function Detail({ label, value }: { label: string; value?: string | number | null }) {
+  return (
+    <div className="min-w-0 border-b border-slate-100 py-3 last:border-0">
+      <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-400">{label}</p>
+      <p className="break-words text-sm font-semibold text-slate-800">{value === null || value === undefined || value === '' ? '—' : value}</p>
+    </div>
+  );
+}
+
+function ActionButton({
+  tone, busy, disabled, onClick, idle, working,
+}: {
+  tone: 'indigo' | 'outline';
+  busy: boolean;
+  disabled: boolean;
+  onClick: () => void;
+  idle: React.ReactNode;
+  working: string;
+}) {
+  const style = tone === 'indigo'
+    ? 'bg-indigo-700 text-white hover:bg-indigo-800'
+    : 'border border-indigo-200 bg-white text-indigo-700 hover:bg-indigo-50';
 
   return (
-    <main className="min-h-screen bg-[#F5F8FB] p-4 md:p-8">
-      <div className="mx-auto max-w-7xl space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-sm font-medium text-[#C99589]">
-              RESEARCH USTAD · ADMIN
-            </p>
-            <h1 className="mt-1 text-2xl font-bold text-[#333456]">
-              Batch-01 Participants
-            </h1>
-            <p className="mt-1 text-sm text-gray-500">
-              Research Foundation Course-2026
-            </p>
-          </div>
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-60 ${style}`}
+    >
+      {busy ? <><FiRefreshCw className="animate-spin" /> {working}</> : idle}
+    </button>
+  );
+}
 
-          <div className="flex gap-2">
-            <a
-              href="/admin/batch-01"
-              className="rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-[#3A5A78]"
-            >
-              Course Settings
-            </a>
+function ParticipantDetails({
+  participant,
+  onClose,
+  onDownloadReceipt,
+  downloadingReceipt,
+  onAction,
+  actionBusy,
+}: {
+  participant: Participant;
+  onClose: () => void;
+  onDownloadReceipt: () => void;
+  downloadingReceipt: boolean;
+  onAction: (action: ParticipantAction) => void;
+  actionBusy: ParticipantAction | null;
+}) {
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    closeRef.current?.focus();
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [onClose]);
+
+  const p = participant;
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-3 backdrop-blur-sm sm:p-6"
+      onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <section role="dialog" aria-modal="true" aria-labelledby="participant-dialog-title"
+        className="flex max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
+        <div className="flex shrink-0 items-start justify-between gap-4 bg-gradient-to-r from-indigo-950 to-indigo-700 p-6 text-white">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-widest text-indigo-200">Batch 01 Participant</p>
+            <h2 id="participant-dialog-title" className="mt-2 text-2xl font-extrabold">{p.fullName}</h2>
+            <p className="mt-1 break-all text-sm text-indigo-100">{p.registrationId}</p>
+          </div>
+          <button ref={closeRef} type="button" onClick={onClose} aria-label="Close details"
+            className="rounded-xl bg-white/15 p-2.5 hover:bg-white/25"><FiX size={20} /></button>
+        </div>
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5 sm:p-7">
+          <div className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 p-4">
+            <StatusPill status={p.status} />
+            <span className="text-lg font-extrabold text-indigo-900">{money(p.amount)}</span>
+          </div>
+          <div className="grid gap-x-7 sm:grid-cols-2">
+            <Detail label="Email" value={p.email} />
+            <Detail label="WhatsApp" value={p.whatsapp} />
+            <Detail label="Academic status" value={p.academicStatus} />
+            <Detail label="University" value={p.universityName} />
+            <Detail label="Department" value={p.department} />
+            <Detail label="Research knowledge" value={p.researchLevel} />
+            <Detail label="Higher study interest" value={p.higherStudyInterest} />
+            <Detail label="Preferred country" value={p.preferredCountry} />
+            <Detail label="Registration source" value={p.registrationSource} />
+            <Detail label="Registration created" value={formatDate(p.createdAt)} />
+            <Detail label="Coupon code" value={p.couponCode} />
+            <Detail label="Coupon discount" value={money(p.discountAmount)} />
+            <Detail label="Invoice" value={p.invoiceNumber} />
+            <Detail label="Transaction ID" value={p.transactionId} />
+            <Detail label="Payment method" value={p.paymentMethod} />
+            <Detail label="Payment environment" value={p.environment} />
+            <Detail label="Paid at" value={formatDate(p.paidAt)} />
+            <Detail label="Confirmed at" value={formatDate(p.confirmedAt)} />
+            <Detail label="Email notification" value={p.notifications?.email} />
+            <Detail label="SMS notification" value={p.notifications?.sms} />
+          </div>
+          <div className="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-5">
+            <div className="mb-3 flex items-center gap-2 font-extrabold text-indigo-950"><FiMonitor /> Device at registration</div>
+            {p.deviceInfo ? (
+              <div className="grid gap-x-6 sm:grid-cols-2">
+                <Detail label="Device type" value={p.deviceInfo.type} />
+                <Detail label="Operating system" value={p.deviceInfo.os} />
+                <Detail label="Browser" value={p.deviceInfo.browser} />
+                <Detail label="Masked network" value={p.deviceInfo.network} />
+                <div className="sm:col-span-2"><Detail label="Browser user agent (reported)" value={p.deviceInfo.userAgent} /></div>
+              </div>
+            ) : <p className="text-sm text-slate-600">Device information was not captured for this earlier registration.</p>}
+          </div>
+        </div>
+        <div className="shrink-0 border-t border-slate-100 bg-slate-50 p-4">
+          <div className="flex flex-col-reverse justify-between gap-3 sm:flex-row sm:items-center">
+            <div className="flex flex-wrap items-center gap-2">
+              {p.status === 'paid' && (
+                <ActionButton
+                  tone="indigo"
+                  busy={actionBusy === 'confirm'}
+                  disabled={actionBusy !== null}
+                  onClick={() => onAction('confirm')}
+                  idle={<><FiCheckCircle /> Confirm Enrollment</>}
+                  working="Confirming..."
+                />
+              )}
+
+              {p.status === 'confirmed' && (
+                <button
+                  type="button"
+                  onClick={onDownloadReceipt}
+                  disabled={downloadingReceipt}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {downloadingReceipt ? (
+                    <>
+                      <FiRefreshCw className="animate-spin" />
+                      Generating Receipt...
+                    </>
+                  ) : (
+                    <>
+                      <FiDownload />
+                      Download Payment Receipt
+                    </>
+                  )}
+                </button>
+              )}
+
+              {(p.status === 'paid' || p.status === 'confirmed') && (
+                <ActionButton
+                  tone="outline"
+                  busy={actionBusy === 'payment-email'}
+                  disabled={actionBusy !== null}
+                  onClick={() => onAction('payment-email')}
+                  idle={<><FiMail /> Resend Payment Email</>}
+                  working="Sending..."
+                />
+              )}
+
+              {p.status === 'confirmed' && (
+                <>
+                  <ActionButton
+                    tone="outline"
+                    busy={actionBusy === 'enrollment-email'}
+                    disabled={actionBusy !== null}
+                    onClick={() => onAction('enrollment-email')}
+                    idle={<><FiMail /> Resend Enrollment Email</>}
+                    working="Sending..."
+                  />
+                  <ActionButton
+                    tone="outline"
+                    busy={actionBusy === 'sms'}
+                    disabled={actionBusy !== null}
+                    onClick={() => onAction('sms')}
+                    idle={<><FiPhone /> Resend SMS</>}
+                    working="Sending..."
+                  />
+                </>
+              )}
+
+              {p.status !== 'confirmed' && (
+                <p className="text-xs font-medium text-slate-500">
+                  Receipt will be available after payment confirmation.
+                </p>
+              )}
+            </div>
 
             <button
-              onClick={loadData}
-              disabled={loading}
-              className="rounded-lg bg-[#3A5A78] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+              type="button"
+              onClick={onClose}
+              className="rounded-xl bg-indigo-700 px-6 py-2.5 text-sm font-bold text-white hover:bg-indigo-800"
             >
-              Refresh
+              Close
             </button>
           </div>
         </div>
+      </section>
+    </div>
+  );
+}
 
-        {stats && (
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
-            {[
-              ['Total', stats.total],
-              ['Draft', stats.draft],
-              ['Pending', stats.pending],
-              ['Paid', stats.paid],
-              ['Confirmed', stats.confirmed],
-              ['Revenue', money(stats.revenue)],
-            ].map(([label, value]) => (
-              <div
-                key={String(label)}
-                className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm"
-              >
-                <p className="text-xs text-gray-500">{label}</p>
-                <p className="mt-2 text-xl font-bold text-[#333456]">
-                  {value}
-                </p>
-              </div>
-            ))}
+export default function Batch01ParticipantsPage() {
+  return <AdminGuard><Batch01ParticipantsDashboard /></AdminGuard>;
+}
+
+function Batch01ParticipantsDashboard() {
+  const [rows, setRows] = useState<Participant[]>([]);
+  const [overview, setOverview] = useState<Overview>(emptyOverview);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(0);
+  const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [status, setStatus] = useState('all');
+  const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [error, setError] = useState('');
+  const [selected, setSelected] = useState<Participant | null>(null);
+  const [downloadingReceiptId, setDownloadingReceiptId] = useState<string | null>(null);
+  const [actionBusy, setActionBusy] = useState<ParticipantAction | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const generation = useRef(0);
+  const loadingMoreLock = useRef(false);
+  const scrollBox = useRef<HTMLDivElement>(null);
+
+  const [liveConnected, setLiveConnected] = useState(false);
+
+  const liveRefreshRef = useRef<() => Promise<void>>(
+    async () => {},
+  );
+
+  const handleDownloadReceipt = async (participant: Participant) => {
+    if (downloadingReceiptId) return;
+
+    setDownloadingReceiptId(participant.id);
+
+    try {
+      const response = await adminApi.get(
+        `/course/batch-01/admin/participants/${participant.id}/receipt`,
+        { responseType: 'blob' },
+      );
+
+      const url = window.URL.createObjectURL(response.data as Blob);
+      const link = document.createElement('a');
+
+      link.href = url;
+      link.download = `Research-Ustad-Receipt-${participant.registrationId}.pdf`;
+
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+
+      toast.success('Payment receipt downloaded successfully.');
+    } catch (error) {
+      console.error('Receipt download failed:', error);
+      toast.error('Unable to download payment receipt.');
+    } finally {
+      setDownloadingReceiptId(null);
+    }
+  };
+
+  const handleAction = async (participant: Participant, action: ParticipantAction) => {
+    if (actionBusy) return;
+
+    const config: Record<ParticipantAction, { path: string; question: string }> = {
+      confirm: {
+        path: 'confirm',
+        question: `Confirm enrollment for ${participant.fullName}?`,
+      },
+      'payment-email': {
+        path: 'resend-payment-email',
+        question: `Resend the payment email to ${participant.email}?`,
+      },
+      'enrollment-email': {
+        path: 'resend-enrollment-email',
+        question: `Resend the enrollment email to ${participant.email}?`,
+      },
+      sms: {
+        path: 'resend-sms',
+        question: `Resend the SMS to ${participant.whatsapp}?`,
+      },
+    };
+
+    if (!window.confirm(config[action].question)) return;
+
+    setActionBusy(action);
+
+    try {
+      const response = await adminApi.post(
+        `/course/batch-01/admin/participants/${participant.id}/${config[action].path}`,
+      );
+
+      toast.success(response.data?.message || 'Action completed successfully.');
+
+      // The socket also refreshes every open admin tab; this makes this tab instant.
+      await liveRefreshRef.current();
+    } catch (error) {
+      const message = (
+        error as { response?: { data?: { message?: string | string[] } } }
+      )?.response?.data?.message;
+
+      toast.error(
+        Array.isArray(message)
+          ? message.join(', ')
+          : message || 'The requested action could not be completed.',
+      );
+    } finally {
+      setActionBusy(null);
+    }
+  };
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearch(search.trim()), 350);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+
+
+  const requestPage = useCallback(
+    async (
+      n: number,
+      signal?: AbortSignal,
+    ): Promise<ApiResponse> => {
+      try {
+        const response = await adminApi.get<ApiResponse>(
+          '/course/batch-01/admin/participant-records',
+          {
+            params: {
+              page: n,
+              limit: PAGE_SIZE,
+              search: debouncedSearch,
+              status,
+            },
+            signal,
+          },
+        );
+
+        return response.data;
+      } catch (error) {
+        const code = (
+          error as { response?: { status?: number } }
+        )?.response?.status;
+
+        if (code === 401 || code === 403) {
+          throw new Error(
+            'Admin session expired. Please sign in again.',
+          );
+        }
+
+        throw error;
+      }
+    },
+    [debouncedSearch, status],
+  );
+
+
+  useEffect(() => {
+    const ticket = ++generation.current;
+    const controller = new AbortController();
+    loadingMoreLock.current = false;
+    setLoading(true);
+    setLoadingMore(false);
+    setRows([]);
+    setPage(0);
+    setError('');
+    scrollBox.current?.scrollTo({ top: 0 });
+
+    void requestPage(1, controller.signal).then((result) => {
+      if (ticket !== generation.current) return;
+      setRows(result.rows);
+      setTotal(result.total);
+      setOverview(result.overview);
+      setPage(1);
+    }).catch((err) => {
+      if (ticket !== generation.current || controller.signal.aborted) return;
+      setError(err instanceof Error ? err.message : 'Unable to load participants');
+    }).finally(() => {
+      if (ticket === generation.current) setLoading(false);
+    });
+
+    return () => { ++generation.current; controller.abort(); };
+  }, [requestPage, refreshKey]);
+
+  const fetchNextPage = useCallback(async () => {
+    if (loadingMoreLock.current || loading || rows.length >= total || page === 0) return;
+    loadingMoreLock.current = true;
+    setLoadingMore(true);
+    const ticket = generation.current;
+    try {
+      const result = await requestPage(page + 1);
+      if (ticket !== generation.current) return;
+      setRows((current) => {
+        const ids = new Set(current.map((row) => row.id));
+        return [...current, ...result.rows.filter((row) => !ids.has(row.id))];
+      });
+      setPage(page + 1);
+      setTotal(result.total);
+    } catch (err) {
+      if (ticket === generation.current) setError(err instanceof Error ? err.message : 'Unable to load more');
+    } finally {
+      if (ticket === generation.current) { loadingMoreLock.current = false; setLoadingMore(false); }
+    }
+  }, [loading, rows.length, total, page, requestPage]);
+
+
+    const refreshLiveRecords = useCallback(async () => {
+      if (page < 1) return;
+
+      const ticket = generation.current;
+      const loadedPages = page;
+
+      try {
+        // Refresh every currently loaded 20-row page.
+        // This preserves the internal table's scroll position.
+        const results = await Promise.all(
+          Array.from(
+            { length: loadedPages },
+            (_, index) => requestPage(index + 1),
+          ),
+        );
+
+        if (ticket !== generation.current) return;
+
+        const unique = new Map<string, Participant>();
+
+        for (const result of results) {
+          for (const participant of result.rows) {
+            unique.set(participant.id, participant);
+          }
+        }
+
+        const updatedRows = Array.from(unique.values());
+
+        setRows(updatedRows);
+
+        if (results.length > 0) {
+          setTotal(results[0].total);
+          setOverview(results[0].overview);
+        }
+
+        // Keep an opened detail modal synchronized.
+        setSelected((current) => {
+          if (!current) return null;
+
+          return (
+            updatedRows.find((row) => row.id === current.id) ||
+            null
+          );
+        });
+
+        setError('');
+      } catch (error) {
+        if (ticket !== generation.current) return;
+
+        setError(
+          error instanceof Error
+            ? error.message
+            : 'Live refresh failed',
+        );
+      }
+    }, [page, requestPage]);
+
+    useEffect(() => {
+      liveRefreshRef.current = refreshLiveRecords;
+    }, [refreshLiveRecords]);
+
+
+  useEffect(() => {
+    let stopped = false;
+    let running = false;
+    let rerun = false;
+
+    let refreshTimer: ReturnType<typeof setTimeout> | null =
+      null;
+
+    function scheduleRefresh() {
+      if (stopped) return;
+
+      if (refreshTimer) {
+        clearTimeout(refreshTimer);
+      }
+
+      refreshTimer = setTimeout(() => {
+        void runRefresh();
+      }, 300);
+    }
+
+    async function runRefresh() {
+      if (stopped) return;
+
+      if (running) {
+        rerun = true;
+        return;
+      }
+
+      running = true;
+
+      try {
+        await liveRefreshRef.current();
+      } finally {
+        running = false;
+
+        if (!stopped && rerun) {
+          rerun = false;
+          scheduleRefresh();
+        }
+      }
+    }
+
+    const socket = io('/batch-01-admin', {
+      path: '/socket.io',
+      transports: ['websocket'],
+      autoConnect: false,
+      reconnection: true,
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 5000,
+      withCredentials: true,
+    });
+
+  
+    function onConnect() {
+      if (stopped) return;
+
+      // Connected at transport level, but waiting
+      // for backend authentication confirmation.
+      setLiveConnected(false);
+    }
+
+    function onCourseReady() {
+      if (stopped) return;
+
+      // Backend has authenticated the admin
+      // and joined the private Socket.IO room.
+      setLiveConnected(true);
+
+      // Fetch any changes missed before joining.
+      scheduleRefresh();
+    }
+
+
+    function onDisconnect() {
+      if (stopped) return;
+
+      setLiveConnected(false);
+    }
+
+    function onConnectError(error: Error) {
+      if (stopped) return;
+
+      setLiveConnected(false);
+
+      console.warn(
+        '[Batch-01 Dashboard] WebSocket:',
+        error.message,
+      );
+    }
+
+    function onCourseChanged() {
+      scheduleRefresh();
+    }
+
+    socket.on('connect', onConnect);
+    socket.on('batch01:ready', onCourseReady);
+    socket.on('disconnect', onDisconnect);
+    socket.on('connect_error', onConnectError);
+
+    socket.on('batch01:changed', onCourseChanged);
+
+    socket.connect();
+
+    // Reconcile occasionally in case an event was missed.
+    const fallbackTimer = window.setInterval(() => {
+      scheduleRefresh();
+    }, 60000);
+
+    return () => {
+      stopped = true;
+
+      if (refreshTimer) {
+        clearTimeout(refreshTimer);
+      }
+
+      window.clearInterval(fallbackTimer);
+
+      socket.off('connect', onConnect);
+      socket.off('batch01:ready', onCourseReady);
+      socket.off('disconnect', onDisconnect);
+      socket.off('connect_error', onConnectError);
+
+      socket.off('batch01:changed', onCourseChanged);
+
+      socket.disconnect();
+    };
+  }, []);
+
+
+
+  function onTableScroll(event: React.UIEvent<HTMLDivElement>) {
+    const el = event.currentTarget;
+    if (el.scrollHeight - el.scrollTop - el.clientHeight < 220) void fetchNextPage();
+  }
+
+  function downloadLoadedCsv() {
+    const headers = ['Registration ID', 'Full Name', 'Email', 'WhatsApp', 'University', 'Status', 'Course Fee', 'Coupon', 'Payment Method', 'Invoice', 'Transaction ID', 'Device Type', 'OS', 'Browser', 'Masked Network', 'Created At'];
+    const csvCell = (value: unknown) => {
+      let data = String(value ?? '');
+      if (/^[\s]*[=+@\-\t\r]/.test(data)) data = `'${data}`;
+      return `"${data.replace(/"/g, '""')}"`;
+    };
+    const content = [headers, ...rows.map((p) => [
+      p.registrationId, p.fullName, p.email, p.whatsapp, p.universityName,
+      p.status, p.amount, p.couponCode, p.paymentMethod, p.invoiceNumber,
+      p.transactionId, p.deviceInfo?.type, p.deviceInfo?.os,
+      p.deviceInfo?.browser, p.deviceInfo?.network, p.createdAt,
+    ])].map((values) => values.map(csvCell).join(',')).join('\r\n');
+    const blob = new Blob(['\uFEFF', content], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'batch-01-participants-loaded.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  return (
+    <main className="flex h-[100dvh] min-h-[500px] flex-col overflow-hidden bg-slate-50 text-slate-900">
+      <header className="shrink-0 bg-gradient-to-r from-slate-950 via-indigo-950 to-indigo-800 px-4 py-4 text-white sm:px-7">
+        <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-4">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-indigo-200"><FiUsers /> Research Ustad · Batch 01</div>
+            <h1 className="mt-1 truncate text-xl font-extrabold sm:text-2xl">Batch-01 Participant Management</h1>
           </div>
-        )}
-
-        {message && (
-          <div className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">
-            {message}
-          </div>
-        )}
-
-        {error && (
-          <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-            {error}
-          </div>
-        )}
-
-        <section className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
-          <div className="grid gap-3 md:grid-cols-[1fr_220px]">
-            <input
-              value={search}
-              onChange={(event) => {
-                setSearch(event.target.value);
-                setPage(1);
-              }}
-              placeholder="Search name, email, phone, registration ID, transaction..."
-              className="w-full rounded-lg border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#3A5A78]"
+          <div className="hidden items-center gap-2 text-xs font-semibold text-indigo-100 md:flex">
+            <span
+              className={`h-2.5 w-2.5 rounded-full ${
+                liveConnected
+                  ? 'bg-emerald-400'
+                  : 'bg-amber-400'
+              }`}
             />
 
-            <select
-              value={status}
-              onChange={(event) => {
-                setStatus(event.target.value);
-                setPage(1);
-              }}
-              className="rounded-lg border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#3A5A78]"
-            >
-              <option value="all">All Statuses</option>
-              <option value="draft">Draft</option>
-              <option value="initiating">Initiating</option>
-              <option value="pending">Pending</option>
-              <option value="paid">Paid</option>
-              <option value="confirmed">Confirmed</option>
-            </select>
+            {liveConnected
+            ? 'Live updates connected'
+            : 'Live unavailable · Auto sync'}
+          </div>
+          <div className="flex shrink-0 gap-2">
+            <Link href="/admin" className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-3 py-2.5 text-sm font-bold hover:bg-white/20"><FiArrowLeft /> <span className="hidden sm:inline">Admin</span></Link>
+            <Link href="/admin/batch-01" className="rounded-xl bg-white/10 px-3 py-2.5 text-sm font-bold hover:bg-white/20">Settings &amp; Coupons</Link>
+          </div>
+        </div>
+      </header>
+
+      <div className="mx-auto flex w-full max-w-[1600px] min-h-0 flex-1 flex-col gap-3 px-3 py-3 sm:px-6 sm:py-5">
+        <div className="grid shrink-0 grid-cols-2 gap-2 lg:grid-cols-5 lg:gap-3">
+          <Metric label="All Enrollments" value={overview.total.toLocaleString()} caption="Total Batch-01 registrations" icon={<FiUsers />} tone="indigo" />
+          <Metric label="Awaiting Payment" value={overview.awaitingPayment.toLocaleString()} caption="Pending / initiating" icon={<FiClock />} tone="amber" />
+          <Metric label="Payments Verified" value={overview.paid.toLocaleString()} caption="Paid or confirmed" icon={<FiCreditCard />} tone="sky" />
+          <Metric label="Confirmed" value={overview.confirmed.toLocaleString()} caption="Enrollment complete" icon={<FiCheckCircle />} tone="emerald" />
+          <div className="col-span-2 lg:col-span-1"><Metric label="Batch-01 Revenue" value={money(overview.revenue)} caption="Verified Batch-01 fees" icon={<FiCreditCard />} tone="emerald" /></div>
+        </div>
+
+        <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 sm:px-5">
+            <div>
+              <h2 className="text-sm font-extrabold text-slate-900 sm:text-base">Participant Records</h2>
+              <p className="text-xs text-slate-500">Showing {rows.length} of {total.toLocaleString()} matches · Scroll inside the table to load 20 more</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="relative">
+                <FiSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, email, ID..." maxLength={80}
+                  className="w-40 rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-xs outline-none focus:border-indigo-500 sm:w-56" />
+              </label>
+              <label className="relative flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs">
+                <FiFilter className="text-slate-400" />
+                <select aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value)} className="bg-transparent font-bold outline-none">
+                  <option value="all">All statuses</option><option value="draft">Draft</option><option value="initiating">Initiating</option><option value="pending">Pending</option><option value="paid">Paid</option><option value="confirmed">Confirmed</option>
+                </select>
+              </label>
+              <button type="button" onClick={() => setRefreshKey((n) => n + 1)} title="Refresh" className="rounded-xl border border-slate-200 p-2.5 text-slate-600 hover:bg-slate-100"><FiRefreshCw /></button>
+              <button type="button" onClick={downloadLoadedCsv} disabled={rows.length === 0} title="Export currently loaded rows (not all matches)" className="flex items-center gap-2 rounded-xl bg-indigo-700 px-3 py-2.5 text-xs font-bold text-white hover:bg-indigo-800 disabled:opacity-50"><FiDownload /> Loaded CSV</button>
+            </div>
           </div>
 
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full min-w-[1100px] text-left text-sm">
-              <thead className="bg-[#F5F8FB] text-xs uppercase text-gray-500">
+          {error && <div role="alert" className="shrink-0 border-b border-rose-200 bg-rose-50 px-4 py-2 text-xs text-rose-700">{error}</div>}
+
+          <div ref={scrollBox} onScroll={onTableScroll} className="min-h-0 flex-1 overflow-auto overscroll-contain" tabIndex={0} aria-label="Scrollable Batch-01 participants table">
+            <table className="w-full min-w-[1420px] border-separate border-spacing-0 text-left text-sm">
+              <thead className="sticky top-0 z-10 bg-slate-100 text-xs font-bold uppercase tracking-wide text-slate-500 shadow-sm">
                 <tr>
-                  <th className="px-3 py-3">Participant</th>
-                  <th className="px-3 py-3">Registration ID</th>
-                  <th className="px-3 py-3">Contact</th>
-                  <th className="px-3 py-3">Amount</th>
-                  <th className="px-3 py-3">Payment</th>
-                  <th className="px-3 py-3">Email</th>
-                  <th className="px-3 py-3">Actions</th>
+                  {['Registration ID', 'Participant', 'Contact', 'University / Academic', 'Payment', 'Coupon', 'Device', 'Registered', 'Details'].map((name) => (
+                    <th key={name} scope="col" className="border-b border-slate-200 px-4 py-4">{name}</th>
+                  ))}
                 </tr>
               </thead>
-
-              <tbody className="divide-y divide-gray-100">
-                {loading ? (
-                  <tr>
-                    <td colSpan={7} className="px-3 py-10 text-center text-gray-500">
-                      Loading participants...
-                    </td>
+              <tbody className="divide-y divide-slate-100">
+                {rows.map((p, index) => (
+                  <tr key={p.id} className={`${index % 2 ? 'bg-slate-50/60' : 'bg-white'} transition hover:bg-indigo-50/70`}>
+                    <td className="whitespace-nowrap px-4 py-4 font-mono text-xs font-bold text-indigo-800">{p.registrationId}</td>
+                    <td className="px-4 py-4"><p className="max-w-[175px] truncate font-bold text-slate-900" title={p.fullName}>{p.fullName}</p><span className="text-xs text-slate-400">{p.academicStatus || '—'}</span></td>
+                    <td className="px-4 py-4"><div className="flex items-center gap-2 text-xs"><FiMail className="shrink-0 text-indigo-400" /> <span title={p.email} className="max-w-[185px] truncate">{p.email}</span></div><div className="mt-1 flex items-center gap-2 text-xs text-slate-500"><FiPhone className="shrink-0" /> {p.whatsapp}</div></td>
+                    <td className="px-4 py-4"><p className="max-w-[160px] truncate text-xs font-semibold" title={p.universityName}>{p.universityName}</p><p className="mt-1 max-w-[160px] truncate text-xs text-slate-400">{p.researchLevel}</p></td>
+                    <td className="whitespace-nowrap px-4 py-4"><StatusPill status={p.status} /><p className="mt-2 text-xs font-bold text-slate-700">{money(p.amount)} <span className="font-normal text-slate-400">{p.paymentMethod || ''}</span></p></td>
+                    <td className="px-4 py-4"><span className="text-xs font-semibold text-slate-700">{p.couponCode || '—'}</span><p className="text-xs text-emerald-600">{p.discountAmount ? `−${money(p.discountAmount)}` : ''}</p></td>
+                    <td className="px-4 py-4"><div className="flex items-center gap-2 text-xs font-semibold text-slate-700"><FiMonitor className="shrink-0 text-indigo-400" />{p.deviceInfo?.type || 'Not captured'}</div><p className="mt-1 max-w-[160px] truncate text-xs text-slate-400" title={p.deviceInfo?.browser}>{[p.deviceInfo?.browser, p.deviceInfo?.os].filter(Boolean).join(' · ') || 'Earlier registration'}</p></td>
+                    <td className="whitespace-nowrap px-4 py-4 text-xs text-slate-500">{formatDate(p.createdAt)}</td>
+                    <td className="px-4 py-4"><button type="button" onClick={() => setSelected(p)} className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-100">View Details</button></td>
                   </tr>
-                ) : participants.length === 0 ? (
-                  <tr>
-                    <td colSpan={7} className="px-3 py-10 text-center text-gray-500">
-                      No participants found.
-                    </td>
-                  </tr>
-                ) : (
-                  participants.map((participant) => (
-                    <tr key={participant._id} className="align-top">
-                      <td className="px-3 py-4">
-                        <p className="font-semibold text-[#333456]">
-                          {participant.fullName}
-                        </p>
-                        <p className="mt-1 text-xs text-gray-500">
-                          {participant.universityName}
-                        </p>
-                        <p className="text-xs text-gray-500">
-                          {participant.department}
-                        </p>
-                      </td>
-
-                      <td className="px-3 py-4 font-mono text-xs">
-                        {participant.registrationId}
-                      </td>
-
-                      <td className="px-3 py-4">
-                        <p>{participant.email}</p>
-                        <p className="mt-1 text-xs text-gray-500">
-                          {participant.whatsapp}
-                        </p>
-                      </td>
-
-                      <td className="px-3 py-4">
-                        <p className="font-semibold">
-                          {money(participant.amount)}
-                        </p>
-                        <p className="text-xs text-gray-500">
-                          {participant.pricingType}
-                        </p>
-                        {participant.couponCode && (
-                          <p className="text-xs text-[#3A5A78]">
-                            Coupon: {participant.couponCode}
-                          </p>
-                        )}
-                      </td>
-
-                      <td className="px-3 py-4">
-                        <span
-                          className={`inline-block rounded-full px-2.5 py-1 text-xs font-semibold ${
-                            statusStyles[participant.status] ||
-                            'bg-gray-100 text-gray-700'
-                          }`}
-                        >
-                          {participant.status}
-                        </span>
-
-                        {participant.transactionId && (
-                          <p className="mt-2 max-w-[150px] break-all text-xs text-gray-500">
-                            TXN: {participant.transactionId}
-                          </p>
-                        )}
-                      </td>
-
-                      <td className="px-3 py-4 text-xs">
-                        <p>
-                          Payment: {participant.notifications?.email || 'pending'}
-                        </p>
-                        <p className="mt-1">
-                          Enrollment: {participant.enrollmentEmailStatus || 'pending'}
-                        </p>
-                      </td>
-
-                      <td className="px-3 py-4">
-                        <div className="flex min-w-[180px] flex-col gap-2">
-                          {participant.status === 'paid' && (
-                            <button
-                              onClick={() =>
-                                runAction(participant._id, 'confirm')
-                              }
-                              disabled={actionId === participant._id}
-                              className="rounded-md bg-green-700 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
-                            >
-                              Confirm Enrollment
-                            </button>
-                          )}
-
-                          {['paid', 'confirmed'].includes(participant.status) && (
-                            <button
-                              onClick={() =>
-                                runAction(participant._id, 'payment-email')
-                              }
-                              disabled={actionId === participant._id}
-                              className="rounded-md border border-gray-200 px-3 py-2 text-xs font-medium text-[#3A5A78] disabled:opacity-50"
-                            >
-                              Resend Payment Email
-                            </button>
-                          )}
-
-                          {participant.status === 'confirmed' && (
-                            <button
-                              onClick={() =>
-                                runAction(participant._id, 'enrollment-email')
-                              }
-                              disabled={actionId === participant._id}
-                              className="rounded-md border border-gray-200 px-3 py-2 text-xs font-medium text-[#3A5A78] disabled:opacity-50"
-                            >
-                              Resend Enrollment Email
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
+                ))}
               </tbody>
             </table>
+            {loading && <div className="flex h-48 items-center justify-center gap-3 text-sm text-slate-500"><FiRefreshCw className="animate-spin text-indigo-600" /> Loading participants...</div>}
+            {!loading && !error && rows.length === 0 && <div className="flex h-48 items-center justify-center text-sm text-slate-500">No participants found for this filter.</div>}
+            {loadingMore && <div className="flex items-center justify-center gap-2 py-5 text-xs text-indigo-600"><FiRefreshCw className="animate-spin" /> Loading next 20...</div>}
+            {!loading && rows.length > 0 && rows.length >= total && <div className="border-t border-slate-100 py-4 text-center text-xs text-slate-400">All matching participants loaded</div>}
           </div>
-
-          <div className="mt-4 flex items-center justify-between border-t border-gray-100 pt-4">
-            <p className="text-xs text-gray-500">
-              Page {page} of {totalPages}
-            </p>
-
-            <div className="flex gap-2">
-              <button
-                onClick={() => setPage((current) => Math.max(1, current - 1))}
-                disabled={page <= 1 || loading}
-                className="rounded-lg border border-gray-200 px-4 py-2 text-sm disabled:opacity-40"
-              >
-                Previous
-              </button>
-
-              <button
-                onClick={() =>
-                  setPage((current) => Math.min(totalPages, current + 1))
-                }
-                disabled={page >= totalPages || loading}
-                className="rounded-lg border border-gray-200 px-4 py-2 text-sm disabled:opacity-40"
-              >
-                Next
-              </button>
-            </div>
+          <div className="flex shrink-0 items-center justify-between border-t border-slate-100 bg-slate-50 px-4 py-2.5 text-xs text-slate-500">
+            <span>Only administrators can view these records</span>
+            <span className="font-semibold">{rows.length} / {total} loaded</span>
           </div>
         </section>
       </div>
+
+      {selected && (
+        <ParticipantDetails
+          participant={selected}
+          onClose={() => setSelected(null)}
+          onDownloadReceipt={() => handleDownloadReceipt(selected)}
+          downloadingReceipt={downloadingReceiptId === selected.id}
+          onAction={(action) => handleAction(selected, action)}
+          actionBusy={actionBusy}
+        />
+      )}
     </main>
   );
 }
