@@ -74,6 +74,18 @@ export class Batch01PaymentController {
     );
   }
 
+  // "Start a new payment" after a failed or cancelled PayStation attempt
+  @Post('payment/retry')
+  @HttpCode(HttpStatus.OK)
+  async retry(
+    @Req() req: Request,
+    @Headers('x-course-access') headerToken: string,
+  ) {
+    return this.paymentService.retryPayment(
+      this.resolveToken(req, headerToken),
+    );
+  }
+
   // Verify payment
   @Post('verify')
   @HttpCode(HttpStatus.OK)

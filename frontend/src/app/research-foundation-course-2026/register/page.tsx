@@ -123,6 +123,11 @@ export default function Batch01RegistrationPage() {
   const [resumeInput, setResumeInput] = useState('');
   const [resumeLoading, setResumeLoading] = useState(false);
 
+  const [resumeNotice, setResumeNotice] = useState<{
+    type: 'confirmed' | 'not-registered';
+    text: string;
+  } | null>(null);
+
   const [form, setForm] = useState({
     fullName: '',
     email: '',
@@ -157,6 +162,15 @@ export default function Batch01RegistrationPage() {
     }));
   }
 
+  function showResumeSection() {
+    window.setTimeout(() => {
+      document
+        .getElementById('resume-section')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 50);
+  }
+
+
   async function requestResumeOtp(emailInput: string) {
     const email = emailInput.trim().toLowerCase();
 
@@ -185,10 +199,35 @@ export default function Batch01RegistrationPage() {
         );
       }
 
+            // Already confirmed: nothing to recover.
+      if (result.outcome === 'confirmed') {
+        setResumeInput(email);
+        setResumeNotice({
+          type: 'confirmed',
+          text: 'Your registration for this email is already confirmed. Please check your email and SMS for your enrollment confirmation and receipt.',
+        });
+        showResumeSection();
+        return;
+      }
+
+      // No registration exists for this email.
+      if (result.outcome === 'not_registered') {
+        setResumeInput(email);
+        setResumeNotice({
+          type: 'not-registered',
+          text: 'You are not registered yet. Please complete the form below to register for Batch-01.',
+        });
+        showResumeSection();
+        return;
+      }
+
+      // Pending registration: a verification code was sent.
+      setResumeNotice(null);
       setResumeEmail(email);
       setResumeOtp('');
 
       toast.success('Check your email for a verification code');
+
     } catch (error) {
       toast.error(
         error instanceof Error
@@ -444,7 +483,9 @@ export default function Batch01RegistrationPage() {
               </div>
             )}
 
-            <section className="rounded-2xl border border-slate-200 border-l-4 border-l-[#C99589] bg-white p-6 shadow-soft sm:p-7">
+            <section
+              id="resume-section"
+              className="rounded-2xl border border-slate-200 border-l-4 border-l-[#C99589] bg-white p-6 shadow-soft sm:p-7">
               <h2 className="font-display text-lg font-bold text-[#263D55]">
                 Already registered?
               </h2>
@@ -463,7 +504,10 @@ export default function Batch01RegistrationPage() {
                   className={`${inputClass} min-w-0 flex-1`}
                   placeholder="Registered email address"
                   value={resumeInput}
-                  onChange={(e) => setResumeInput(e.target.value)}
+                  onChange={(e) => {
+                    setResumeInput(e.target.value);
+                    setResumeNotice(null);
+                  }}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {
                       e.preventDefault();
@@ -481,6 +525,20 @@ export default function Batch01RegistrationPage() {
                   {resumeLoading ? 'Sending...' : 'Send Code'}
                 </button>
               </div>
+
+                {resumeNotice && (
+                <p
+                  role="status"
+                  className={`mt-4 rounded-xl border px-4 py-3 text-sm leading-6 ${
+                    resumeNotice.type === 'confirmed'
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                      : 'border-amber-200 bg-amber-50 text-amber-900'
+                  }`}
+                >
+                  {resumeNotice.text}
+                </p>
+              )}
+
             </section>
 
             <form onSubmit={onSubmit} className="space-y-6">

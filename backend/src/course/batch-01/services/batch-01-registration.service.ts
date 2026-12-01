@@ -624,11 +624,11 @@ export class Batch01RegistrationService
   async requestResume(emailInput: unknown) {
     const email = this.normalizeResumeEmail(emailInput);
 
-    // Same response whether email exists or not.
-    const publicResponse = {
+        const publicResponse = {
       success: true,
+      outcome: 'otp_sent' as const,
       message:
-        'If a registration exists for this email, a verification code has been sent.',
+        'A verification code has been sent to your registered email address.',
     };
 
     const registration = await this.registrations.findOne({
@@ -636,8 +636,22 @@ export class Batch01RegistrationService
       emailNormalized: email,
     });
 
+    // No registration for this email.
     if (!registration) {
-      return publicResponse;
+      return {
+        success: true,
+        outcome: 'not_registered' as const,
+        message: 'You are not registered yet.',
+      };
+    }
+
+    // Only unconfirmed (pending) registrations can be recovered.
+    if (registration.status === 'confirmed') {
+      return {
+        success: true,
+        outcome: 'confirmed' as const,
+        message: 'Your registration is already confirmed.',
+      };
     }
 
     const now = new Date();
@@ -687,8 +701,13 @@ export class Batch01RegistrationService
     );
 
     if (claimed.modifiedCount !== 1) {
-      return publicResponse;
+      return {
+        ...publicResponse,
+        message:
+          'A code was sent recently. Please check your inbox, or wait a minute before requesting another.',
+      };
     }
+
 
     try {
       const host = process.env.SMTP_HOST;
@@ -813,6 +832,9 @@ export class Batch01RegistrationService
         courseId: BATCH_01_COURSE_ID,
 
         emailNormalized: email,
+
+        // Confirmed registrations cannot be recovered.
+        status: { $ne: 'confirmed' },
 
         resumeOtpHash: {
           $exists: true,
