@@ -240,6 +240,39 @@ export default function Batch01CheckoutPage() {
     window.location.assign(registration.paymentUrl);
   }
 
+  // After a failed/cancelled PayStation attempt: let the participant pay again.
+  async function startNewPayment() {
+    setWorking(true);
+
+    try {
+      const response = await fetch('/api/course/batch-01/payment/retry', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      });
+
+      const result = await readResponse(response);
+
+      await loadStatus();
+
+      if (result.status === 'paid' || result.status === 'confirmed') {
+        router.replace(`${BASE}/payment-verifying`);
+        return;
+      }
+
+      toast.success('You can start a new payment now');
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : 'Unable to restart the payment',
+      );
+    } finally {
+      setWorking(false);
+    }
+  }
+
   async function checkPayment() {
     setWorking(true);
 
@@ -565,6 +598,22 @@ export default function Batch01CheckoutPage() {
                   >
                     {working ? 'Checking...' : 'Check Payment Status'}
                   </button>
+                </div>
+                <div className="mt-5 border-t border-amber-200 pt-5">
+                  <button
+                    type="button"
+                    disabled={working}
+                    onClick={() => void startNewPayment()}
+                    className="w-full rounded-xl border-2 border-[#3A5A78] bg-white px-5 py-3.5 font-bold text-[#3A5A78] transition hover:bg-[#F5F8FB] disabled:opacity-50"
+                  >
+                    {working ? 'Please wait...' : 'Payment failed or cancelled? Start a new payment'}
+                  </button>
+
+                  <p className="mt-2 text-xs leading-5 text-amber-900">
+                    If your payment was cancelled or failed, this creates a
+                    fresh payment session. If you already paid, we verify it
+                    first and will not create a new one.
+                  </p>
                 </div>
               </section>
             )}

@@ -717,7 +717,38 @@ export class Batch01PaymentService {
         environment: this.environment(),
       });
 
-    if (!registration) {
+      if (!registration) {
+      // A payment arrived on an invoice that was replaced after a resume/restart.
+      const replaced = await this.registrations.findOne({
+        courseId: BATCH_01_COURSE_ID,
+        'previousInvoices.invoiceNumber': invoice,
+      } as any);
+
+      if (replaced) {
+        console.error(
+          '[Batch-01 Payment] Payment received on a REPLACED invoice - reconcile manually',
+          {
+            invoice,
+            transactionId,
+            registrationId: replaced.registrationId,
+          },
+        );
+
+        await this.registrations.updateOne(
+          { _id: replaced._id },
+          {
+            $set: {
+              latePaymentOnReplacedInvoice: {
+                invoiceNumber: invoice,
+                transactionId,
+                receivedAt: new Date(),
+              },
+              updatedAt: new Date(),
+            },
+          } as any,
+        );
+      }
+
       throw new NotFoundException(
         'Unknown Batch-01 invoice',
       );
@@ -767,6 +798,114 @@ export class Batch01PaymentService {
     return {
       status: 'success',
     };
+  }
+
+  // Retire an unpaid PayStation attempt so the next payment gets a NEW invoice.
+  // PayStation is asked about the old invoice first (it may have been paid),
+  // and the old invoice is kept in previousInvoices for audit/reconciliation.
+  private async releasePendingInvoice(
+    registration: Batch01PaymentRegistration,
+    reason: string,
+  ): Promise<string> {
+    // 1) The payment may have succeeded after all.
+    await this.verifyRegistration(registration);
+
+    const latest = await this.registrations.findOne({
+      _id: registration._id,
+    });
+
+    if (
+      !latest ||
+      latest.status !== 'pending' ||
+      latest.invoiceNumber !== registration.invoiceNumber
+    ) {
+      // Paid, confirmed or already released.
+      return latest?.status ?? registration.status;
+    }
+
+    // 2) Still unpaid: retire this invoice.
+    await this.registrations.updateOne(
+      {
+        _id: registration._id,
+        courseId: BATCH_01_COURSE_ID,
+        status: 'pending',
+        invoiceNumber: registration.invoiceNumber,
+      },
+      {
+        $set: {
+          status: 'draft',
+          updatedAt: new Date(),
+        },
+        $unset: {
+          invoiceNumber: '',
+          paymentUrl: '',
+        },
+        $push: {
+          previousInvoices: {
+            invoiceNumber: registration.invoiceNumber,
+            amount: registration.amount,
+            reason,
+            closedAt: new Date(),
+          },
+        },
+      } as any,
+    );
+
+    return 'draft';
+  }
+
+  // Participant: "Start a new payment" button on checkout.
+  async retryPayment(accessToken?: string) {
+    const registration = await this.authorized(accessToken);
+
+    if (registration.status === 'initiating') {
+      throw new ConflictException(
+        'Your payment is being prepared. Please wait a few seconds and try again.',
+      );
+    }
+
+    if (
+      registration.status !== 'pending' ||
+      !registration.invoiceNumber
+    ) {
+      return { success: true, status: registration.status };
+    }
+
+    const status = await this.releasePendingInvoice(
+      registration,
+      'restarted_by_participant',
+    );
+
+    return { success: true, status };
+  }
+
+  // Called right after a successful email recovery (OTP verified).
+  async releaseAfterResume(accessToken?: string): Promise<void> {
+    try {
+      const registration = await this.authorized(accessToken);
+
+      if (
+        registration.status === 'pending' &&
+        registration.invoiceNumber
+      ) {
+        await this.releasePendingInvoice(
+          registration,
+          'released_on_resume',
+        );
+      }
+    } catch (error) {
+      // Never block recovery. If PayStation cannot be reached, the old
+      // attempt stays pending and can be restarted from checkout.
+      console.error(
+        '[Batch-01 Payment] Could not release pending invoice on resume',
+        {
+          message:
+            error instanceof Error
+              ? error.message
+              : 'Unknown error',
+        },
+      );
+    }
   }
 
   // Browser callback: verify payment, then redirect to the frontend.

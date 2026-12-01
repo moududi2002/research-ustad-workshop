@@ -17,7 +17,7 @@ import { Request, Response } from 'express';
 import { Batch01RegistrationDto } from '../dto/batch-01-registration.dto';
 
 import { Batch01RegistrationService } from '../services/batch-01-registration.service';
-
+import { Batch01PaymentService } from '../services/batch-01-payment.service';
 const BATCH01_COOKIE = 'ru_batch01_access';
 
 @Controller('course/batch-01')
@@ -25,6 +25,8 @@ export class Batch01RegistrationController {
   constructor(
     private readonly registrationService:
       Batch01RegistrationService,
+    private readonly paymentService:
+      Batch01PaymentService,
   ) {}
 
   private checkOrigin(req: Request): void {
@@ -118,7 +120,10 @@ export class Batch01RegistrationController {
       await this.registrationService.verifyResume(
         body?.email,
         body?.code,
-      );
+    );
+
+    // Retire an unpaid old PayStation invoice so checkout creates a new one.
+    await this.paymentService.releaseAfterResume(result.accessToken);
 
     // Replace the previous session after OTP verification.
     this.saveSession(res, result.accessToken);
