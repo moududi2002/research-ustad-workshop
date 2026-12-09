@@ -27,9 +27,8 @@ import {
 } from '../utils/class-helpers';
 import { throttle } from '../utils/rate-limit';
 import { ClassAuditService } from './class-audit.service';
-import { ClassMailService } from './class-mail.service';
-
 import { ClassEnrollmentsService } from './class-enrollments.service';
+import { ClassMailService } from './class-mail.service';
 
 const OTP_TTL_MS = 10 * 60 * 1000;
 const OTP_RESEND_MS = 60 * 1000;
@@ -47,10 +46,8 @@ export class ClassStudentRegistrationService {
     private readonly jwt: JwtService,
     private readonly mail: ClassMailService,
     private readonly audit: ClassAuditService,
-    private readonly audit: ClassAuditService,
     private readonly enrollments: ClassEnrollmentsService,
   ) {}
-
 
   private hashCode(studentId: string, code: string): string {
     return createHmac('sha256', classJwtSecret())
@@ -181,11 +178,6 @@ export class ClassStudentRegistrationService {
       throw new BadGatewayException(
         'We could not send the verification email. Please try again.',
       );
-    }
-
-    // Join batches that have auto-enroll turned on (never fails the signup).
-    if (insertedId) {
-      await this.enrollments.autoEnrollNewStudent(insertedId);
     }
 
     return {
@@ -351,6 +343,11 @@ export class ClassStudentRegistrationService {
       targetLabel: studentId,
       ip,
     });
+
+    // Join batches that have auto-enroll turned on (never fails the signup).
+    if (insertedId) {
+      await this.enrollments.autoEnrollNewStudent(insertedId);
+    }
 
     return {
       success: true,
