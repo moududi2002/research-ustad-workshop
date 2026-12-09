@@ -15,10 +15,12 @@ const POINTS = [
 export default function AuthLayout({
   title,
   subtitle,
+  eyebrow = 'Student Portal',
   children,
 }: {
   title: string;
   subtitle: string;
+  eyebrow?: string;
   children: React.ReactNode;
 }) {
   return (
@@ -46,7 +48,7 @@ export default function AuthLayout({
         <div className="mt-10 lg:mt-0">
           <p className="inline-flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.2em] text-[#F0C9BE]">
             <span className="h-px w-8 bg-[#F0C9BE]" aria-hidden="true" />
-            Student Portal
+            {eyebrow}
           </p>
 
           <h1 className="mt-4 font-display text-3xl font-extrabold leading-tight sm:text-4xl">

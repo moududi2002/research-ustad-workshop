@@ -13,7 +13,10 @@ import { dashboardPath } from '../shared/classRoles';
 const inputClass =
   'w-full rounded-xl border border-slate-200 bg-white py-3.5 pl-11 pr-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#3A5A78] focus:ring-4 focus:ring-[#3A5A78]/10';
 
-export default function LoginForm() {
+export type LoginPortal = 'student' | 'teacher' | 'admin' | undefined;
+
+export default function LoginForm({ portal }: { portal?: LoginPortal }) {
+  const isStudent = !portal || portal === 'student';
   const router = useRouter();
 
   const [identifier, setIdentifier] = useState('');
@@ -64,13 +67,13 @@ export default function LoginForm() {
         Log in to your account
       </h2>
       <p className="mt-2 text-sm leading-6 text-slate-500">
-        Use your email or Student ID.
+        {isStudent ? 'Use your email or Student ID.' : 'Use the email address of your account.'}
       </p>
 
       <form onSubmit={onSubmit} className="mt-7 space-y-5">
         <label className="block">
           <span className="mb-2 block text-sm font-semibold text-slate-700">
-            Email or Student ID
+            {isStudent ? 'Email or Student ID' : 'Email address'}
           </span>
           <div className="relative">
             <FiUser
@@ -82,7 +85,7 @@ export default function LoginForm() {
               autoComplete="username"
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
-              placeholder="you@example.com or RU-RFC01-0001"
+              placeholder={isStudent ? 'you@example.com or RU-RFC01-0001' : 'you@example.com'}
               maxLength={254}
               className={inputClass}
             />
@@ -143,15 +146,34 @@ export default function LoginForm() {
         </button>
       </form>
 
-      <div className="mt-7 border-t border-slate-100 pt-6 text-center text-sm text-slate-600">
-        New student?{' '}
-        <Link
-          href="/login/register"
-          className="font-bold text-[#3A5A78] hover:underline"
-        >
-          Create your account
-        </Link>
-      </div>
+      {isStudent ? (
+        <div className="mt-7 border-t border-slate-100 pt-6 text-center text-sm text-slate-600">
+          New student?{' '}
+          <Link href="/login/register" className="font-bold text-[#3A5A78] hover:underline">
+            Create your account
+          </Link>
+        </div>
+      ) : (
+        <div className="mt-7 space-y-2 border-t border-slate-100 pt-6 text-center text-sm text-slate-600">
+          <p>
+            Accounts are created by the Super Admin. If you cannot log in, please contact them.
+          </p>
+          {portal === 'admin' && (
+            <p>
+              Looking for the Batch-01 registration admin?{' '}
+              <Link href="/admin/login" className="font-bold text-[#3A5A78] hover:underline">
+                Open it here
+              </Link>
+            </p>
+          )}
+          <p>
+            Are you a student?{' '}
+            <Link href="/login?as=student" className="font-bold text-[#3A5A78] hover:underline">
+              Student Portal
+            </Link>
+          </p>
+        </div>
+      )}
     </div>
   );
 }

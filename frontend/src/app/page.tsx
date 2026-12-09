@@ -12,6 +12,7 @@ import {
   HiOutlineCheckCircle,
 } from 'react-icons/hi2';
 
+import LoginMenu from '@/components/class/login/LoginMenu';
 import Footer from '@/components/Footer';
 import PayFooter from '@/components/PayFooter';
 import Reveal from '@/components/course-module/Reveal';
@@ -146,12 +147,19 @@ export default function Home() {
                 </div>
               </Link>
 
-              <a
-                href="https://researchustad.org"
-                className="rounded-full border border-white/25 px-4 py-2 text-xs font-semibold transition-colors hover:border-white hover:bg-white/10 sm:text-sm"
-              >
-                Main Website
-              </a>
+              <div className="flex items-center gap-2 sm:gap-3">
+                <a
+                  href="https://researchustad.org"
+                  className="rounded-full border border-white/25 px-4 py-2 text-xs font-semibold transition-colors hover:border-white hover:bg-white/10 sm:text-sm"
+                >
+                  Main Website
+                </a>
+
+                {/* Desktop: Login opens a small menu. On phones it is under the hero buttons. */}
+                <div className="hidden md:block">
+                  <LoginMenu variant="dropdown" />
+                </div>
+              </div>
             </header>
 
             <section className="grid gap-14 pb-28 pt-12 sm:pt-16 lg:grid-cols-12 lg:items-center lg:gap-10 lg:pb-32 lg:pt-20">
@@ -191,6 +199,9 @@ export default function Home() {
                     >
                       Batch-01 Course Module
                     </Link>
+
+                    {/* Phones: a popup with the three login options. */}
+                    <LoginMenu variant="sheet" className="hero-btn hero-btn-plain md:hidden" />
                   </div>
                 </Reveal>
               </div>
