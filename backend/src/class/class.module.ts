@@ -1,0 +1,140 @@
+// backend/src/class/class.module.ts
+
+import { Module } from '@nestjs/common';
+
+import { AuthModule } from '../auth/auth.module';
+import { CertificatesModule } from '../certificates/certificates.module';
+import { PaymentReceiptsModule } from '../payment-receipts/payment-receipts.module';
+import { Batch01Module } from '../course/batch-01/batch-01.module';
+import { ClassAuthGuard } from './auth/class-auth.guard';
+import { ClassAcademicController } from './controllers/class-academic.controller';
+import { ClassAdminController } from './controllers/class-admin.controller';
+import { ClassAssessController } from './controllers/class-assess.controller';
+import { ClassAssessLearnController } from './controllers/class-assess-learn.controller';
+import {
+  ClassCertificatesController,
+  ClassCertificatesLearnController,
+} from './controllers/class-certificates.controller';
+import { ClassReportsController } from './controllers/class-reports.controller';
+import {
+  ClassPaymentsController,
+  ClassPaymentsLearnController,
+} from './controllers/class-payments.controller';
+import {
+  ClassForumController,
+  ClassNoticeMessagesController,
+  ClassNotificationsController,
+} from './controllers/class-community.controller';
+import { ClassEngageController } from './controllers/class-engage.controller';
+import { ClassEngageLearnController } from './controllers/class-engage-learn.controller';
+import { ClassAuthController } from './controllers/class-auth.controller';
+import { ClassLearningController } from './controllers/class-learning.controller';
+import { ClassResourcesController } from './controllers/class-resources.controller';
+import { ClassScheduleController } from './controllers/class-schedule.controller';
+import { ClassStudentRegistrationController } from './controllers/class-student-registration.controller';
+import { ClassDatabaseService } from './database/class-database.service';
+import { ClassAssignmentsService } from './services/class-assignments.service';
+import { ClassBatchAccessService } from './services/class-batch-access.service';
+import { ClassExamsService } from './services/class-exams.service';
+import { ClassResultsService } from './services/class-results.service';
+import { ClassAttendanceService } from './services/class-attendance.service';
+import { ClassCertificatesService } from './services/class-certificates.service';
+import { ClassCertificateDeliveryService } from './services/class-certificate-delivery.service';
+import { ClassReportsService } from './services/class-reports.service';
+import { ClassForumService } from './services/class-forum.service';
+import { ClassPaymentsService } from './services/class-payments.service';
+import { ClassBackupService } from './services/class-backup.service';
+import { ClassBackupController } from './controllers/class-backup.controller';
+import { ClassNotificationsService } from './services/class-notifications.service';
+import { ClassMessagesService } from './services/class-messages.service';
+import { ClassMessageDeliveryService } from './services/class-message-delivery.service';
+import { ClassNoticesService } from './services/class-notices.service';
+import { ClassAuditService } from './services/class-audit.service';
+import { ClassAuthService } from './services/class-auth.service';
+import { ClassCoursesService } from './services/class-courses.service';
+import { ClassCurriculumService } from './services/class-curriculum.service';
+import { ClassEnrollmentsService } from './services/class-enrollments.service';
+import { ClassLearningService } from './services/class-learning.service';
+import { ClassResourcesService } from './services/class-resources.service';
+import { ClassScheduleService } from './services/class-schedule.service';
+import { ClassMailService } from './services/class-mail.service';
+import { ClassPasswordService } from './services/class-password.service';
+import { ClassStudentRegistrationService } from './services/class-student-registration.service';
+import { ClassUsersService } from './services/class-users.service';
+
+@Module({
+  imports: [
+    // Shared MongoDB connection + confirmed Batch-01 enrollments.
+    Batch01Module,
+    // JwtService.
+    AuthModule,
+    // CertificatePdfService (the Workshop-01 certificate renderer).
+    CertificatesModule,
+    // PaymentReceiptsService (the existing receipt PDF renderer).
+    PaymentReceiptsModule,
+  ],
+  controllers: [
+    ClassAuthController,
+    ClassStudentRegistrationController,
+    ClassAdminController,
+    ClassAcademicController,
+    ClassLearningController,
+    ClassScheduleController,
+    ClassResourcesController,
+    ClassAssessController,
+    ClassAssessLearnController,
+    ClassEngageController,
+    ClassEngageLearnController,
+    ClassCertificatesController,
+    ClassCertificatesLearnController,
+    ClassReportsController,
+    ClassForumController,
+    ClassNotificationsController,
+    ClassNoticeMessagesController,
+    ClassPaymentsController,
+    ClassPaymentsLearnController,
+    ClassBackupController,
+  ],
+  providers: [
+    ClassDatabaseService,
+    ClassAuditService,
+    ClassAuthService,
+    ClassMailService,
+    ClassPasswordService,
+    ClassStudentRegistrationService,
+    ClassUsersService,
+    ClassCoursesService,
+    ClassCurriculumService,
+    ClassEnrollmentsService,
+    ClassLearningService,
+    ClassScheduleService,
+    ClassResourcesService,
+    ClassBatchAccessService,
+    ClassExamsService,
+    ClassAssignmentsService,
+    ClassResultsService,
+    ClassAttendanceService,
+    ClassNoticesService,
+    ClassCertificatesService,
+    ClassCertificateDeliveryService,
+    ClassReportsService,
+    ClassForumService,
+    ClassNotificationsService,
+    ClassMessagesService,
+    ClassMessageDeliveryService,
+    ClassPaymentsService,
+    ClassBackupService,
+    ClassAuthGuard,
+  ],
+  // Later steps (courses, exams ...) import these.
+  exports: [
+    ClassDatabaseService,
+    ClassAuditService,
+    ClassAuthService,
+    ClassAuthGuard,
+    ClassCoursesService,
+    ClassCurriculumService,
+    ClassEnrollmentsService,
+  ],
+})
+export class ClassModule {}

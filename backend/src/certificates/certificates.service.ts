@@ -2,6 +2,7 @@ import {
   Injectable, BadRequestException, NotFoundException, ConflictException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { ModuleRef } from '@nestjs/core';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { randomBytes, randomInt } from 'crypto';
@@ -10,6 +11,7 @@ import { Certificate } from './certificate.entity';
 import { CertificateEmailLog } from './certificate-email-log.entity';
 import { AttendanceSourceService } from './attendance-source.service';
 import { CustomCertificateDto } from './dto/issue-certificates.dto';
+import { ClassCertificatesService } from '../class/services/class-certificates.service';
 
 
 function maskEmail(email: string): string {
@@ -34,6 +36,7 @@ export class CertificatesService {
     @InjectRepository(CertificateEmailLog) private readonly logs: Repository<CertificateEmailLog>,
     private readonly attendance: AttendanceSourceService,
     private readonly config: ConfigService,
+    private readonly moduleRef: ModuleRef,
   ) {}
 
   private workshop() {
@@ -223,7 +226,17 @@ export class CertificatesService {
 
   async verify(certificateId: string) {
     const cert = await this.certs.findOne({ where: { certificateId } });
-    if (!cert) throw new NotFoundException('Certificate not found');
+    if (!cert) {
+      // Not a Workshop-01 certificate: it may be an LMS (course) certificate.
+      // ModuleRef avoids a circular import between the two modules.
+      let lms: ClassCertificatesService;
+      try {
+        lms = this.moduleRef.get(ClassCertificatesService, { strict: false });
+      } catch {
+        throw new NotFoundException('Certificate not found');
+      }
+      return lms.verify(certificateId); // throws 404 when it is not found either
+    }
     return {
       verified: cert.certificateStatus === 'issued',
       status: cert.certificateStatus,

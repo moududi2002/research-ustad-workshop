@@ -26,5 +26,7 @@ import { CertificatesAdminController, CertificatesPublicController } from './cer
     CertificateDispatchService,
   ],
   controllers: [CertificatesAdminController, CertificatesPublicController],
+  // The LMS (ClassModule) draws its certificates with the same renderer.
+  exports: [CertificatePdfService],
 })
 export class CertificatesModule {}

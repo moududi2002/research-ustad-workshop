@@ -1,0 +1,337 @@
+// backend/src/class/database/class-database.service.ts
+
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { Collection } from 'mongodb';
+import * as bcrypt from 'bcrypt';
+
+import { Batch01DatabaseService } from '../../course/batch-01/database/batch-01-database.service';
+import { CLASS_COLLECTIONS } from '../config/class.constants';
+import {
+  ClassAuditLog,
+  ClassOtp,
+  ClassPasswordReset,
+  ClassUser,
+} from '../types/class.types';
+import {
+  ClassBatch,
+  ClassCourse,
+  ClassEnrollment,
+  ClassModuleDoc,
+  ClassResource,
+  ClassSessionDoc,
+} from '../types/class-academic.types';
+import {
+  ClassAssignment,
+  ClassExam,
+  ClassExamAttempt,
+  ClassSubmission,
+} from '../types/class-assess.types';
+import { ClassAttendance, ClassNotice } from '../types/class-engage.types';
+import { ClassCertificate } from '../types/class-certificate.types';
+
+/**
+ * Reuses the shared MongoDB connection of Batch-01 (no second client) and
+ * owns the new class_* collections: indexes and the first Super Admin.
+ */
+@Injectable()
+export class ClassDatabaseService implements OnModuleInit {
+  private readonly logger = new Logger(ClassDatabaseService.name);
+
+  constructor(private readonly batchDb: Batch01DatabaseService) {}
+
+  async onModuleInit(): Promise<void> {
+    await this.batchDb.ready();
+
+    try {
+      await this.ensureIndexes();
+      await this.seedSuperAdmin();
+    } catch (error) {
+      this.logger.error(
+        `Class setup failed: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
+  }
+
+  users(): Collection<ClassUser> {
+    return this.batchDb
+      .getDb()
+      .collection<ClassUser>(CLASS_COLLECTIONS.users);
+  }
+
+  otps(): Collection<ClassOtp> {
+    return this.batchDb
+      .getDb()
+      .collection<ClassOtp>(CLASS_COLLECTIONS.otps);
+  }
+
+  passwordResets(): Collection<ClassPasswordReset> {
+    return this.batchDb
+      .getDb()
+      .collection<ClassPasswordReset>(CLASS_COLLECTIONS.passwordResets);
+  }
+
+  auditLogs(): Collection<ClassAuditLog> {
+    return this.batchDb
+      .getDb()
+      .collection<ClassAuditLog>(CLASS_COLLECTIONS.auditLogs);
+  }
+
+  courses(): Collection<ClassCourse> {
+    return this.batchDb
+      .getDb()
+      .collection<ClassCourse>(CLASS_COLLECTIONS.courses);
+  }
+
+  batches(): Collection<ClassBatch> {
+    return this.batchDb
+      .getDb()
+      .collection<ClassBatch>(CLASS_COLLECTIONS.batches);
+  }
+
+  modules(): Collection<ClassModuleDoc> {
+    return this.batchDb
+      .getDb()
+      .collection<ClassModuleDoc>(CLASS_COLLECTIONS.modules);
+  }
+
+  sessions(): Collection<ClassSessionDoc> {
+    return this.batchDb
+      .getDb()
+      .collection<ClassSessionDoc>(CLASS_COLLECTIONS.sessions);
+  }
+
+  enrollments(): Collection<ClassEnrollment> {
+    return this.batchDb
+      .getDb()
+      .collection<ClassEnrollment>(CLASS_COLLECTIONS.enrollments);
+  }
+
+  resources(): Collection<ClassResource> {
+    return this.batchDb
+      .getDb()
+      .collection<ClassResource>(CLASS_COLLECTIONS.resources);
+  }
+
+  exams(): Collection<ClassExam> {
+    return this.batchDb.getDb().collection<ClassExam>(CLASS_COLLECTIONS.exams);
+  }
+
+  examAttempts(): Collection<ClassExamAttempt> {
+    return this.batchDb
+      .getDb()
+      .collection<ClassExamAttempt>(CLASS_COLLECTIONS.examAttempts);
+  }
+
+  attendance(): Collection<ClassAttendance> {
+    return this.batchDb
+      .getDb()
+      .collection<ClassAttendance>(CLASS_COLLECTIONS.attendance);
+  }
+
+  notices(): Collection<ClassNotice> {
+    return this.batchDb.getDb().collection<ClassNotice>(CLASS_COLLECTIONS.notices);
+  }
+
+  certificates(): Collection<ClassCertificate> {
+    return this.batchDb
+      .getDb()
+      .collection<ClassCertificate>(CLASS_COLLECTIONS.certificates);
+  }
+
+  assignments(): Collection<ClassAssignment> {
+    return this.batchDb
+      .getDb()
+      .collection<ClassAssignment>(CLASS_COLLECTIONS.assignments);
+  }
+
+  submissions(): Collection<ClassSubmission> {
+    return this.batchDb
+      .getDb()
+      .collection<ClassSubmission>(CLASS_COLLECTIONS.submissions);
+  }
+
+    // Backup reads (and the restore command writes) every LMS collection by
+  // name. Only the LMS's own collections are reachable this way.
+  rawCollection(name: string): Collection<any> {
+    if (!(Object.values(CLASS_COLLECTIONS) as string[]).includes(name)) {
+      throw new Error(`Unknown LMS collection: ${name}`);
+    }
+
+    return this.batchDb.getDb().collection(name);
+  }
+
+  // Confirmed Batch-01 enrollments are the source of Student IDs.
+  batchRegistrations(): Collection<any> {
+    return this.batchDb.getDb().collection('batch_01_registrations');
+  }
+
+  private async ensureIndexes(): Promise<void> {
+    const users = this.users();
+
+    await users.createIndex(
+      { emailNormalized: 1 },
+      { unique: true, name: 'uniq_class_email' },
+    );
+
+    // One account per Student ID.
+    await users.createIndex(
+      { studentId: 1 },
+      {
+        unique: true,
+        partialFilterExpression: { studentId: { $type: 'string' } },
+        name: 'uniq_class_student_id',
+      },
+    );
+
+    await users.createIndex({ role: 1, status: 1 });
+
+    const otps = this.otps();
+
+    await otps.createIndex(
+      { studentId: 1 },
+      { unique: true, name: 'uniq_class_otp_student' },
+    );
+
+    // MongoDB removes expired codes automatically.
+    await otps.createIndex(
+      { expiresAt: 1 },
+      { expireAfterSeconds: 0, name: 'ttl_class_otp' },
+    );
+
+    const resets = this.passwordResets();
+
+    await resets.createIndex(
+      { userId: 1 },
+      { unique: true, name: 'uniq_class_reset_user' },
+    );
+
+    await resets.createIndex(
+      { expiresAt: 1 },
+      { expireAfterSeconds: 0, name: 'ttl_class_reset' },
+    );
+
+    const audit = this.auditLogs();
+
+    await audit.createIndex({ createdAt: -1 });
+    await audit.createIndex({ action: 1, createdAt: -1 });
+    await audit.createIndex({ actorId: 1, createdAt: -1 });
+
+    // Academic structure.
+    await this.courses().createIndex(
+      { slug: 1 },
+      { unique: true, name: 'uniq_class_course_slug' },
+    );
+
+    await this.batches().createIndex(
+      { code: 1 },
+      { unique: true, name: 'uniq_class_batch_code' },
+    );
+    await this.batches().createIndex({ courseId: 1, createdAt: -1 });
+
+    await this.modules().createIndex({ courseId: 1, order: 1 });
+
+    await this.sessions().createIndex({ batchId: 1, moduleId: 1, order: 1 });
+    await this.sessions().createIndex({ teacherIds: 1 });
+
+    const enrollments = this.enrollments();
+
+    // A student can be in a batch only once.
+    await enrollments.createIndex(
+      { batchId: 1, userId: 1 },
+      { unique: true, name: 'uniq_class_enrollment' },
+    );
+    await enrollments.createIndex({ userId: 1, status: 1 });
+    await enrollments.createIndex({ courseId: 1, status: 1 });
+
+    await this.resources().createIndex({ batchId: 1, createdAt: -1 });
+    await this.resources().createIndex({ sessionId: 1 });
+
+    // Exams and assignments.
+    await this.exams().createIndex({ batchId: 1, createdAt: -1 });
+
+    // One attempt per student per exam.
+    await this.examAttempts().createIndex(
+      { examId: 1, userId: 1 },
+      { unique: true, name: 'uniq_class_exam_attempt' },
+    );
+    await this.examAttempts().createIndex({ userId: 1, batchId: 1 });
+    await this.examAttempts().createIndex({ submittedAt: 1, deadlineAt: 1 });
+
+    await this.assignments().createIndex({ batchId: 1, dueAt: 1 });
+
+    // One submission per student per assignment (it can be re-submitted).
+    await this.submissions().createIndex(
+      { assignmentId: 1, userId: 1 },
+      { unique: true, name: 'uniq_class_submission' },
+    );
+    await this.submissions().createIndex({ userId: 1, batchId: 1 });
+
+    // One attendance record per student per class (it can be corrected).
+    await this.attendance().createIndex(
+      { sessionId: 1, userId: 1 },
+      { unique: true, name: 'uniq_class_attendance' },
+    );
+    await this.attendance().createIndex({ batchId: 1, userId: 1 });
+
+    await this.notices().createIndex({ batchId: 1, status: 1, createdAt: -1 });
+
+    // Certificates: the public ID is unique, and a student can hold only one
+    // ISSUED certificate per batch. A revoked one does not block a new one
+    // (for example after a wrong name), so the history stays.
+    const certificates = this.certificates();
+
+    await certificates.createIndex(
+      { certificateId: 1 },
+      { unique: true, name: 'uniq_class_certificate_id' },
+    );
+    await certificates.createIndex(
+      { batchId: 1, userId: 1 },
+      {
+        unique: true,
+        partialFilterExpression: { status: 'issued' },
+        name: 'uniq_class_certificate_student',
+      },
+    );
+    await certificates.createIndex({ userId: 1, status: 1, createdAt: -1 });
+    await certificates.createIndex({ status: 1, emailStatus: 1, smsStatus: 1 });
+  }
+
+  // Creates the first Super Admin from .env, only when none exists yet.
+  private async seedSuperAdmin(): Promise<void> {
+    const email = process.env.CLASS_SUPER_ADMIN_EMAIL?.trim().toLowerCase();
+    const password = process.env.CLASS_SUPER_ADMIN_PASSWORD;
+
+    if (!email || !password) return;
+
+    const users = this.users();
+
+    if (await users.findOne({ role: 'super_admin' })) return;
+
+    if (password.length < 10) {
+      this.logger.error(
+        'CLASS_SUPER_ADMIN_PASSWORD must be at least 10 characters',
+      );
+      return;
+    }
+
+    const now = new Date();
+
+    await users.insertOne({
+      role: 'super_admin',
+      fullName: process.env.CLASS_SUPER_ADMIN_NAME?.trim() || 'Super Admin',
+      email,
+      emailNormalized: email,
+      passwordHash: await bcrypt.hash(password, 12),
+      status: 'active',
+      tokenVersion: 0,
+      failedLogins: 0,
+      createdBy: 'seed',
+      createdAt: now,
+      updatedAt: now,
+    } as ClassUser);
+
+    this.logger.log(`First Super Admin created: ${email}`);
+  }
+}

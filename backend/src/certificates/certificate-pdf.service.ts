@@ -4,12 +4,24 @@ import { promises as fs } from 'fs';
 import { join } from 'path';
 import puppeteer, { Browser } from 'puppeteer-core';
 import * as QRCode from 'qrcode';
-import { Certificate } from './certificate.entity';
+
 
 function escapeHtml(v: string | null | undefined) {
   return String(v ?? '').replace(/[&<>"']/g, s => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
   })[s]!);
+}
+
+// What the renderer needs. A Workshop-01 `Certificate` fits this shape as it
+// is; LMS certificates pass the same fields (and a different date label).
+export interface CertificatePdfInput {
+  certificateId: string;
+  fullName: string;
+  workshopName: string;
+  workshopDate: string;
+  createdAt: Date;
+  // Wording before the date. Default: "held on".
+  dateLabel?: string;
 }
 
 @Injectable()
@@ -46,7 +58,7 @@ export class CertificatePdfService implements OnModuleDestroy {
     }
   }
 
-  async render(cert: Certificate): Promise<Buffer> {
+  async render(cert: CertificatePdfInput): Promise<Buffer> {
     const base = this.config.get<string>('CERT_PUBLIC_BASE_URL', 'https://workshop.researchustad.org').replace(/\/$/, '');
     const verificationUrl = `${base}/certificate/verify/${encodeURIComponent(cert.certificateId)}`;
     const qrCode = await QRCode.toDataURL(verificationUrl, { errorCorrectionLevel: 'H', margin: 1, width: 210 });
@@ -118,7 +130,7 @@ export class CertificatePdfService implements OnModuleDestroy {
                   <div class="participant">${escapeHtml(cert.fullName)}</div>
                   <div class="awarded">for successfully completing the</div>
                   <div class="workshop">${escapeHtml(cert.workshopName)}</div>
-                  <div class="date-line">held on ${escapeHtml(eventDate)}</div>
+                  <div class="date-line">${escapeHtml(cert.dateLabel || 'held on')} ${escapeHtml(eventDate)}</div>
                 </div>
               </div>
               <footer class="bottom">

@@ -21,6 +21,9 @@ import { CertificatesModule } from './certificates/certificates.module';
 import { Certificate } from './certificates/certificate.entity';
 import { CertificateEmailLog } from './certificates/certificate-email-log.entity';
 import { PaymentReceiptsModule } from './payment-receipts/payment-receipts.module';
+import { ClassModule } from './class/class.module';
+
+
 
 @Module({
   imports: [
@@ -59,6 +62,7 @@ import { PaymentReceiptsModule } from './payment-receipts/payment-receipts.modul
     CertificatesModule,
     PaymentReceiptsModule,
     CourseModule,
+    ClassModule,
   ],
 })
 export class AppModule {}

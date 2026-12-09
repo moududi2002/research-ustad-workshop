@@ -1,0 +1,89 @@
+// backend/src/class/types/class.types.ts
+
+import { ObjectId } from 'mongodb';
+import { ClassRole } from '../config/class.constants';
+
+export interface ClassUser {
+  _id: ObjectId;
+
+  role: ClassRole;
+  fullName: string;
+
+  email: string;
+  emailNormalized: string;
+
+  phone?: string;
+
+  // Students only: the official ID issued when Batch-01 enrollment
+  // was confirmed (for example RU-RFC01-0001).
+  studentId?: string;
+  batchRegistrationId?: ObjectId;
+
+  passwordHash: string;
+
+  // Admin / Teacher only. Missing = the role's default permissions.
+  permissions?: string[];
+
+  // True after an admin created the account or reset the password.
+  mustChangePassword?: boolean;
+
+  status: 'active' | 'disabled';
+
+  // Bump to sign the user out everywhere.
+  tokenVersion: number;
+
+  failedLogins: number;
+  lockedUntil?: Date;
+  lastLoginAt?: Date;
+
+  createdBy?: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface ClassOtp {
+  _id?: ObjectId;
+  studentId: string;
+  codeHash: string;
+  expiresAt: Date;
+  attempts: number;
+  sentAt: Date;
+  windowStart: Date;
+  sendCount: number;
+}
+
+export interface ClassPasswordReset {
+  _id?: ObjectId;
+  userId: ObjectId;
+  codeHash: string;
+  expiresAt: Date;
+  attempts: number;
+  sentAt: Date;
+  windowStart: Date;
+  sendCount: number;
+}
+
+export interface ClassAuditLog {
+  _id?: ObjectId;
+  action: string;
+  actorId?: string;
+  actorName?: string;
+  actorRole?: string;
+  targetType?: string;
+  targetId?: string;
+  targetLabel?: string;
+  meta?: Record<string, unknown>;
+  ip?: string;
+  createdAt: Date;
+}
+
+// What the rest of the app sees after authentication.
+export interface ClassSessionUser {
+  id: string;
+  role: ClassRole;
+  fullName: string;
+  email: string;
+  studentId?: string;
+  permissions: string[];
+  mustChangePassword: boolean;
+}
