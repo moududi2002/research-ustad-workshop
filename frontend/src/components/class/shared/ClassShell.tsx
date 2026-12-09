@@ -12,6 +12,7 @@ import { FiLogOut } from 'react-icons/fi';
 
 import { classLogout } from '@/lib/class/classApi';
 import { useClassUser } from './ClassGuard';
+import NotificationBell from './NotificationBell';
 import { ROLE_LABEL } from './classRoles';
 
 export interface ClassNavItem {
@@ -59,6 +60,9 @@ export default function ClassShell({
           </Link>
 
           <div className="flex items-center gap-3">
+            {/* The bell needs a normal session (not a temporary password). */}
+            {!user.mustChangePassword && <NotificationBell />}
+
             <div className="hidden text-right sm:block">
               <p className="text-sm font-bold leading-tight">{user.fullName}</p>
               <p className="text-xs text-slate-500">{ROLE_LABEL[user.role]}</p>

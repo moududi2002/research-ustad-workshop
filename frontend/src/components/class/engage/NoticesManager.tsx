@@ -6,7 +6,7 @@
 
 import { useState } from 'react';
 import toast from 'react-hot-toast';
-import { FiEdit2, FiEye, FiEyeOff, FiPlus, FiTrash2 } from 'react-icons/fi';
+import { FiEdit2, FiEye, FiEyeOff, FiPlus, FiSend, FiTrash2 } from 'react-icons/fi';
 
 import { apiError } from '@/lib/class/classApi';
 import {
@@ -18,12 +18,14 @@ import {
 import { formatDhaka } from '@/lib/class/dhakaTime';
 import { EmptyBox, ErrorBox, PageHeader, Pill, useBatchData } from '../assess/AssessUi';
 import NoticeFormModal from './NoticeFormModal';
+import SendNoticeModal from './SendNoticeModal';
 
 export default function NoticesManager() {
   const { batches, batchId, setBatchId, data, loading, error, load, noBatches, noBatchText } =
     useBatchData(getManagedNotices, 'notices');
 
   const [form, setForm] = useState<{ notice: ManagedNotice | null } | null>(null);
+  const [sendFor, setSendFor] = useState<ManagedNotice | null>(null);
 
   async function toggle(notice: ManagedNotice) {
     const next = notice.status === 'published' ? 'draft' : 'published';
@@ -91,6 +93,11 @@ export default function NoticesManager() {
 
                   {notice.canEdit ? (
                     <div className="flex flex-wrap gap-2">
+                      {notice.status === 'published' && (
+                        <button type="button" onClick={() => setSendFor(notice)} className="inline-flex items-center gap-1.5 rounded-lg border border-[#3A5A78] px-3 py-2 text-xs font-bold text-[#3A5A78] hover:bg-[#F5F8FB]">
+                          <FiSend aria-hidden="true" /> Email / SMS
+                        </button>
+                      )}
                       <button type="button" onClick={() => void toggle(notice)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">
                         {notice.status === 'published' ? <><FiEyeOff aria-hidden="true" /> Unpublish</> : <><FiEye aria-hidden="true" /> Publish</>}
                       </button>
@@ -111,6 +118,14 @@ export default function NoticesManager() {
             );
           })}
         </ul>
+      )}
+
+      {sendFor && (
+        <SendNoticeModal
+          noticeId={sendFor.id}
+          noticeTitle={sendFor.title}
+          onClose={() => setSendFor(null)}
+        />
       )}
 
       {form && data && (

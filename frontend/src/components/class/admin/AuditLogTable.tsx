@@ -34,10 +34,10 @@ const GROUPS = [
   { key: 'assignment', label: 'Assignments' },
   { key: 'attendance', label: 'Attendance' },
   { key: 'notice', label: 'Notices' },
-  { key: 'certificate', label: 'Certificates' },
   { key: 'forum', label: 'Forum' },
   { key: 'payment', label: 'Payments' },
   { key: 'backup', label: 'Backup' },
+  { key: 'certificate', label: 'Certificates' },
 ];
 
 const ACTION_LABEL: Record<string, { label: string; tone: string }> = {
@@ -53,7 +53,6 @@ const ACTION_LABEL: Record<string, { label: string; tone: string }> = {
   'user.enabled': { label: 'Enabled user', tone: 'bg-emerald-50 text-emerald-700' },
   'user.password_reset': { label: 'Reset user password', tone: 'bg-amber-50 text-amber-700' },
   'student.registered': { label: 'Student registered', tone: 'bg-emerald-50 text-emerald-700' },
-  
   'backup.created': { label: 'Created a backup', tone: 'bg-emerald-50 text-emerald-700' },
   'backup.auto': { label: 'Automatic backup', tone: 'bg-emerald-50 text-emerald-700' },
   'backup.downloaded': { label: 'Downloaded a backup', tone: 'bg-amber-50 text-amber-700' },
@@ -62,12 +61,14 @@ const ACTION_LABEL: Record<string, { label: string; tone: string }> = {
   'backup.failed': { label: 'Automatic backup failed', tone: 'bg-red-50 text-red-700' },
   'payment.receipt': { label: 'Downloaded payment receipt', tone: 'bg-indigo-50 text-indigo-700' },
   'payment.exported': { label: 'Exported payments (CSV)', tone: 'bg-amber-50 text-amber-700' },
+  'notice.sent': { label: 'Sent notice by email / SMS', tone: 'bg-indigo-50 text-indigo-700' },
+  'notice.retried': { label: 'Retried notice delivery', tone: 'bg-amber-50 text-amber-700' },
+  'forum.thread_updated': { label: 'Pinned / locked a thread', tone: 'bg-indigo-50 text-indigo-700' },
+  'forum.removed': { label: 'Removed forum post', tone: 'bg-red-50 text-red-700' },
   'certificate.issue': { label: 'Issued certificates', tone: 'bg-emerald-50 text-emerald-700' },
-  'certificate.download': { label: 'Downloaded certificate', tone: 'bg-indigo-50 text-indigo-700' },
   'certificate.retry': { label: 'Sent certificate again', tone: 'bg-amber-50 text-amber-700' },
   'certificate.revoke': { label: 'Revoked certificate', tone: 'bg-red-50 text-red-700' },
   'certificate.restore': { label: 'Restored certificate', tone: 'bg-indigo-50 text-indigo-700' },
-
 };
 
 // "academic.course_created" -> "Course created" for actions without a fixed label.

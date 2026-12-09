@@ -29,5 +29,8 @@ export function teacherNav(permissions: string[]): ClassNavItem[] {
     items.push({ label: 'Notices', href: '/class/teacher/notices' });
   }
 
+  // Every teacher can follow the forum of the batches they teach.
+  items.push({ label: 'Forum', href: '/class/teacher/forum' });
+
   return items;
 }
