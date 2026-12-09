@@ -1,6 +1,8 @@
 // backend/src/course/batch-01/services/batch-01-notification.service.ts
 
 import {
+  BadGatewayException,
+  ConflictException,
   Injectable,
   Logger,
 } from '@nestjs/common';
@@ -451,6 +453,233 @@ export class Batch01NotificationService {
       );
     }
   }
+
+    /* --------------------------------------------------------- reminder */
+
+  private reminderUrl(): string {
+    const frontend = (
+      process.env.COURSE_FRONTEND_PUBLIC_URL ||
+      'https://workshop.researchustad.org'
+    ).replace(/\/$/, '');
+
+    return `${frontend}/research-foundation-course-2026/register`;
+  }
+
+  private async sendReminderEmail(registration: Batch01Record) {
+    const transporter = this.createTransporter();
+
+    const name = this.escapeHtml(registration.fullName);
+    const reference = this.escapeHtml(registration.registrationId);
+    const email = this.escapeHtml(registration.email);
+    const url = this.escapeHtml(this.reminderUrl());
+    const amount = Number(registration.amount || 0).toLocaleString('en-BD');
+
+    const html = `
+      <!doctype html>
+      <html lang="en">
+      <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <title>Complete your registration - Research Ustad</title>
+      </head>
+      <body style="margin:0;padding:35px 12px;background:#f3f5f9;font-family:Arial,Helvetica,sans-serif;color:#263247;">
+        <div style="max-width:620px;margin:0 auto;background:#fff;border-radius:12px;overflow:hidden;border:1px solid #e5e9f0;">
+
+          <div style="background:#263D55;padding:32px 30px;text-align:center;">
+            <h1 style="margin:0;color:#fff;font-size:24px;">
+              Your registration is pending
+            </h1>
+            <p style="margin:10px 0 0;color:#f0c9be;font-size:14px;">
+              Research Foundation Course-2026 · Batch-01
+            </p>
+          </div>
+
+          <div style="padding:32px 30px;">
+            <p style="font-size:16px;line-height:26px;">
+              Dear <strong>${name}</strong>,
+            </p>
+
+            <p style="font-size:15px;line-height:26px;">
+              We received your registration for Research Foundation Course-2026,
+              Batch-01, but your payment is not complete yet, so your enrollment
+              is <strong>not confirmed</strong>. Please complete the payment to
+              finish your registration.
+            </p>
+
+            <div style="background:#f5f8fb;border:1px solid #e2e8f0;border-radius:10px;padding:18px 20px;margin:22px 0;font-size:14px;line-height:26px;">
+              <div><strong>Reference:</strong> ${reference}</div>
+              <div><strong>Registered email:</strong> ${email}</div>
+              <div><strong>Amount payable:</strong> BDT ${amount}</div>
+            </div>
+
+            <p style="font-size:14px;line-height:24px;margin:0 0 6px;"><strong>How to complete it:</strong></p>
+            <ol style="font-size:14px;line-height:24px;margin:0 0 24px;padding-left:20px;">
+              <li>Open the button below.</li>
+              <li>Under "Already registered?", enter your registered email and the verification code we send you.</li>
+              <li>Review your order and complete the payment.</li>
+            </ol>
+
+            <div style="text-align:center;margin:28px 0;">
+              <a href="${url}" target="_blank"
+                 style="display:inline-block;background:#3A5A78;color:#fff;padding:14px 28px;border-radius:9px;font-weight:700;text-decoration:none;">
+                Complete My Registration
+              </a>
+            </div>
+
+            <p style="font-size:13px;line-height:22px;color:#64748b;">
+              If you have already paid or no longer wish to join, you can ignore
+              this email. Questions? Write to
+              <a href="mailto:workshop@researchustad.org">workshop@researchustad.org</a>.
+            </p>
+          </div>
+
+          <div style="padding:18px 25px;background:#f8fafc;text-align:center;border-top:1px solid #e8edf3;">
+            <p style="margin:0;color:#94a3b8;font-size:12px;">
+              © ${new Date().getFullYear()} Research Ustad. All rights reserved.
+            </p>
+          </div>
+        </div>
+      </body>
+      </html>
+    `;
+
+    await transporter.sendMail({
+      from: `"Research Ustad" <${process.env.SMTP_USER}>`,
+      to: registration.email,
+      subject:
+        'Action needed: complete your Batch-01 registration — Research Ustad',
+      html,
+    });
+  }
+
+  private async sendReminderSms(registration: Batch01Record) {
+    const key = process.env.ZENDSMS_API_KEY;
+    const sender = process.env.ZENDSMS_SENDER_ID;
+
+    if (!key || !sender) {
+      throw new Error('ZendSMS configuration is missing');
+    }
+
+    const message =
+      `Dear ${registration.fullName},\n` +
+      `Your registration for Research Foundation Course-2026, Batch-01 is pending. ` +
+      `Please complete the payment to confirm your enrollment.\n` +
+      `${this.reminderUrl()}\n` +
+      `-Research Ustad`;
+
+    const response = await fetch(
+      'https://api.zendsms.com/api/v1/send-sms',
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${key}`,
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          recipient: this.normalizePhone(registration.whatsapp),
+          sender_id: sender,
+          message,
+          client_ref: `ru-batch01-reminder-${registration.registrationId}-${Date.now()}`,
+        }),
+        signal: AbortSignal.timeout(15000),
+      },
+    );
+
+    const payload: any = await response.json().catch(() => ({}));
+
+    if (!response.ok || payload?.success !== true) {
+      throw new Error(
+        payload?.message || 'ZendSMS did not accept the message',
+      );
+    }
+  }
+
+  /**
+   * Admin reminder for an unpaid (draft / initiating / pending) registration.
+   * Sends email + SMS. At most one reminder per registration per hour.
+   */
+  async sendPaymentReminder(registration: Batch01Record) {
+    const now = new Date();
+    const cooldownMs = 60 * 60 * 1000;
+    const previous = (registration as any).reminder?.lastSentAt;
+
+    // Claim atomically so double clicks cannot send two reminders.
+    const claim = await this.registrations.updateOne(
+      {
+        _id: registration._id,
+        courseId: BATCH_01_COURSE_ID,
+        status: { $in: ['draft', 'initiating', 'pending'] },
+        $or: [
+          { 'reminder.lastSentAt': { $exists: false } },
+          {
+            'reminder.lastSentAt': {
+              $lt: new Date(now.getTime() - cooldownMs),
+            },
+          },
+        ],
+      } as any,
+      { $set: { 'reminder.lastSentAt': now } } as any,
+    );
+
+    if (claim.modifiedCount !== 1) {
+      throw new ConflictException(
+        'A reminder was already sent less than an hour ago.',
+      );
+    }
+
+    const [emailResult, smsResult] = await Promise.allSettled([
+      this.sendReminderEmail(registration),
+      this.sendReminderSms(registration),
+    ]);
+
+    const emailOk = emailResult.status === 'fulfilled';
+    const smsOk = smsResult.status === 'fulfilled';
+
+    const reasonOf = (result: PromiseSettledResult<void>) =>
+      result.status === 'rejected'
+        ? String(
+            (result.reason as any)?.message || 'Delivery failed',
+          ).slice(0, 300)
+        : '';
+
+    if (!emailOk && !smsOk) {
+      this.logger.error(
+        `Reminder failed for ${registration.registrationId}: email=${reasonOf(emailResult)} sms=${reasonOf(smsResult)}`,
+      );
+
+      // Nothing was delivered: release the claim so the admin can retry.
+      await this.registrations.updateOne(
+        { _id: registration._id },
+        (previous
+          ? { $set: { 'reminder.lastSentAt': previous } }
+          : { $unset: { 'reminder.lastSentAt': '' } }) as any,
+      );
+
+      throw new BadGatewayException(
+        'The reminder could not be sent by email or SMS.',
+      );
+    }
+
+    await this.registrations.updateOne(
+      { _id: registration._id },
+      {
+        $set: {
+          'reminder.email': emailOk ? 'sent' : 'failed',
+          'reminder.sms': smsOk ? 'sent' : 'failed',
+          'reminder.emailError': reasonOf(emailResult),
+          'reminder.smsError': reasonOf(smsResult),
+        },
+        $inc: { 'reminder.count': 1 },
+      } as any,
+    );
+
+    return {
+      email: emailOk ? ('sent' as const) : ('failed' as const),
+      sms: smsOk ? ('sent' as const) : ('failed' as const),
+    };
+  }
+  
 
   async dispatchAll(registration: Batch01Record) {
     await Promise.allSettled([

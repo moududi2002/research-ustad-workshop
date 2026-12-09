@@ -8,7 +8,7 @@ import AdminGuard from '@/components/AdminGuard';
 import {
   FiArrowLeft, FiRefreshCw, FiSearch, FiUsers, FiCheckCircle,
   FiClock, FiCreditCard, FiMonitor, FiX, FiMail, FiPhone,
-  FiDownload, FiFilter,
+  FiDownload, FiFilter, FiChevronDown, FiSend, FiTrash2, FiAlertTriangle,
 } from 'react-icons/fi';
 
 import { io } from 'socket.io-client';
@@ -56,6 +56,7 @@ type Participant = {
   updatedAt: string;
   notifications: { email: string; sms: string };
   deviceInfo: DeviceInfo | null;
+  reminder: { count?: number; lastSentAt?: string } | null;
 };
 
 type Overview = {
@@ -336,6 +337,171 @@ function ParticipantDetails({
   );
 }
 
+function ActionSheet({
+  participant,
+  busy,
+  onClose,
+  onReminder,
+  onDelete,
+}: {
+  participant: Participant;
+  busy: 'reminder' | 'delete' | null;
+  onClose: () => void;
+  onReminder: () => void;
+  onDelete: () => void;
+}) {
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [typed, setTyped] = useState('');
+
+  useEffect(() => {
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !busy) onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [onClose, busy]);
+
+  const p = participant;
+  const unpaid = p.status === 'draft' || p.status === 'initiating' || p.status === 'pending';
+  const hasPayment = p.status === 'paid' || p.status === 'confirmed';
+  const canDelete = !hasPayment || typed.trim().toUpperCase() === 'DELETE';
+
+  return (
+    <div
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/75 p-3 backdrop-blur-sm sm:p-6"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget && !busy) onClose();
+      }}
+    >
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="action-dialog-title"
+        className="w-full max-w-md overflow-hidden rounded-3xl bg-white shadow-2xl"
+      >
+        <div className="bg-gradient-to-r from-indigo-950 to-indigo-700 p-5 text-white">
+          <p className="text-xs font-bold uppercase tracking-widest text-indigo-200">Actions</p>
+          <h2 id="action-dialog-title" className="mt-1 text-lg font-extrabold">{p.fullName}</h2>
+          <p className="mt-1 break-all text-xs text-indigo-100">{p.registrationId}</p>
+          <div className="mt-3"><StatusPill status={p.status} /></div>
+        </div>
+
+        <div className="space-y-3 p-5">
+          {unpaid && (
+            <div className="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-4">
+              <div className="flex items-start gap-3">
+                <span className="rounded-lg bg-indigo-100 p-2 text-indigo-700"><FiSend /></span>
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold text-indigo-950">Send payment reminder</p>
+                  <p className="mt-1 text-xs leading-5 text-slate-600">
+                    Sends an SMS to {p.whatsapp} and an email to {p.email} asking them to complete the payment.
+                  </p>
+                  {p.reminder?.lastSentAt && (
+                    <p className="mt-2 text-xs font-semibold text-slate-500">
+                      Last sent {formatDate(p.reminder.lastSentAt)} · {p.reminder.count || 1} sent so far
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={onReminder}
+                disabled={busy !== null || confirmDelete}
+                className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {busy === 'reminder'
+                  ? <><FiRefreshCw className="animate-spin" /> Sending...</>
+                  : <><FiSend /> Send Reminder</>}
+              </button>
+            </div>
+          )}
+
+          <div className="rounded-2xl border border-rose-100 bg-rose-50/60 p-4">
+            <div className="flex items-start gap-3">
+              <span className="rounded-lg bg-rose-100 p-2 text-rose-700"><FiTrash2 /></span>
+              <div>
+                <p className="font-bold text-rose-950">Delete registration</p>
+                <p className="mt-1 text-xs leading-5 text-slate-600">
+                  Permanently removes this registration. The person can register again with the same email.
+                </p>
+              </div>
+            </div>
+
+            {!confirmDelete ? (
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                disabled={busy !== null}
+                className="mt-3 w-full rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-sm font-bold text-rose-700 transition hover:bg-rose-50 disabled:opacity-60"
+              >
+                Delete...
+              </button>
+            ) : (
+              <div className="mt-3 space-y-3">
+                {hasPayment && (
+                  <div className="flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900">
+                    <FiAlertTriangle className="mt-0.5 shrink-0" />
+                    <span>
+                      This registration has a verified payment ({money(p.amount)}
+                      {p.transactionId ? `, transaction ${p.transactionId}` : ''}).
+                      Deleting it does not refund the payment.
+                    </span>
+                  </div>
+                )}
+
+                {hasPayment && (
+                  <input
+                    value={typed}
+                    onChange={(event) => setTyped(event.target.value)}
+                    placeholder="Type DELETE to confirm"
+                    className="w-full rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-rose-500"
+                  />
+                )}
+
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => { setConfirmDelete(false); setTyped(''); }}
+                    disabled={busy !== null}
+                    className="flex-1 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onDelete}
+                    disabled={busy !== null || !canDelete}
+                    className="flex-1 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {busy === 'delete' ? 'Deleting...' : 'Yes, delete'}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="border-t border-slate-100 bg-slate-50 p-4 text-right">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={busy !== null}
+            className="rounded-xl bg-indigo-700 px-6 py-2.5 text-sm font-bold text-white hover:bg-indigo-800 disabled:opacity-60"
+          >
+            Close
+          </button>
+        </div>
+      </section>
+    </div>
+  );
+}
+
 export default function Batch01ParticipantsPage() {
   return <AdminGuard><Batch01ParticipantsDashboard /></AdminGuard>;
 }
@@ -354,6 +520,9 @@ function Batch01ParticipantsDashboard() {
   const [selected, setSelected] = useState<Participant | null>(null);
   const [downloadingReceiptId, setDownloadingReceiptId] = useState<string | null>(null);
   const [actionBusy, setActionBusy] = useState<ParticipantAction | null>(null);
+  const [actionTargetId, setActionTargetId] = useState<string | null>(null);
+  const [sheetBusy, setSheetBusy] = useState<'reminder' | 'delete' | null>(null);
+  const actionTarget = rows.find((row) => row.id === actionTargetId) || null;
   const [refreshKey, setRefreshKey] = useState(0);
   const generation = useRef(0);
   const loadingMoreLock = useRef(false);
@@ -444,6 +613,56 @@ function Batch01ParticipantsDashboard() {
       );
     } finally {
       setActionBusy(null);
+    }
+  };
+
+    const apiMessage = (error: unknown, fallback: string) => {
+    const message = (
+      error as { response?: { data?: { message?: string | string[] } } }
+    )?.response?.data?.message;
+
+    return Array.isArray(message) ? message.join(', ') : message || fallback;
+  };
+
+  const handleReminder = async (participant: Participant) => {
+    if (sheetBusy) return;
+
+    setSheetBusy('reminder');
+
+    try {
+      const response = await adminApi.post(
+        `/course/batch-01/admin/participants/${participant.id}/reminder`,
+      );
+
+      toast.success(response.data?.message || 'Reminder sent');
+      await liveRefreshRef.current();
+    } catch (error) {
+      toast.error(apiMessage(error, 'Unable to send the reminder.'));
+    } finally {
+      setSheetBusy(null);
+    }
+  };
+
+  const handleDelete = async (participant: Participant) => {
+    if (sheetBusy) return;
+
+    setSheetBusy('delete');
+
+    try {
+      const response = await adminApi.delete(
+        `/course/batch-01/admin/participants/${participant.id}`,
+      );
+
+      toast.success(response.data?.message || 'Registration deleted');
+
+      setActionTargetId(null);
+      setSelected((current) => (current?.id === participant.id ? null : current));
+
+      await liveRefreshRef.current();
+    } catch (error) {
+      toast.error(apiMessage(error, 'Unable to delete the registration.'));
+    } finally {
+      setSheetBusy(null);
     }
   };
 
@@ -822,10 +1041,10 @@ function Batch01ParticipantsDashboard() {
           {error && <div role="alert" className="shrink-0 border-b border-red-200 bg-red-50 px-4 py-2 text-xs text-red-700">{error}</div>}
 
           <div ref={scrollBox} onScroll={onTableScroll} className="min-h-0 flex-1 overflow-auto overscroll-contain" tabIndex={0} aria-label="Scrollable Batch-01 participants table">
-            <table className="w-full min-w-[1420px] border-separate border-spacing-0 text-left text-sm">
+            <table className="w-full min-w-[1540px] border-separate border-spacing-0 text-left text-sm">
               <thead className="sticky top-0 z-10 bg-[#F5F8FB] text-xs font-bold uppercase tracking-wide text-gray-500 shadow-sm">
                 <tr>
-                  {['Registration ID', 'Participant', 'Contact', 'University / Academic', 'Payment', 'Coupon', 'Device', 'Registered', 'Details'].map((name) => (
+                  {['Registration ID', 'Participant', 'Contact', 'University / Academic', 'Payment', 'Coupon', 'Device', 'Registered', 'Details', 'Action'].map((name) => (
                     <th key={name} scope="col" className="border-b border-gray-200 px-4 py-4">{name}</th>
                   ))}
                 </tr>
@@ -842,6 +1061,7 @@ function Batch01ParticipantsDashboard() {
                     <td className="px-4 py-4"><div className="flex items-center gap-2 text-xs font-semibold text-gray-700"><FiMonitor className="shrink-0 text-[#3A5A78]" />{p.deviceInfo?.type || 'Not captured'}</div><p className="mt-1 max-w-[160px] truncate text-xs text-gray-500" title={p.deviceInfo?.browser}>{[p.deviceInfo?.browser, p.deviceInfo?.os].filter(Boolean).join(' · ') || 'Earlier registration'}</p></td>
                     <td className="whitespace-nowrap px-4 py-4 text-xs text-gray-500">{formatDate(p.createdAt)}</td>
                     <td className="px-4 py-4"><button type="button" onClick={() => setSelected(p)} className="rounded-lg border border-gray-200 bg-[#F5F8FB] px-3 py-2 text-xs font-bold text-[#3A5A78] hover:bg-gray-100">View Details</button></td>
+                    <td className="px-4 py-4"><button type="button" onClick={() => setActionTargetId(p.id)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100">Action <FiChevronDown /></button></td>
                   </tr>
                 ))}
               </tbody>
@@ -866,6 +1086,16 @@ function Batch01ParticipantsDashboard() {
           downloadingReceipt={downloadingReceiptId === selected.id}
           onAction={(action) => handleAction(selected, action)}
           actionBusy={actionBusy}
+        />
+      )}
+
+        {actionTarget && (
+        <ActionSheet
+          participant={actionTarget}
+          busy={sheetBusy}
+          onClose={() => setActionTargetId(null)}
+          onReminder={() => handleReminder(actionTarget)}
+          onDelete={() => handleDelete(actionTarget)}
         />
       )}
     </main>

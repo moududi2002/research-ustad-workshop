@@ -11,6 +11,7 @@ import {
   Req,
   Res,
   UseGuards,
+  Delete,
 } from '@nestjs/common';
 
 import { Response } from 'express';
@@ -93,6 +94,26 @@ export class Batch01AdminController {
     @Req() req: any,
   ) {
     return this.adminService.confirmEnrollment(
+      id,
+      String(req.user?.id || ''),
+    );
+  }
+
+  // Payment reminder (email + SMS) for unpaid registrations
+  @Post('participants/:id/reminder')
+  @HttpCode(HttpStatus.OK)
+  async reminder(@Param('id') id: string) {
+    return this.adminService.sendReminder(id);
+  }
+
+  // Permanently delete a registration (archived for audit)
+  @Delete('participants/:id')
+  @HttpCode(HttpStatus.OK)
+  async remove(
+    @Param('id') id: string,
+    @Req() req: any,
+  ) {
+    return this.adminService.deleteParticipant(
       id,
       String(req.user?.id || ''),
     );

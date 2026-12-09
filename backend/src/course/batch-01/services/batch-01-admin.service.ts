@@ -19,6 +19,7 @@ import {
 
 import { Batch01NotificationService } from './batch-01-notification.service';
 import { Batch01ConfirmationService } from './batch-01-confirmation.service';
+import { Batch01PaymentService } from './batch-01-payment.service';
 import { PaymentReceiptsService } from 'src/payment-receipts/payment-receipts.service';
 
 @Injectable()
@@ -27,6 +28,7 @@ export class Batch01AdminService {
     private readonly databaseService: Batch01DatabaseService,
     private readonly notificationService: Batch01NotificationService,
     private readonly confirmationService: Batch01ConfirmationService,
+    private readonly paymentService: Batch01PaymentService,
     private readonly receiptService: PaymentReceiptsService,
   ) {}
 
@@ -265,6 +267,7 @@ export class Batch01AdminService {
         updatedAt: r.updatedAt,
         notifications: r.notifications,
         deviceInfo: r.deviceInfo || null,
+        reminder: r.reminder || null,
       })),
     };
   }
@@ -375,6 +378,108 @@ export class Batch01AdminService {
       id,
       adminId,
     );
+  }
+
+    /**
+   * Reminder for registrations that have not paid yet
+   * (draft / initiating / pending): email + SMS.
+   */
+  async sendReminder(id: string) {
+    const participant = await this.findParticipantById(id);
+
+    if (!['draft', 'initiating', 'pending'].includes(participant.status)) {
+      throw new ConflictException(
+        'Reminders can only be sent to registrations that have not paid yet',
+      );
+    }
+
+    // Do not nag someone who has just paid. If PayStation cannot be
+    // reached the reminder is still allowed.
+    try {
+      const latest = await this.paymentService.checkPaymentForAdmin(
+        participant._id,
+      );
+
+      if (latest !== participant.status) {
+        throw new ConflictException(
+          'This registration has just changed. Please refresh the list.',
+        );
+      }
+    } catch (error) {
+      if (error instanceof ConflictException) throw error;
+    }
+
+    const result = await this.notificationService.sendPaymentReminder(
+      participant as any,
+    );
+
+    const message =
+      result.email === 'sent' && result.sms === 'sent'
+        ? 'Reminder sent by email and SMS'
+        : result.email === 'sent'
+          ? 'Reminder sent by email (SMS failed)'
+          : 'Reminder sent by SMS (email failed)';
+
+    return { success: true, message, ...result };
+  }
+
+  /**
+   * Permanently delete a registration. A copy is kept in
+   * batch_01_registrations_deleted for audit.
+   */
+  async deleteParticipant(id: string, adminId: string) {
+    const participant = await this.findParticipantById(id);
+
+    // An unpaid attempt may still have been paid at PayStation: check first.
+    // This throws if PayStation cannot be reached, so we never delete on a guess.
+    if (
+      participant.status === 'pending' ||
+      participant.status === 'initiating'
+    ) {
+      const latest = await this.paymentService.checkPaymentForAdmin(
+        participant._id,
+      );
+
+      if (latest !== participant.status) {
+        throw new ConflictException(
+          'A payment was just verified for this registration. Please refresh the list.',
+        );
+      }
+    }
+
+    const archive = this.databaseService
+      .getDb()
+      .collection('batch_01_registrations_deleted');
+
+    const { _id, ...rest } = participant;
+    const deletedAt = new Date();
+
+    await archive.insertOne({
+      ...rest,
+      originalId: _id,
+      deletedAt,
+      deletedBy: adminId || null,
+      deletedStatus: participant.status,
+    });
+
+    const result = await this.registrations.deleteOne({
+      _id,
+      courseId: BATCH_01_COURSE_ID,
+      status: participant.status,
+    });
+
+    if (result.deletedCount !== 1) {
+      await archive.deleteOne({ originalId: _id, deletedAt });
+
+      throw new ConflictException(
+        'The registration changed while deleting. Please refresh and try again.',
+      );
+    }
+
+    return {
+      success: true,
+      message: `Registration ${participant.registrationId} deleted`,
+    };
   }
 
   async resendPaymentEmail(id: string) {

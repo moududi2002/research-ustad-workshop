@@ -800,6 +800,35 @@ export class Batch01PaymentService {
     };
   }
 
+    // Admin: ask PayStation whether an unpaid registration was actually paid.
+  // Throws if PayStation cannot be reached, so callers never act on a guess.
+  async checkPaymentForAdmin(registrationId: unknown): Promise<string> {
+    const registration = await this.registrations.findOne({
+      _id: registrationId as any,
+      courseId: BATCH_01_COURSE_ID,
+    });
+
+    if (!registration) {
+      throw new NotFoundException('Participant not found');
+    }
+
+    if (
+      (registration.status === 'pending' ||
+        registration.status === 'initiating') &&
+      registration.invoiceNumber
+    ) {
+      await this.verifyRegistration(registration);
+
+      const latest = await this.registrations.findOne({
+        _id: registration._id,
+      });
+
+      return latest?.status ?? registration.status;
+    }
+
+    return registration.status;
+  }
+
   // Retire an unpaid PayStation attempt so the next payment gets a NEW invoice.
   // PayStation is asked about the old invoice first (it may have been paid),
   // and the old invoice is kept in previousInvoices for audit/reconciliation.
