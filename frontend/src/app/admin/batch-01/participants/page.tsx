@@ -371,135 +371,153 @@ function ActionSheet({
   const hasPayment = p.status === 'paid' || p.status === 'confirmed';
   const canDelete = !hasPayment || typed.trim().toUpperCase() === 'DELETE';
 
-  return (
-    <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/75 p-3 backdrop-blur-sm sm:p-6"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !busy) onClose();
-      }}
+  
+return (
+  <div
+    className="fixed inset-0 z-[60] flex items-center justify-center bg-[#333456]/75 p-3 backdrop-blur-sm sm:p-6"
+    onMouseDown={(event) => {
+      if (event.target === event.currentTarget && !busy) onClose();
+    }}
+  >
+    <section
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="action-dialog-title"
+      className="w-full max-w-md overflow-hidden rounded-3xl bg-[#F5F8FB] shadow-2xl"
     >
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="action-dialog-title"
-        className="w-full max-w-md overflow-hidden rounded-3xl bg-white shadow-2xl"
-      >
-        <div className="bg-gradient-to-r from-indigo-950 to-indigo-700 p-5 text-white">
-          <p className="text-xs font-bold uppercase tracking-widest text-indigo-200">Actions</p>
-          <h2 id="action-dialog-title" className="mt-1 text-lg font-extrabold">{p.fullName}</h2>
-          <p className="mt-1 break-all text-xs text-indigo-100">{p.registrationId}</p>
-          <div className="mt-3"><StatusPill status={p.status} /></div>
+      <div className="border-b-4 border-[#C99589] bg-[#333456] p-5 text-white">
+        <p className="text-xs font-bold uppercase tracking-widest text-[#C99589]">
+          Actions
+        </p>
+        <h2 id="action-dialog-title" className="mt-1 text-lg font-extrabold">
+          {p.fullName}
+        </h2>
+        <p className="mt-1 break-all text-xs text-[#F5F8FB]">
+          {p.registrationId}
+        </p>
+        <div className="mt-3">
+          <StatusPill status={p.status} />
         </div>
+      </div>
 
-        <div className="space-y-3 p-5">
-          {unpaid && (
-            <div className="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-4">
-              <div className="flex items-start gap-3">
-                <span className="rounded-lg bg-indigo-100 p-2 text-indigo-700"><FiSend /></span>
-                <div className="min-w-0 flex-1">
-                  <p className="font-bold text-indigo-950">Send payment reminder</p>
-                  <p className="mt-1 text-xs leading-5 text-slate-600">
-                    Sends an SMS to {p.whatsapp} and an email to {p.email} asking them to complete the payment.
+      <div className="space-y-3 p-5">
+        {unpaid && (
+          <div className="rounded-2xl border border-[#C99589]/40 bg-[#C99589]/10 p-4">
+            <div className="flex items-start gap-3">
+              <span className="rounded-lg bg-[#C99589]/20 p-2 text-[#3A5A78]">
+                <FiSend />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="font-bold text-[#333456]">
+                  Send payment reminder
+                </p>
+                <p className="mt-1 text-xs leading-5 text-slate-600">
+                  Sends an SMS to {p.whatsapp} and an email to {p.email} asking them to complete the payment.
+                </p>
+                {p.reminder?.lastSentAt && (
+                  <p className="mt-2 text-xs font-semibold text-slate-500">
+                    Last sent {formatDate(p.reminder.lastSentAt)} · {p.reminder.count || 1} sent so far
                   </p>
-                  {p.reminder?.lastSentAt && (
-                    <p className="mt-2 text-xs font-semibold text-slate-500">
-                      Last sent {formatDate(p.reminder.lastSentAt)} · {p.reminder.count || 1} sent so far
-                    </p>
-                  )}
-                </div>
+                )}
               </div>
+            </div>
 
-              <button
-                type="button"
-                onClick={onReminder}
-                disabled={busy !== null || confirmDelete}
-                className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {busy === 'reminder'
-                  ? <><FiRefreshCw className="animate-spin" /> Sending...</>
-                  : <><FiSend /> Send Reminder</>}
-              </button>
+            <button
+              type="button"
+              onClick={onReminder}
+              disabled={busy !== null || confirmDelete}
+              className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#3A5A78] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#333456] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {busy === 'reminder'
+                ? <><FiRefreshCw className="animate-spin" /> Sending...</>
+                : <><FiSend /> Send Reminder</>}
+            </button>
+          </div>
+        )}
+
+        <div className="rounded-2xl border border-rose-100 bg-rose-50/60 p-4">
+          <div className="flex items-start gap-3">
+            <span className="rounded-lg bg-rose-100 p-2 text-rose-700">
+              <FiTrash2 />
+            </span>
+            <div>
+              <p className="font-bold text-[#333456]">
+                Delete registration
+              </p>
+              <p className="mt-1 text-xs leading-5 text-slate-600">
+                Permanently removes this registration. The person can register again with the same email.
+              </p>
+            </div>
+          </div>
+
+          {!confirmDelete ? (
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(true)}
+              disabled={busy !== null}
+              className="mt-3 w-full rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-sm font-bold text-rose-700 transition hover:bg-rose-50 disabled:opacity-60"
+            >
+              Delete...
+            </button>
+          ) : (
+            <div className="mt-3 space-y-3">
+              {hasPayment && (
+                <div className="flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900">
+                  <FiAlertTriangle className="mt-0.5 shrink-0" />
+                  <span>
+                    This registration has a verified payment ({money(p.amount)}
+                    {p.transactionId ? `, transaction ${p.transactionId}` : ''}).
+                    Deleting it does not refund the payment.
+                  </span>
+                </div>
+              )}
+
+              {hasPayment && (
+                <input
+                  value={typed}
+                  onChange={(event) => setTyped(event.target.value)}
+                  placeholder="Type DELETE to confirm"
+                  className="w-full rounded-xl border border-[#C99589]/50 bg-white px-4 py-2.5 text-sm outline-none focus:border-[#3A5A78]"
+                />
+              )}
+
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => { setConfirmDelete(false); setTyped(''); }}
+                  disabled={busy !== null}
+                  className="flex-1 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={onDelete}
+                  disabled={busy !== null || !canDelete}
+                  className="flex-1 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {busy === 'delete' ? 'Deleting...' : 'Yes, delete'}
+                </button>
+              </div>
             </div>
           )}
-
-          <div className="rounded-2xl border border-rose-100 bg-rose-50/60 p-4">
-            <div className="flex items-start gap-3">
-              <span className="rounded-lg bg-rose-100 p-2 text-rose-700"><FiTrash2 /></span>
-              <div>
-                <p className="font-bold text-rose-950">Delete registration</p>
-                <p className="mt-1 text-xs leading-5 text-slate-600">
-                  Permanently removes this registration. The person can register again with the same email.
-                </p>
-              </div>
-            </div>
-
-            {!confirmDelete ? (
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(true)}
-                disabled={busy !== null}
-                className="mt-3 w-full rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-sm font-bold text-rose-700 transition hover:bg-rose-50 disabled:opacity-60"
-              >
-                Delete...
-              </button>
-            ) : (
-              <div className="mt-3 space-y-3">
-                {hasPayment && (
-                  <div className="flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900">
-                    <FiAlertTriangle className="mt-0.5 shrink-0" />
-                    <span>
-                      This registration has a verified payment ({money(p.amount)}
-                      {p.transactionId ? `, transaction ${p.transactionId}` : ''}).
-                      Deleting it does not refund the payment.
-                    </span>
-                  </div>
-                )}
-
-                {hasPayment && (
-                  <input
-                    value={typed}
-                    onChange={(event) => setTyped(event.target.value)}
-                    placeholder="Type DELETE to confirm"
-                    className="w-full rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-rose-500"
-                  />
-                )}
-
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => { setConfirmDelete(false); setTyped(''); }}
-                    disabled={busy !== null}
-                    className="flex-1 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={onDelete}
-                    disabled={busy !== null || !canDelete}
-                    className="flex-1 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {busy === 'delete' ? 'Deleting...' : 'Yes, delete'}
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
         </div>
+      </div>
 
-        <div className="border-t border-slate-100 bg-slate-50 p-4 text-right">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={busy !== null}
-            className="rounded-xl bg-indigo-700 px-6 py-2.5 text-sm font-bold text-white hover:bg-indigo-800 disabled:opacity-60"
-          >
-            Close
-          </button>
-        </div>
-      </section>
-    </div>
-  );
+      <div className="border-t border-[#C99589]/30 bg-[#F5F8FB] p-4 text-right">
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={busy !== null}
+          className="rounded-xl bg-[#3A5A78] px-6 py-2.5 text-sm font-bold text-white transition hover:bg-[#333456] disabled:opacity-60"
+        >
+          Close
+        </button>
+      </div>
+    </section>
+  </div>
+);
+
 }
 
 export default function Batch01ParticipantsPage() {
