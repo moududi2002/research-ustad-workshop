@@ -61,7 +61,13 @@ export default function Navbar() {
           ))}
         </div>
 
-        <div className="hidden md:block">
+        <div className="hidden items-center gap-3 md:flex">
+          <Link
+            href="/login"
+            className="rounded-xl border border-ink-200 px-5 py-2.5 text-sm font-semibold text-ink-700 transition-colors hover:border-primary-600 hover:text-primary-600"
+          >
+            Login
+          </Link>
           <Link href="/register" className="btn-primary !py-2.5 !text-sm">
             Register Now
           </Link>
@@ -90,6 +96,14 @@ export default function Navbar() {
                 {link.label}
               </a>
             ))}
+            
+            <Link
+              href="/login"
+              className="mt-2 rounded-xl border border-ink-200 px-4 py-3 text-center text-sm font-semibold text-ink-700"
+              onClick={() => setIsOpen(false)}
+            >
+              Login
+            </Link>
             <Link
               href="/register"
               className="btn-primary mt-2"

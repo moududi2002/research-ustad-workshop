@@ -1,0 +1,51 @@
+// frontend/src/components/class/admin/adminNav.ts
+//
+// Menu of the Super Admin / Admin area. Later steps add their pages here.
+
+import type { ClassRole } from '@/lib/class/classApi';
+import type { ClassNavItem } from '../shared/ClassShell';
+
+interface AdminNavItem extends ClassNavItem {
+  // Admin needs this permission to see the item (Super Admin sees all).
+  permission?: string;
+  superAdminOnly?: boolean;
+}
+
+const ITEMS: AdminNavItem[] = [
+  { label: 'Dashboard', href: '/class/super-admin' },
+  { label: 'Dashboard', href: '/class/admin' },
+  { label: 'Courses', href: '/class/admin/courses', permission: 'courses.manage' },
+  { label: 'Enrollments', href: '/class/admin/enrollments', permission: 'students.manage' },
+  { label: 'Routine', href: '/class/admin/routine', permission: 'routines.manage' },
+  { label: 'Resources', href: '/class/admin/resources', permission: 'resources.manage' },
+  { label: 'Exams', href: '/class/admin/exams', permission: 'exams.manage' },
+  { label: 'Assignments', href: '/class/admin/assignments', permission: 'assignments.manage' },
+  { label: 'Results', href: '/class/admin/results', permission: 'evaluation.manage' },
+  { label: 'Attendance', href: '/class/admin/attendance', permission: 'attendance.manage' },
+  { label: 'Notices', href: '/class/admin/notices', permission: 'announcements.manage' },
+  { label: 'Forum', href: '/class/admin/forum' },
+  { label: 'Certificates', href: '/class/admin/certificates', permission: 'certificates.manage' },
+  { label: 'Payments', href: '/class/admin/payments', permission: 'payments.manage' },
+  { label: 'Reports', href: '/class/admin/reports', permission: 'reports.view' },
+  { label: 'Users', href: '/class/super-admin/users', superAdminOnly: true },
+  { label: 'Activity Log', href: '/class/super-admin/activity', superAdminOnly: true },
+  { label: 'Backup', href: '/class/super-admin/backup', superAdminOnly: true },
+];
+
+export function navFor(role: ClassRole, permissions: string[] = []): ClassNavItem[] {
+  if (role !== 'super_admin' && role !== 'admin') return [];
+
+  const isSuper = role === 'super_admin';
+
+  return ITEMS.filter((item) => {
+    // One dashboard link per role.
+    if (item.label === 'Dashboard') {
+      return isSuper ? item.href.includes('super-admin') : item.href === '/class/admin';
+    }
+
+    if (item.superAdminOnly) return isSuper;
+    if (item.permission && !isSuper) return permissions.includes(item.permission);
+
+    return true;
+  }).map(({ label, href }) => ({ label, href }));
+}

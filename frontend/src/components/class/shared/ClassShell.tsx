@@ -1,0 +1,106 @@
+// frontend/src/components/class/shared/ClassShell.tsx
+//
+// Common dashboard frame for every role: header, role badge, navigation, logout.
+// Later steps pass real menu items through the `nav` prop.
+
+'use client';
+
+import Image from 'next/image';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import { FiLogOut } from 'react-icons/fi';
+
+import { classLogout } from '@/lib/class/classApi';
+import { useClassUser } from './ClassGuard';
+import { ROLE_LABEL } from './classRoles';
+
+export interface ClassNavItem {
+  label: string;
+  href: string;
+}
+
+export default function ClassShell({
+  nav = [],
+  children,
+}: {
+  nav?: ClassNavItem[];
+  children: React.ReactNode;
+}) {
+  const user = useClassUser();
+  const router = useRouter();
+  const pathname = usePathname();
+
+  async function logout() {
+    try {
+      await classLogout();
+    } finally {
+      router.replace('/login');
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-[#F5F8FB] text-slate-900">
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+        <div className="container-custom flex h-16 items-center justify-between gap-4 sm:h-20">
+          <Link href="/" className="flex items-center gap-3">
+            <Image
+              src="/images/RU_logo.png"
+              alt="Research Ustad"
+              width={48}
+              height={48}
+              className="h-10 w-10 sm:h-12 sm:w-12"
+            />
+            <div>
+              <p className="font-bold leading-tight">Research Ustad</p>
+              <p className="text-[11px] font-semibold uppercase tracking-widest text-[#3A5A78]">
+                Learning Platform
+              </p>
+            </div>
+          </Link>
+
+          <div className="flex items-center gap-3">
+            <div className="hidden text-right sm:block">
+              <p className="text-sm font-bold leading-tight">{user.fullName}</p>
+              <p className="text-xs text-slate-500">{ROLE_LABEL[user.role]}</p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => void logout()}
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+            >
+              <FiLogOut aria-hidden="true" />
+              <span className="hidden sm:inline">Logout</span>
+            </button>
+          </div>
+        </div>
+
+        {nav.length > 0 && (
+          <nav className="border-t border-slate-100">
+            <div className="container-custom flex gap-1 overflow-x-auto py-2">
+              {nav.map((item) => {
+                const active = pathname === item.href;
+
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold transition ${
+                      active
+                        ? 'bg-[#263D55] text-white'
+                        : 'text-slate-600 hover:bg-[#F5F8FB]'
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </div>
+          </nav>
+        )}
+      </header>
+
+      <main className="container-custom py-8 sm:py-10">{children}</main>
+    </div>
+  );
+}

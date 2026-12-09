@@ -1,0 +1,12 @@
+// frontend/src/components/class/student/studentNav.ts
+
+import type { ClassNavItem } from '../shared/ClassShell';
+
+export const STUDENT_NAV: ClassNavItem[] = [
+  { label: 'My Courses', href: '/class/student' },
+  { label: 'Routine', href: '/class/student/routine' },
+  { label: 'Notices', href: '/class/student/notices' },
+  { label: 'Forum', href: '/class/student/forum' },
+  { label: 'Certificates', href: '/class/student/certificates' },
+  { label: 'Payments', href: '/class/student/payments' },
+];

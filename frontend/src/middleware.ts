@@ -31,9 +31,17 @@ export function middleware(request: NextRequest) {
     }
   }
 
+  // Class (LMS) area: needs the class_token cookie, otherwise go to /login.
+  if (pathname.startsWith('/class')) {
+    const classToken = request.cookies.get('class_token')?.value;
+    if (!classToken) {
+      return NextResponse.redirect(new URL('/login', request.url));
+    }
+  }
+
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ['/admin/:path*'],
+  matcher: ['/admin/:path*', '/class/:path*'],
 };
