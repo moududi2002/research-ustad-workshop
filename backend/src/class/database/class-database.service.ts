@@ -28,6 +28,12 @@ import {
 } from '../types/class-assess.types';
 import { ClassAttendance, ClassNotice } from '../types/class-engage.types';
 import { ClassCertificate } from '../types/class-certificate.types';
+import {
+  ClassForumPost,
+  ClassForumThread,
+  ClassNoticeDelivery,
+  ClassNotificationState,
+} from '../types/class-community.types';
 
 /**
  * Reuses the shared MongoDB connection of Batch-01 (no second client) and
@@ -140,6 +146,30 @@ export class ClassDatabaseService implements OnModuleInit {
       .collection<ClassCertificate>(CLASS_COLLECTIONS.certificates);
   }
 
+  forumThreads(): Collection<ClassForumThread> {
+    return this.batchDb
+      .getDb()
+      .collection<ClassForumThread>(CLASS_COLLECTIONS.forumThreads);
+  }
+
+  forumPosts(): Collection<ClassForumPost> {
+    return this.batchDb
+      .getDb()
+      .collection<ClassForumPost>(CLASS_COLLECTIONS.forumPosts);
+  }
+
+  noticeDeliveries(): Collection<ClassNoticeDelivery> {
+    return this.batchDb
+      .getDb()
+      .collection<ClassNoticeDelivery>(CLASS_COLLECTIONS.noticeDeliveries);
+  }
+
+  notificationState(): Collection<ClassNotificationState> {
+    return this.batchDb
+      .getDb()
+      .collection<ClassNotificationState>(CLASS_COLLECTIONS.notificationState);
+  }
+
   assignments(): Collection<ClassAssignment> {
     return this.batchDb
       .getDb()
@@ -152,7 +182,7 @@ export class ClassDatabaseService implements OnModuleInit {
       .collection<ClassSubmission>(CLASS_COLLECTIONS.submissions);
   }
 
-    // Backup reads (and the restore command writes) every LMS collection by
+  // Backup reads (and the restore command writes) every LMS collection by
   // name. Only the LMS's own collections are reachable this way.
   rawCollection(name: string): Collection<any> {
     if (!(Object.values(CLASS_COLLECTIONS) as string[]).includes(name)) {
@@ -296,6 +326,29 @@ export class ClassDatabaseService implements OnModuleInit {
     );
     await certificates.createIndex({ userId: 1, status: 1, createdAt: -1 });
     await certificates.createIndex({ status: 1, emailStatus: 1, smsStatus: 1 });
+
+    // Forum.
+    await this.forumThreads().createIndex({ batchId: 1, pinned: -1, lastPostAt: -1 });
+    await this.forumThreads().createIndex({ authorId: 1, createdAt: -1 });
+    await this.forumPosts().createIndex({ threadId: 1, createdAt: 1 });
+    await this.forumPosts().createIndex({ batchId: 1, createdAt: -1 });
+    await this.forumPosts().createIndex({ authorId: 1, createdAt: -1 });
+
+    // Notice email / SMS: one row per notice, student and channel. The unique
+    // index is what stops the same notice reaching the same student twice.
+    const deliveries = this.noticeDeliveries();
+
+    await deliveries.createIndex(
+      { noticeId: 1, userId: 1, channel: 1 },
+      { unique: true, name: 'uniq_class_notice_delivery' },
+    );
+    await deliveries.createIndex({ status: 1, createdAt: 1 });
+
+    // One "last seen" time per user for the notification bell.
+    await this.notificationState().createIndex(
+      { userId: 1 },
+      { unique: true, name: 'uniq_class_notification_state' },
+    );
   }
 
   // Creates the first Super Admin from .env, only when none exists yet.

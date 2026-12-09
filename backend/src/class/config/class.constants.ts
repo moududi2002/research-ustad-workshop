@@ -18,6 +18,10 @@ export const CLASS_COLLECTIONS = {
   attendance: 'class_attendance',
   notices: 'class_notices',
   certificates: 'class_certificates',
+  forumThreads: 'class_forum_threads',
+  forumPosts: 'class_forum_posts',
+  noticeDeliveries: 'class_notice_deliveries',
+  notificationState: 'class_notification_state',
 } as const;
 
 export const CLASS_COOKIE = 'class_token';
