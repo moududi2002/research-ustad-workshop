@@ -3,6 +3,7 @@
 // Exams, assignments, grading and results.
 
 import { classApi } from './classApi';
+import type { FileInfo } from './classFilesApi';
 
 export type PublishStatus = 'draft' | 'published';
 
@@ -41,7 +42,7 @@ export const QUESTION_TYPE_LABEL: Record<ExamQuestionType, string> = {
   short: 'Short answer',
   long: 'Long answer',
   code: 'Code',
-  file: 'File (link)',
+  file: 'File upload',
 };
 
 // Written answers are read and marked by a teacher.
@@ -53,6 +54,8 @@ export interface ExamQuestion {
   type: ExamQuestionType;
   text: string;
   imageUrl?: string;
+  // an uploaded picture (instead of a link)
+  imageFileId?: string;
   options: string[];
   correctIndex: number;
   correctIndexes?: number[];
@@ -102,6 +105,7 @@ export interface ExamBody {
     type: ExamQuestionType;
     text: string;
     imageUrl?: string;
+    imageFileId?: string;
     options?: string[];
     correctIndex?: number;
     correctIndexes?: number[];
@@ -173,6 +177,7 @@ export interface AttemptQuestion {
   type: ExamQuestionType;
   text: string;
   imageUrl: string | null;
+  imageFileId: string | null;
   marks: number;
   options: string[];
   language: string | null;
@@ -181,6 +186,8 @@ export interface AttemptQuestion {
   acceptedAnswers: string[];
   explanation: string;
   answer: ExamAnswer | null;
+  // An uploaded file answer (name and size).
+  answerFile: FileInfo | null;
   // The mark so far (null = waiting for the teacher).
   earned: number | null;
   correct: boolean | null;
@@ -276,6 +283,7 @@ export interface SubmissionRow {
   submissionId: string | null;
   text: string;
   link: string;
+  file: FileInfo | null;
   submittedAt: string | null;
   late: boolean;
   marks: number | null;
@@ -351,6 +359,7 @@ export interface ExamPaperQuestion {
   type: ExamQuestionType;
   text: string;
   imageUrl: string | null;
+  imageFileId: string | null;
   // In the order this student sees them.
   options: string[];
   // Original number of each shown option (answers use these numbers).
@@ -371,6 +380,8 @@ export interface ExamStart {
   };
   questions: ExamPaperQuestion[];
   answers: Record<string, ExamAnswer>;
+  // Name and size of uploaded answers, by file id.
+  answerFiles: Record<string, FileInfo>;
   startedAt: string;
   deadlineAt: string;
   serverNow: string;
@@ -397,10 +408,12 @@ export interface ExamReviewItem {
   type: ExamQuestionType;
   text: string;
   imageUrl: string | null;
+  imageFileId: string | null;
   options: string[];
   marks: number;
   language: string | null;
   yourAnswer: ExamAnswer | null;
+  yourFile: FileInfo | null;
   correctIndex: number;
   correctIndexes: number[];
   acceptedAnswers: string[];
@@ -451,6 +464,7 @@ export interface StudentAssignment {
   submission: {
     text: string;
     link: string;
+    file: FileInfo | null;
     submittedAt: string;
     late: boolean;
     marks: number | null;
@@ -463,10 +477,17 @@ export async function getStudentAssignments(batchId: string) {
   return data.rows;
 }
 
-export async function submitAssignment(id: string, body: { text: string; link: string }) {
+export async function submitAssignment(
+  id: string,
+  body: { text: string; link: string; fileId?: string },
+) {
   const { data } = await classApi.post<{ assignment: StudentAssignment }>(
     `/learn/assignments/${id}/submit`,
-    { text: body.text, ...(body.link ? { link: body.link } : {}) },
+    {
+      text: body.text,
+      ...(body.link ? { link: body.link } : {}),
+      ...(body.fileId ? { fileId: body.fileId } : {}),
+    },
   );
   return data.assignment;
 }

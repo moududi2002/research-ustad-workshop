@@ -4,6 +4,7 @@
 
 import { classApi } from './classApi';
 import type { SessionStatus } from './classAcademicApi';
+import type { FileInfo } from './classFilesApi';
 
 /* ---------------------------------------------------------- routine */
 
@@ -92,7 +93,7 @@ export async function getStudentRoutine() {
 
 /* -------------------------------------------------------- resources */
 
-export type ResourceType = 'youtube' | 'link' | 'note';
+export type ResourceType = 'youtube' | 'link' | 'note' | 'file';
 export type ResourceStatus = 'draft' | 'published';
 
 export interface ResourceBatchOption {
@@ -110,6 +111,8 @@ export interface ManagedResource {
   videoId: string | null;
   url: string | null;
   body: string | null;
+  // type file: the uploaded file
+  file: FileInfo | null;
   sessionId: string | null;
   status: ResourceStatus;
   releaseAt: string | null;
@@ -138,6 +141,8 @@ export interface ResourceInput {
   type?: ResourceType;
   url?: string;
   body?: string;
+  // type file: id of the uploaded file
+  fileId?: string;
   sessionId?: string | null;
   status?: ResourceStatus;
   releaseAt?: string | null;
@@ -169,6 +174,7 @@ export interface StudentResource {
   sessionId: string | null;
   url: string | null;
   hasBody: boolean;
+  file: FileInfo | null;
 }
 
 export async function getStudentResources(batchId: string) {
@@ -185,6 +191,7 @@ export interface WatchData {
     videoId: string | null;
     url: string | null;
     body: string | null;
+    file: FileInfo | null;
     batchId: string;
   };
   viewer: { name: string; studentId: string };

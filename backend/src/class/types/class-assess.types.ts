@@ -17,7 +17,7 @@ export type ExamQuestionType =
   | 'file';
 
 // single/truefalse: option number, multiple: option numbers,
-// short/long/code: text, file: a link to the file.
+// short/long/code: text, file: an uploaded file ("file:<id>") or a link.
 export type ExamAnswer = number | number[] | string;
 
 // Types a teacher has to read and mark (unless a short answer has accepted
@@ -32,6 +32,8 @@ export interface ExamQuestion {
   text: string;
   // An optional picture shown with the question (https link).
   imageUrl?: string;
+  // Or an uploaded picture (id in class_files). Replaces imageUrl.
+  imageFileId?: string;
   // single / multiple / truefalse only; empty for written types.
   options: string[];
   // single / truefalse.
@@ -135,6 +137,8 @@ export interface ClassSubmission {
   studentId?: string;
   text?: string;
   link?: string;
+  // An uploaded file (id in class_files).
+  fileId?: ObjectId;
   submittedAt: Date;
   updatedAt: Date;
   late: boolean;

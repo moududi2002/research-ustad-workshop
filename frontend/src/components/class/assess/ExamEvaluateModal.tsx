@@ -18,7 +18,10 @@ import {
   type AttemptDetail,
   type AttemptQuestion,
 } from '@/lib/class/classAssessApi';
+import { formatBytes } from '@/lib/class/classFilesApi';
 import { formatDhaka } from '@/lib/class/dhakaTime';
+import ClassFileImage from '../shared/ClassFileImage';
+import FileDownloadButton from '../shared/FileDownloadButton';
 import ModalFrame, { inputClass } from '../shared/ModalFrame';
 import { ErrorBox } from './AssessUi';
 
@@ -47,6 +50,18 @@ function Answer({ q }: { q: AttemptQuestion }) {
   }
 
   const text = String(q.answer);
+
+  if (q.type === 'file' && q.answerFile) {
+    return (
+      <div className="mt-2 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-semibold text-slate-800">{q.answerFile.name}</span>
+          <span className="block text-xs text-slate-500">{formatBytes(q.answerFile.size)}</span>
+        </span>
+        <FileDownloadButton file={q.answerFile} />
+      </div>
+    );
+  }
 
   if (q.type === 'file' && isLink(text)) {
     return (
@@ -222,7 +237,11 @@ export default function ExamEvaluateModal({
                     </div>
                   </div>
 
-                  {q.imageUrl && (
+                  {q.imageFileId ? (
+                    <div className="mt-3">
+                      <ClassFileImage id={q.imageFileId} alt="" className="max-h-56 max-w-full rounded-xl border border-slate-200 object-contain" />
+                    </div>
+                  ) : q.imageUrl && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={q.imageUrl} alt="" referrerPolicy="no-referrer" loading="lazy" className="mt-3 max-h-56 max-w-full rounded-xl border border-slate-200 object-contain" />
                   )}

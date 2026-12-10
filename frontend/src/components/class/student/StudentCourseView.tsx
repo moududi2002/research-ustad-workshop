@@ -17,6 +17,7 @@ import {
   FiExternalLink,
   FiFileText,
   FiLink,
+  FiPaperclip,
   FiPlayCircle,
   FiRefreshCw,
   FiUser,
@@ -25,6 +26,7 @@ import {
 import { apiError } from '@/lib/class/classApi';
 import { formatDay, formatDhaka } from '@/lib/class/dhakaTime';
 import { getMyBatch, type BatchCurriculum } from '@/lib/class/classAcademicApi';
+import { formatBytes } from '@/lib/class/classFilesApi';
 import { getStudentResources, type StudentResource } from '@/lib/class/classRoutineApi';
 import { getMyPrograms, registrationForBatch, type MyPrograms } from '@/lib/class/classProgramsApi';
 import { StatusBadge } from '../admin/academic/statusBadges';
@@ -38,13 +40,17 @@ function ResourceList({ items }: { items: StudentResource[] }) {
   return (
     <ul className="mt-3 space-y-2">
       {items.map((item) => {
-        const Icon = item.type === 'youtube' ? FiPlayCircle : item.type === 'note' ? FiFileText : FiLink;
+        const Icon =
+          item.type === 'youtube' ? FiPlayCircle : item.type === 'note' ? FiFileText : item.type === 'file' ? FiPaperclip : FiLink;
         const inner = (
           <>
             <Icon aria-hidden="true" className="shrink-0 text-[#3A5A78]" />
             <span className="min-w-0">
               <span className="block truncate text-sm font-semibold text-slate-800">{item.title}</span>
               {item.description && <span className="block truncate text-xs text-slate-500">{item.description}</span>}
+              {item.type === 'file' && item.file && (
+                <span className="block truncate text-xs text-slate-400">{item.file.name} · {formatBytes(item.file.size)}</span>
+              )}
             </span>
             {item.type === 'link' && <FiExternalLink aria-hidden="true" className="ml-auto shrink-0 text-slate-400" />}
           </>

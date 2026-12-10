@@ -29,6 +29,8 @@ import {
 } from '../utils/class-schedule-helpers';
 import { ClassAuditService } from './class-audit.service';
 import { ClassCoursesService } from './class-courses.service';
+import { ClassFilesService } from './class-files.service';
+import { ClassFile, ClassFileInfo } from '../types/class-file.types';
 
 @Injectable()
 export class ClassResourcesService {
@@ -36,6 +38,7 @@ export class ClassResourcesService {
     private readonly db: ClassDatabaseService,
     private readonly audit: ClassAuditService,
     private readonly courses: ClassCoursesService,
+    private readonly files: ClassFilesService,
   ) {}
 
   /* ------------------------------------------------------------ scope */
@@ -111,7 +114,7 @@ export class ClassResourcesService {
 
   /* ------------------------------------------------------------ shape */
 
-  private toManage(resource: ClassResource) {
+  private toManage(resource: ClassResource, file: ClassFileInfo | null = null) {
     return {
       id: resource._id.toHexString(),
       title: resource.title,
@@ -120,6 +123,7 @@ export class ClassResourcesService {
       videoId: resource.videoId ?? null,
       url: resource.url ?? null,
       body: resource.body ?? null,
+      file,
       sessionId: resource.sessionId ? resource.sessionId.toHexString() : null,
       status: resource.status,
       releaseAt: resource.releaseAt ?? null,
@@ -137,10 +141,12 @@ export class ClassResourcesService {
       this.db.sessions().find({ batchId: batch._id }).sort({ order: 1 }).toArray(),
     ]);
 
+    const infos = await this.files.infoMap(resources.map((r) => r.fileId));
+
     return {
       batch: { id: batch._id.toHexString(), code: batch.code, name: batch.name },
       sessions: sessions.map((s) => ({ id: s._id.toHexString(), title: s.title })),
-      rows: resources.map((r) => this.toManage(r)),
+      rows: resources.map((r) => this.toManage(r, infos.get(r.fileId?.toHexString() ?? '') ?? null)),
     };
   }
 
@@ -160,6 +166,9 @@ export class ClassResourcesService {
 
       return { videoId };
     }
+
+    // An uploaded file is checked and attached by the caller.
+    if (type === 'file') return {};
 
     if (type === 'link') {
       const url = normalizeHttpsUrl(input.url);
@@ -198,6 +207,17 @@ export class ClassResourcesService {
 
     const now = new Date();
 
+    let uploaded: ClassFile | null = null;
+
+    if (dto.type === 'file') {
+      if (!dto.fileId) throw new BadRequestException('Upload the file first.');
+
+      uploaded = await this.files.check(dto.fileId, {
+        purpose: 'resource',
+        batchId: batch._id,
+      });
+    }
+
     const doc = {
       courseId: batch.courseId,
       batchId: batch._id,
@@ -205,6 +225,7 @@ export class ClassResourcesService {
       description: (dto.description ?? '').trim(),
       type: dto.type,
       ...this.contentFields(dto.type, dto),
+      ...(uploaded ? { fileId: uploaded._id } : {}),
       status: dto.status ?? 'draft',
       createdBy: user.id,
       createdAt: now,
@@ -219,6 +240,8 @@ export class ClassResourcesService {
     const result = await this.db.resources().insertOne(doc);
     doc._id = result.insertedId;
 
+    if (uploaded) await this.files.bind(uploaded._id, { type: 'resource', id: doc._id });
+
     await this.audit.record({
       action: 'resource.created',
       ...this.audit.actor(user),
@@ -229,7 +252,9 @@ export class ClassResourcesService {
       ip,
     });
 
-    return { resource: this.toManage(doc) };
+    const infos = await this.files.infoMap([doc.fileId]);
+
+    return { resource: this.toManage(doc, infos.get(doc.fileId?.toHexString() ?? '') ?? null) };
   }
 
   private async findForManage(user: ClassSessionUser, id: string) {
@@ -259,8 +284,24 @@ export class ClassResourcesService {
     if (dto.description !== undefined) set.description = dto.description.trim();
     if (dto.status !== undefined) set.status = dto.status;
 
+    let replaced: ClassFile | null = null;
+
+    if (dto.fileId !== undefined) {
+      if (resource.type !== 'file') {
+        throw new BadRequestException('Only a file resource can have a file.');
+      }
+
+      replaced = await this.files.check(
+        dto.fileId,
+        { purpose: 'resource', batchId: batch._id },
+        { type: 'resource', id: resource._id },
+      );
+
+      set.fileId = replaced._id;
+    }
+
     // The type cannot change, only its content.
-    if (dto.url !== undefined || dto.body !== undefined) {
+    if (resource.type !== 'file' && (dto.url !== undefined || dto.body !== undefined)) {
       Object.assign(
         set,
         this.contentFields(resource.type, {
@@ -295,15 +336,24 @@ export class ClassResourcesService {
       ip,
     });
 
-    const fresh = await this.db.resources().findOne({ _id: resource._id });
+    if (replaced && !(resource.fileId && replaced._id.equals(resource.fileId))) {
+      await this.files.bind(replaced._id, { type: 'resource', id: resource._id });
+      await this.files.discard(resource.fileId);
+    }
 
-    return { resource: this.toManage(fresh!) };
+    const fresh = await this.db.resources().findOne({ _id: resource._id });
+    const infos = await this.files.infoMap([fresh!.fileId]);
+
+    return {
+      resource: this.toManage(fresh!, infos.get(fresh!.fileId?.toHexString() ?? '') ?? null),
+    };
   }
 
   async remove(user: ClassSessionUser, id: string, ip: string) {
     const { resource, batch } = await this.findForManage(user, id);
 
     await this.db.resources().deleteOne({ _id: resource._id });
+    await this.files.discard(resource.fileId);
 
     await this.audit.record({
       action: 'resource.deleted',
@@ -348,10 +398,12 @@ export class ClassResourcesService {
       .sort({ createdAt: -1 })
       .toArray();
 
+    const visible = resources.filter((r) => !r.releaseAt || r.releaseAt.getTime() <= now.getTime());
+    const infos = await this.files.infoMap(visible.map((r) => r.fileId));
+
     return {
       serverNow: now,
-      rows: resources
-        .filter((r) => !r.releaseAt || r.releaseAt.getTime() <= now.getTime())
+      rows: visible
         .map((r) => ({
           id: r._id.toHexString(),
           title: r.title,
@@ -361,6 +413,7 @@ export class ClassResourcesService {
           // The video id is only sent from the watch endpoint.
           url: r.type === 'link' ? r.url ?? null : null,
           hasBody: r.type === 'note',
+          file: infos.get(r.fileId?.toHexString() ?? '') ?? null,
         })),
     };
   }
@@ -380,6 +433,8 @@ export class ClassResourcesService {
 
     await this.assertStudentAccess(user, resource.batchId);
 
+    const infos = await this.files.infoMap([resource.fileId]);
+
     return {
       resource: {
         id: resource._id.toHexString(),
@@ -389,6 +444,7 @@ export class ClassResourcesService {
         videoId: resource.videoId ?? null,
         url: resource.url ?? null,
         body: resource.body ?? null,
+        file: infos.get(resource.fileId?.toHexString() ?? '') ?? null,
         batchId: resource.batchId.toHexString(),
       },
       // Shown on top of the video so a leaked recording points back to the account.

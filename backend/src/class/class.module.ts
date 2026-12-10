@@ -27,6 +27,7 @@ import {
   ClassNoticeMessagesController,
   ClassNotificationsController,
 } from './controllers/class-community.controller';
+import { ClassFilesController } from './controllers/class-files.controller';
 import { ClassEngageController } from './controllers/class-engage.controller';
 import { ClassEngageLearnController } from './controllers/class-engage-learn.controller';
 import { ClassAuthController } from './controllers/class-auth.controller';
@@ -37,6 +38,7 @@ import { ClassStudentRegistrationController } from './controllers/class-student-
 import { ClassDatabaseService } from './database/class-database.service';
 import { ClassAssignmentsService } from './services/class-assignments.service';
 import { ClassBatchAccessService } from './services/class-batch-access.service';
+import { ClassFilesService } from './services/class-files.service';
 import { ClassExamsService } from './services/class-exams.service';
 import { ClassResultsService } from './services/class-results.service';
 import { ClassAttendanceService } from './services/class-attendance.service';
@@ -94,6 +96,7 @@ import { ClassUsersService } from './services/class-users.service';
     ClassLearningController,
     ClassScheduleController,
     ClassResourcesController,
+    ClassFilesController,
     ClassAssessController,
     ClassAssessLearnController,
     ClassEngageController,
@@ -124,6 +127,7 @@ import { ClassUsersService } from './services/class-users.service';
     ClassLearningService,
     ClassScheduleService,
     ClassResourcesService,
+    ClassFilesService,
     ClassBatchAccessService,
     ClassExamsService,
     ClassAssignmentsService,

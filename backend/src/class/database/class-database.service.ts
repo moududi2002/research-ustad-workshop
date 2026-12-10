@@ -28,6 +28,7 @@ import {
 } from '../types/class-assess.types';
 import { ClassAttendance, ClassNotice } from '../types/class-engage.types';
 import { ClassCertificate } from '../types/class-certificate.types';
+import { ClassFile } from '../types/class-file.types';
 import {
   ClassCounter,
   ClassStudentRecord,
@@ -192,6 +193,10 @@ export class ClassDatabaseService implements OnModuleInit {
       .collection<ClassAssignment>(CLASS_COLLECTIONS.assignments);
   }
 
+  files(): Collection<ClassFile> {
+    return this.batchDb.getDb().collection<ClassFile>(CLASS_COLLECTIONS.files);
+  }
+
   submissions(): Collection<ClassSubmission> {
     return this.batchDb
       .getDb()
@@ -306,6 +311,11 @@ export class ClassDatabaseService implements OnModuleInit {
     await this.examAttempts().createIndex({ submittedAt: 1, deadlineAt: 1 });
 
     await this.assignments().createIndex({ batchId: 1, dueAt: 1 });
+
+    // Uploaded files: per owner (quota), per reference and the orphan sweep.
+    await this.files().createIndex({ ownerId: 1, createdAt: -1 });
+    await this.files().createIndex({ refType: 1, refId: 1 });
+    await this.files().createIndex({ refType: 1, createdAt: 1 });
 
     // One submission per student per assignment (it can be re-submitted).
     await this.submissions().createIndex(

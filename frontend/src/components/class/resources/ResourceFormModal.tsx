@@ -1,6 +1,7 @@
 // frontend/src/components/class/resources/ResourceFormModal.tsx
 //
-// Add / edit a resource: YouTube video (unlisted), link, or note.
+// Add / edit a resource: YouTube video (unlisted), link, note, or an
+// uploaded file.
 
 'use client';
 
@@ -15,6 +16,8 @@ import {
   type ResourceStatus,
   type ResourceType,
 } from '@/lib/class/classRoutineApi';
+import FileUploader from '../shared/FileUploader';
+import type { FileInfo } from '@/lib/class/classFilesApi';
 import ModalFrame, { Field, FormButtons, FormError, inputClass } from '../shared/ModalFrame';
 
 export default function ResourceFormModal({
@@ -41,6 +44,8 @@ export default function ResourceFormModal({
       : resource?.url ?? '',
   );
   const [body, setBody] = useState(resource?.body ?? '');
+  // The file of this resource; a new upload replaces it when saved.
+  const [file, setFile] = useState<FileInfo | null>(resource?.file ?? null);
   const [sessionId, setSessionId] = useState(resource?.sessionId ?? '');
   const [status, setStatus] = useState<ResourceStatus>(resource?.status ?? 'draft');
   const [releaseAt, setReleaseAt] = useState(toDhakaInput(resource?.releaseAt));
@@ -52,6 +57,11 @@ export default function ResourceFormModal({
 
     if (saving) return;
 
+    if (type === 'file' && !file) {
+      setError('Upload the file first.');
+      return;
+    }
+
     setSaving(true);
     setError('');
 
@@ -60,7 +70,14 @@ export default function ResourceFormModal({
         type,
         title: title.trim(),
         description: description.trim(),
-        ...(type === 'note' ? { body: body.trim() } : { url: url.trim() }),
+        ...(type === 'note'
+          ? { body: body.trim() }
+          : type === 'file'
+            ? // Only a new upload is sent; the old file stays when nothing changed.
+              file && file.id !== resource?.file?.id
+              ? { fileId: file.id }
+              : {}
+            : { url: url.trim() }),
         sessionId: sessionId || null,
         status,
         releaseAt: fromDhakaInput(releaseAt),
@@ -90,6 +107,7 @@ export default function ResourceFormModal({
             <option value="youtube">YouTube video (unlisted)</option>
             <option value="link">Link (Drive, Docs, article...)</option>
             <option value="note">Note (text)</option>
+            <option value="file">File (PDF, slides, images, zip...)</option>
           </select>
         </Field>
 
@@ -129,6 +147,23 @@ export default function ResourceFormModal({
         <Field label="Link (https) *">
           <input required type="url" maxLength={500} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://..." className={inputClass} />
         </Field>
+      )}
+
+      {type === 'file' && (
+        <div>
+          <span className="mb-2 block text-sm font-semibold text-slate-700">File *</span>
+          <FileUploader
+            purpose="resource"
+            context={{ batchId }}
+            value={file}
+            onChange={setFile}
+            label="Choose a file"
+          />
+          <p className="mt-2 rounded-xl bg-[#F5F8FB] p-3 text-xs leading-5 text-slate-600">
+            Files are private: only you, the teachers of this batch and the enrolled students (once the
+            resource is published) can download them. Every file is checked before it is saved.
+          </p>
+        </div>
       )}
 
       {type === 'note' && (

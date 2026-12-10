@@ -11,13 +11,28 @@ import {
   type ExamResult,
   type ExamReviewItem,
 } from '@/lib/class/classAssessApi';
+import { formatBytes } from '@/lib/class/classFilesApi';
 import { formatDhaka } from '@/lib/class/dhakaTime';
+import ClassFileImage from '../shared/ClassFileImage';
+import FileDownloadButton from '../shared/FileDownloadButton';
 
 const isLink = (value: string) => /^https?:\/\//i.test(value.trim());
 
 const marks = (n: number) => String(Math.round(n * 100) / 100);
 
-function YourText({ type, value }: { type: ExamReviewItem['type']; value: ExamAnswer | null }) {
+function YourText({ type, value, file }: { type: ExamReviewItem['type']; value: ExamAnswer | null; file: ExamReviewItem['yourFile'] }) {
+  if (type === 'file' && file) {
+    return (
+      <div className="mt-2 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-[#F5F8FB] px-4 py-3">
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-semibold text-slate-800">{file.name}</span>
+          <span className="block text-xs text-slate-500">{formatBytes(file.size)}</span>
+        </span>
+        <FileDownloadButton file={file} />
+      </div>
+    );
+  }
+
   if (typeof value !== 'string') {
     return <p className="mt-2 text-xs text-slate-400">You did not answer this question.</p>;
   }
@@ -144,7 +159,11 @@ export default function ExamResultView({ result }: { result: ExamResult }) {
                 <span className="shrink-0 rounded-full bg-[#F5F8FB] px-3 py-1 text-xs font-bold text-slate-600">{marks(item.earned)} / {item.marks}</span>
               </div>
 
-              {item.imageUrl && (
+              {item.imageFileId ? (
+                <div className="mt-3">
+                  <ClassFileImage id={item.imageFileId} alt={`Picture for question ${index + 1}`} className="max-h-64 max-w-full rounded-xl border border-slate-200 object-contain" />
+                </div>
+              ) : item.imageUrl && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={item.imageUrl} alt={`Picture for question ${index + 1}`} referrerPolicy="no-referrer" loading="lazy" className="mt-3 max-h-64 max-w-full rounded-xl border border-slate-200 object-contain" />
               )}
@@ -153,7 +172,7 @@ export default function ExamResultView({ result }: { result: ExamResult }) {
                 <Choices item={item} />
               ) : (
                 <>
-                  <YourText type={item.type} value={item.yourAnswer} />
+                  <YourText type={item.type} value={item.yourAnswer} file={item.yourFile} />
                   {item.type === 'short' && item.acceptedAnswers.length > 0 && (
                     <p className="mt-2 text-xs text-emerald-700">Accepted: {item.acceptedAnswers.join(' · ')}</p>
                   )}

@@ -327,8 +327,8 @@ export class CreateResourceDto {
   @MaxLength(1000)
   description?: string;
 
-  @IsIn(['youtube', 'link', 'note'])
-  type!: 'youtube' | 'link' | 'note';
+  @IsIn(['youtube', 'link', 'note', 'file'])
+  type!: 'youtube' | 'link' | 'note' | 'file';
 
   // youtube: a YouTube link or video id. link: an https link.
   @IsOptional()
@@ -341,6 +341,11 @@ export class CreateResourceDto {
   @IsString()
   @MaxLength(5000)
   body?: string;
+
+  // file: id of a file uploaded with purpose "resource".
+  @IsOptional()
+  @IsMongoId()
+  fileId?: string;
 
   @IsOptional()
   @IsMongoId()
@@ -376,6 +381,11 @@ export class UpdateResourceDto {
   @IsString()
   @MaxLength(5000)
   body?: string;
+
+  // file: replace the file (id of a file uploaded with purpose "resource").
+  @IsOptional()
+  @IsMongoId()
+  fileId?: string;
 
   @IsOptional()
   @IsMongoId()
@@ -430,6 +440,11 @@ export class ExamQuestionDto {
   )
   @MaxLength(500)
   imageUrl?: string;
+
+  // An uploaded picture (purpose "exam_question_image").
+  @IsOptional()
+  @IsMongoId()
+  imageFileId?: string;
 
   // Only single and multiple choice questions carry options.
   @ValidateIf(hasOptions)
@@ -740,6 +755,11 @@ export class SubmitAssignmentDto {
   @IsString()
   @MaxLength(500)
   link?: string;
+
+  // An uploaded file (purpose "assignment_submission").
+  @IsOptional()
+  @IsMongoId()
+  fileId?: string;
 }
 
 export class GradeSubmissionDto {
@@ -752,4 +772,31 @@ export class GradeSubmissionDto {
   @IsString()
   @MaxLength(1000)
   feedback?: string;
+}
+
+/* --------------------------------------------------------------- files */
+
+export const FILE_UPLOAD_PURPOSES = [
+  'resource',
+  'exam_question_image',
+  'exam_answer',
+  'assignment_submission',
+] as const;
+
+// The text fields that come with the uploaded file (multipart form).
+export class UploadFileDto {
+  @IsIn(FILE_UPLOAD_PURPOSES as unknown as string[])
+  purpose!: (typeof FILE_UPLOAD_PURPOSES)[number];
+
+  @IsOptional()
+  @IsMongoId()
+  batchId?: string;
+
+  @IsOptional()
+  @IsMongoId()
+  examId?: string;
+
+  @IsOptional()
+  @IsMongoId()
+  assignmentId?: string;
 }

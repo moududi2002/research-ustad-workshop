@@ -7,10 +7,12 @@
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { FiArrowLeft, FiExternalLink, FiRefreshCw } from 'react-icons/fi';
+import { FiArrowLeft, FiExternalLink, FiPaperclip, FiRefreshCw } from 'react-icons/fi';
 
 import { apiError } from '@/lib/class/classApi';
+import { formatBytes } from '@/lib/class/classFilesApi';
 import { getWatch, type WatchData } from '@/lib/class/classRoutineApi';
+import FileDownloadButton from '../shared/FileDownloadButton';
 import ClassShell from '../shared/ClassShell';
 import VideoPlayer from '../shared/VideoPlayer';
 import { STUDENT_NAV } from './studentNav';
@@ -70,6 +72,22 @@ export default function StudentWatch() {
               <article className="whitespace-pre-line rounded-2xl border border-slate-200 bg-white p-6 text-sm leading-7 text-slate-700 shadow-soft">
                 {resource.body}
               </article>
+            )}
+
+            {resource.type === 'file' && resource.file && (
+              <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-soft">
+                <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#F5F8FB] text-[#3A5A78]">
+                  <FiPaperclip aria-hidden="true" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-bold text-slate-900">{resource.file.name}</span>
+                  <span className="block text-xs text-slate-500">{formatBytes(resource.file.size)}</span>
+                </span>
+                <FileDownloadButton
+                  file={resource.file}
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#3A5A78] px-6 py-3 text-sm font-bold text-white hover:bg-[#263D55] disabled:opacity-60"
+                />
+              </div>
             )}
 
             {resource.type === 'link' && resource.url && (

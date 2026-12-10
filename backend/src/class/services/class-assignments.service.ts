@@ -1,6 +1,6 @@
 // backend/src/class/services/class-assignments.service.ts
 //
-// Assignments: students send text and/or a link (no file upload), the
+// Assignments: students send text, a link and/or one uploaded file, the
 // teacher gives marks and feedback.
 
 import {
@@ -25,6 +25,8 @@ import { parseDate, toObjectId } from '../utils/class-academic-helpers';
 import { normalizeHttpsUrl } from '../utils/class-schedule-helpers';
 import { ClassAuditService } from './class-audit.service';
 import { ClassBatchAccessService } from './class-batch-access.service';
+import { ClassFilesService } from './class-files.service';
+import { ClassFileInfo } from '../types/class-file.types';
 
 @Injectable()
 export class ClassAssignmentsService {
@@ -32,6 +34,7 @@ export class ClassAssignmentsService {
     private readonly db: ClassDatabaseService,
     private readonly audit: ClassAuditService,
     private readonly access: ClassBatchAccessService,
+    private readonly files: ClassFilesService,
   ) {}
 
   private toManage(a: ClassAssignment) {
@@ -217,6 +220,8 @@ export class ClassAssignmentsService {
     }
 
     await this.db.assignments().deleteOne({ _id: assignment._id });
+    // Files uploaded for it that were never handed in.
+    await this.files.discardWhere({ assignmentId: assignment._id });
 
     await this.audit.record({
       action: 'assignment.deleted',
@@ -240,6 +245,7 @@ export class ClassAssignmentsService {
     ]);
 
     const byUser = new Map(submissions.map((s) => [s.userId.toHexString(), s]));
+    const infos = await this.files.infoMap(submissions.map((s) => s.fileId));
 
     const rows = students.map((student) => {
       const sub = byUser.get(student.userId.toHexString());
@@ -252,6 +258,7 @@ export class ClassAssignmentsService {
         submissionId: sub ? sub._id.toHexString() : null,
         text: sub?.text ?? '',
         link: sub?.link ?? '',
+        file: infos.get(sub?.fileId?.toHexString() ?? '') ?? null,
         submittedAt: sub?.submittedAt ?? null,
         late: sub?.late === true,
         marks: sub?.marks ?? null,
@@ -321,7 +328,11 @@ export class ClassAssignmentsService {
 
   /* ---------------------------------------------------------- student */
 
-  private studentView(a: ClassAssignment, sub?: ClassSubmission | null) {
+  private studentView(
+    a: ClassAssignment,
+    sub?: ClassSubmission | null,
+    infos?: Map<string, ClassFileInfo>,
+  ) {
     const now = Date.now();
     const overdue = a.dueAt.getTime() < now;
 
@@ -347,6 +358,7 @@ export class ClassAssignmentsService {
         ? {
             text: sub.text ?? '',
             link: sub.link ?? '',
+            file: infos?.get(sub.fileId?.toHexString() ?? '') ?? null,
             submittedAt: sub.submittedAt,
             late: sub.late,
             marks: sub.marks ?? null,
@@ -366,7 +378,9 @@ export class ClassAssignmentsService {
 
     const mine = new Map(subs.map((s) => [s.assignmentId.toHexString(), s]));
 
-    return assignments.map((a) => this.studentView(a, mine.get(a._id.toHexString())));
+    const infos = await this.files.infoMap(subs.map((s) => s.fileId));
+
+    return assignments.map((a) => this.studentView(a, mine.get(a._id.toHexString()), infos));
   }
 
   private async publishedAssignment(id: string) {
@@ -387,7 +401,9 @@ export class ClassAssignmentsService {
       .submissions()
       .findOne({ assignmentId: assignment._id, userId: new ObjectId(user.id) });
 
-    return { assignment: this.studentView(assignment, sub) };
+    const infos = await this.files.infoMap([sub?.fileId]);
+
+    return { assignment: this.studentView(assignment, sub, infos) };
   }
 
   async submit(user: ClassSessionUser, id: string, dto: SubmitAssignmentDto) {
@@ -407,8 +423,8 @@ export class ClassAssignmentsService {
       link = safe;
     }
 
-    if (!text && !link) {
-      throw new BadRequestException('Write your answer or add a link.');
+    if (!text && !link && !dto.fileId) {
+      throw new BadRequestException('Write your answer, add a link or attach a file.');
     }
 
     const now = new Date();
@@ -423,6 +439,21 @@ export class ClassAssignmentsService {
       .submissions()
       .findOne({ assignmentId: assignment._id, userId });
 
+    // The file must be one this student uploaded for this assignment.
+    const submissionId = existing ? existing._id : new ObjectId();
+    const file = dto.fileId
+      ? await this.files.check(
+          dto.fileId,
+          {
+            purpose: 'assignment_submission',
+            batchId: assignment.batchId,
+            ownerId: user.id,
+            assignmentId: assignment._id,
+          },
+          { type: 'submission', id: submissionId },
+        )
+      : null;
+
     if (existing) {
       // After grading the work is final.
       if (existing.marks !== undefined && existing.marks !== null) {
@@ -431,17 +462,29 @@ export class ClassAssignmentsService {
 
       await this.db.submissions().updateOne(
         { _id: existing._id, marks: { $exists: false } },
-        { $set: { text, link, submittedAt: now, updatedAt: now, late: existing.late || late } },
+        {
+          $set: {
+            text,
+            link,
+            ...(file ? { fileId: file._id } : {}),
+            submittedAt: now,
+            updatedAt: now,
+            late: existing.late || late,
+          },
+          ...(file ? {} : { $unset: { fileId: '' } }),
+        },
       );
     } else {
       try {
         await this.db.submissions().insertOne({
+          _id: submissionId,
           assignmentId: assignment._id,
           batchId: assignment.batchId,
           userId,
           studentId: user.studentId,
           text,
           link,
+          ...(file ? { fileId: file._id } : {}),
           submittedAt: now,
           updatedAt: now,
           late,
@@ -454,8 +497,16 @@ export class ClassAssignmentsService {
       }
     }
 
-    const sub = await this.db.submissions().findOne({ assignmentId: assignment._id, userId });
+    if (file) await this.files.bind(file._id, { type: 'submission', id: submissionId });
 
-    return { assignment: this.studentView(assignment, sub) };
+    // A file that was replaced or removed is deleted.
+    if (existing?.fileId && !(file && file._id.equals(existing.fileId))) {
+      await this.files.discard(existing.fileId);
+    }
+
+    const sub = await this.db.submissions().findOne({ assignmentId: assignment._id, userId });
+    const infos = await this.files.infoMap([sub?.fileId]);
+
+    return { assignment: this.studentView(assignment, sub, infos) };
   }
 }

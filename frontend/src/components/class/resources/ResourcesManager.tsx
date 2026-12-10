@@ -12,6 +12,7 @@ import {
   FiEye,
   FiFileText,
   FiLink,
+  FiPaperclip,
   FiPlayCircle,
   FiPlus,
   FiRefreshCw,
@@ -28,12 +29,14 @@ import {
   type ManagedResource,
   type ResourceBatchOption,
 } from '@/lib/class/classRoutineApi';
+import { formatBytes } from '@/lib/class/classFilesApi';
 import { useClassUser } from '../shared/ClassGuard';
+import FileDownloadButton from '../shared/FileDownloadButton';
 import ModalFrame from '../shared/ModalFrame';
 import VideoPlayer from '../shared/VideoPlayer';
 import ResourceFormModal from './ResourceFormModal';
 
-const ICON = { youtube: FiPlayCircle, link: FiLink, note: FiFileText };
+const ICON = { youtube: FiPlayCircle, link: FiLink, note: FiFileText, file: FiPaperclip };
 
 export default function ResourcesManager() {
   const user = useClassUser();
@@ -99,7 +102,7 @@ export default function ResourcesManager() {
         <div>
           <h1 className="font-display text-2xl font-extrabold text-[#263D55]">Resources</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Recordings, links and notes for your students. Drafts stay hidden.
+            Recordings, links, notes and files for your students. Drafts stay hidden.
           </p>
         </div>
 
@@ -154,6 +157,9 @@ export default function ResourcesManager() {
                   <div className="min-w-0">
                     <p className="font-bold text-slate-900">{resource.title}</p>
                     {resource.description && <p className="text-sm text-slate-500">{resource.description}</p>}
+                    {resource.type === 'file' && resource.file && (
+                      <p className="mt-1 text-xs text-slate-500">{resource.file.name} · {formatBytes(resource.file.size)}</p>
+                    )}
                     <p className="mt-2 flex flex-wrap items-center gap-2 text-xs">
                       <span className={`rounded-full px-3 py-1 font-bold ${resource.status === 'published' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
                         {resource.status === 'published' ? 'Published' : 'Draft'}
@@ -169,6 +175,8 @@ export default function ResourcesManager() {
                     <a href={resource.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">
                       <FiExternalLink aria-hidden="true" /> Open
                     </a>
+                  ) : resource.type === 'file' && resource.file ? (
+                    <FileDownloadButton file={resource.file} />
                   ) : (
                     <button type="button" onClick={() => setPreview(resource)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">
                       <FiEye aria-hidden="true" /> Preview

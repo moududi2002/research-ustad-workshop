@@ -8,12 +8,16 @@
 
 import { FiArrowDown, FiArrowUp, FiTrash2 } from 'react-icons/fi';
 
+import { deleteClassFile } from '@/lib/class/classFilesApi';
+
 import {
   QUESTION_TYPE_LABEL,
   type ExamBody,
   type ExamQuestion,
   type ExamQuestionType,
 } from '@/lib/class/classAssessApi';
+import ClassFileImage from '../shared/ClassFileImage';
+import FileUploader from '../shared/FileUploader';
 import { inputClass } from '../shared/ModalFrame';
 
 export interface DraftQuestion {
@@ -22,6 +26,8 @@ export interface DraftQuestion {
   type: ExamQuestionType;
   text: string;
   imageUrl: string;
+  // An uploaded picture (replaces the link).
+  imageFileId: string;
   options: string[];
   correctIndex: number;
   correctIndexes: number[];
@@ -42,6 +48,7 @@ export const blankQuestion = (type: ExamQuestionType = 'single'): DraftQuestion 
   type,
   text: '',
   imageUrl: '',
+  imageFileId: '',
   options: ['', '', '', ''],
   correctIndex: 0,
   correctIndexes: [],
@@ -58,6 +65,7 @@ export const fromQuestion = (q: ExamQuestion): DraftQuestion => ({
   type: q.type,
   text: q.text,
   imageUrl: q.imageUrl ?? '',
+  imageFileId: q.imageFileId ?? '',
   options: q.options.length >= 2 ? q.options : ['', '', '', ''],
   correctIndex: q.correctIndex ?? 0,
   correctIndexes: q.correctIndexes ?? [],
@@ -99,7 +107,7 @@ export function questionBody(q: DraftQuestion): ExamBody['questions'][number] {
     type: q.type,
     text: q.text.trim(),
     marks: Number(q.marks),
-    imageUrl: q.imageUrl.trim(),
+    ...(q.imageFileId ? { imageFileId: q.imageFileId } : { imageUrl: q.imageUrl.trim() }),
     explanation: q.explanation.trim(),
   };
 
@@ -135,6 +143,7 @@ export default function ExamQuestionEditor({
   index,
   count,
   locked,
+  batchId,
   onChange,
   onMove,
   onRemove,
@@ -143,6 +152,7 @@ export default function ExamQuestionEditor({
   index: number;
   count: number;
   locked: boolean;
+  batchId: string;
   onChange: (change: Partial<DraftQuestion>) => void;
   onMove: (step: number) => void;
   onRemove: () => void;
@@ -219,16 +229,48 @@ export default function ExamQuestionEditor({
         className={`${inputClass} mt-2`}
       />
 
-      <input
-        type="url"
-        maxLength={500}
-        disabled={locked}
-        value={q.imageUrl}
-        onChange={(e) => onChange({ imageUrl: e.target.value })}
-        placeholder="Image link (optional, https://...)"
-        aria-label={`Question ${index + 1} image link`}
-        className={`${inputClass} mt-2`}
-      />
+      {q.imageFileId ? (
+        <div className="mt-2 space-y-2">
+          <ClassFileImage id={q.imageFileId} alt={`Question ${index + 1} picture`} className="max-h-48 rounded-xl border border-slate-200 bg-white" />
+          {!locked && (
+            <button
+              type="button"
+              onClick={() => {
+                // A picture uploaded a moment ago and not saved yet can be deleted at once.
+                void deleteClassFile(q.imageFileId).catch(() => undefined);
+                onChange({ imageFileId: '' });
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-bold text-red-600 hover:bg-red-50"
+            >
+              <FiTrash2 aria-hidden="true" /> Remove picture
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="mt-2 space-y-2">
+          <input
+            type="url"
+            maxLength={500}
+            disabled={locked}
+            value={q.imageUrl}
+            onChange={(e) => onChange({ imageUrl: e.target.value })}
+            placeholder="Image link (optional, https://...)"
+            aria-label={`Question ${index + 1} image link`}
+            className={inputClass}
+          />
+          {!locked && !q.imageUrl.trim() && (
+            <FileUploader
+              purpose="exam_question_image"
+              context={{ batchId }}
+              value={null}
+              deleteOnRemove={false}
+              hideHint
+              label="Or upload a picture"
+              onChange={(file) => file && onChange({ imageFileId: file.id, imageUrl: '' })}
+            />
+          )}
+        </div>
+      )}
 
       {q.type === 'single' && (
         <div className="mt-3 space-y-2">
@@ -301,7 +343,7 @@ export default function ExamQuestionEditor({
 
       {q.type === 'file' && (
         <p className="mt-3 rounded-xl bg-white p-3 text-xs leading-5 text-slate-500">
-          The student pastes a link to their file (Google Drive, OneDrive and so on). A teacher opens it and marks it.
+          The student uploads a file (PDF, Word, image, zip or code, up to 10 MB) or pastes a link to it. A teacher opens it and marks it.
         </p>
       )}
 

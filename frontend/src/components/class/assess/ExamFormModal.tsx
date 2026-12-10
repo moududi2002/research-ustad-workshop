@@ -256,6 +256,7 @@ export default function ExamFormModal({
               index={index}
               count={questions.length}
               locked={locked}
+              batchId={batchId}
               onChange={(change) => patch(q.key, change)}
               onMove={(step) => move(index, step)}
               onRemove={() => setQuestions((rows) => rows.filter((x) => x.key !== q.key))}

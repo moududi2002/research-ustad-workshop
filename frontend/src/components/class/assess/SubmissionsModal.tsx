@@ -8,6 +8,9 @@ import { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { FiExternalLink, FiRefreshCw } from 'react-icons/fi';
 
+import { formatBytes } from '@/lib/class/classFilesApi';
+import FileDownloadButton from '../shared/FileDownloadButton';
+
 import { apiError } from '@/lib/class/classApi';
 import {
   getSubmissions,
@@ -82,6 +85,16 @@ function GradeRow({
             <a href={row.link} target="_blank" rel="noopener noreferrer" className="inline-flex max-w-full items-center gap-2 break-all text-sm font-semibold text-[#3A5A78] hover:underline">
               <FiExternalLink aria-hidden="true" className="shrink-0" /> {row.link}
             </a>
+          )}
+
+          {row.file && (
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold text-slate-800">{row.file.name}</span>
+                <span className="block text-xs text-slate-500">{formatBytes(row.file.size)}</span>
+              </span>
+              <FileDownloadButton file={row.file} />
+            </div>
           )}
 
           {canGrade && (

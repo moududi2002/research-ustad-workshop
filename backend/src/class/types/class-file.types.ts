@@ -1,0 +1,49 @@
+// backend/src/class/types/class-file.types.ts
+
+import { ObjectId } from 'mongodb';
+
+export type FilePurpose =
+  | 'resource'
+  | 'exam_question_image'
+  | 'exam_answer'
+  | 'assignment_submission';
+
+export type FileRefType = 'resource' | 'exam' | 'exam_attempt' | 'submission';
+
+export type FileKind = 'image' | 'pdf' | 'office' | 'archive' | 'text';
+
+// Information about an uploaded file. The bytes live on disk under a random
+// name (storageKey); nothing the user typed is ever part of a path.
+export interface ClassFile {
+  _id: ObjectId;
+  purpose: FilePurpose;
+  // Who uploaded it (class user id).
+  ownerId: string;
+  batchId: ObjectId;
+  // Student uploads belong to one exam / assignment.
+  examId?: ObjectId;
+  assignmentId?: ObjectId;
+  // Set once the file is attached to a resource, exam, answer or submission.
+  // A file without a reference is removed after a day.
+  refType?: FileRefType;
+  refId?: ObjectId;
+  originalName: string;
+  // Decided from the content of the file, not from what the browser said.
+  mime: string;
+  ext: string;
+  kind: FileKind;
+  size: number;
+  sha256: string;
+  storageKey: string;
+  createdAt: Date;
+  attachedAt?: Date;
+}
+
+// What the browser gets back.
+export interface ClassFileInfo {
+  id: string;
+  name: string;
+  size: number;
+  mime: string;
+  kind: FileKind;
+}

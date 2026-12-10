@@ -5,6 +5,8 @@
 'use client';
 
 import type { ExamAnswer, ExamPaperQuestion } from '@/lib/class/classAssessApi';
+import type { FileInfo } from '@/lib/class/classFilesApi';
+import FileUploader from '../shared/FileUploader';
 
 const LIMITS = { short: 500, long: 5000, code: 8000, file: 500 } as const;
 
@@ -13,15 +15,24 @@ const textBox =
 
 const isLink = (value: string) => /^https?:\/\//i.test(value.trim());
 
+const fileIdOf = (value: string) => /^file:([a-f0-9]{24})$/.exec(value)?.[1] ?? null;
+
 export default function ExamQuestionInput({
   question,
   index,
   value,
+  examId,
+  files,
+  onFile,
   onChange,
 }: {
   question: ExamPaperQuestion;
   index: number;
   value: ExamAnswer | undefined;
+  examId: string;
+  // Name and size of uploaded answers, by file id.
+  files: Record<string, FileInfo>;
+  onFile: (file: FileInfo) => void;
   // null = the answer was cleared.
   onChange: (value: ExamAnswer | null) => void;
 }) {
@@ -90,8 +101,27 @@ export default function ExamQuestionInput({
   }
 
   if (type === 'file') {
+    const fileId = fileIdOf(text);
+    const info: FileInfo | null = fileId
+      ? files[fileId] ?? { id: fileId, name: 'Uploaded file', size: 0, mime: '', kind: 'archive' }
+      : null;
+
     return (
-      <div className="mt-3">
+      <div className="mt-3 space-y-3">
+        <FileUploader
+          purpose="exam_answer"
+          context={{ examId }}
+          value={info}
+          deleteOnRemove={false}
+          label="Upload your file"
+          onChange={(file) => {
+            if (file) onFile(file);
+            onChange(file ? `file:${file.id}` : null);
+          }}
+        />
+
+        {!fileId && (
+          <div>
         <input
           type="url"
           value={text}
@@ -102,9 +132,11 @@ export default function ExamQuestionInput({
           className={textBox}
         />
         <p className="mt-1 text-xs text-slate-400">
-          Upload your file to Google Drive (or similar), allow your teacher to view it, and paste the link here.
+          Or paste a link (Google Drive, GitHub...) and allow your teacher to view it.
         </p>
         {text && !isLink(text) && <p className="mt-1 text-xs text-amber-700">The link should start with https://</p>}
+          </div>
+        )}
       </div>
     );
   }

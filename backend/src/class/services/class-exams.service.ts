@@ -44,6 +44,8 @@ import {
 } from '../utils/class-exam-helpers';
 import { ClassAuditService } from './class-audit.service';
 import { ClassBatchAccessService } from './class-batch-access.service';
+import { ClassFilesService } from './class-files.service';
+import { parseFileRef } from '../utils/class-file-helpers';
 
 // Answers are accepted a little after the deadline (network delay).
 const SAVE_GRACE_MS = 5 * 1000;
@@ -55,6 +57,7 @@ export class ClassExamsService {
     private readonly db: ClassDatabaseService,
     private readonly audit: ClassAuditService,
     private readonly access: ClassBatchAccessService,
+    private readonly files: ClassFilesService,
   ) {}
 
   /* ------------------------------------------------------------ shape */
@@ -165,11 +168,12 @@ export class ClassExamsService {
         marks: question.marks,
       };
 
-      const image = question.imageUrl?.trim();
+      const image = question.imageFileId ? '' : question.imageUrl?.trim();
       const explanation = question.explanation?.trim();
       const language = question.language?.trim();
 
       if (image) doc.imageUrl = image;
+      if (question.imageFileId) doc.imageFileId = question.imageFileId;
       if (explanation) doc.explanation = explanation;
       if (type === 'code' && language) doc.language = language;
       if (correctIndexes) doc.correctIndexes = correctIndexes;
@@ -178,6 +182,93 @@ export class ClassExamsService {
 
       return doc;
     });
+  }
+
+  /* ------------------------------------------------------------ files */
+
+  private imageIds(questions: ExamQuestion[]) {
+    return questions.map((q) => q.imageFileId).filter(Boolean) as string[];
+  }
+
+  // The pictures must be uploaded for this batch (and be free or already
+  // belong to this exam).
+  private async checkImages(batchId: ObjectId, questions: ExamQuestion[], examId?: ObjectId) {
+    for (const id of this.imageIds(questions)) {
+      await this.files.check(
+        id,
+        { purpose: 'exam_question_image', batchId },
+        examId ? { type: 'exam', id: examId } : undefined,
+      );
+    }
+  }
+
+  private async bindImages(questions: ExamQuestion[], examId: ObjectId) {
+    for (const id of new Set(this.imageIds(questions))) {
+      await this.files.bind(new ObjectId(id), { type: 'exam', id: examId });
+    }
+  }
+
+  // "file:<id>" answers of the file questions.
+  private fileAnswerIds(
+    questions: ExamQuestion[],
+    answers: Record<string, ExamAnswer>,
+  ): string[] {
+    const ids: string[] = [];
+
+    for (const question of questions) {
+      if (typeOf(question) !== 'file') continue;
+
+      const id = parseFileRef(answers[question.id]);
+
+      if (id) ids.push(id);
+    }
+
+    return ids;
+  }
+
+  // A file answer must be a file this student uploaded for this exam.
+  private async vetFileAnswers(
+    user: ClassSessionUser,
+    exam: ClassExam,
+    attempt: ClassExamAttempt,
+    questions: ExamQuestion[],
+    input: unknown,
+  ): Promise<unknown> {
+    if (!input || typeof input !== 'object' || Array.isArray(input)) return input;
+
+    const out: Record<string, unknown> = { ...(input as Record<string, unknown>) };
+
+    for (const question of questions) {
+      if (typeOf(question) !== 'file') continue;
+      if (!Object.prototype.hasOwnProperty.call(out, question.id)) continue;
+
+      const value = out[question.id];
+
+      if (typeof value !== 'string' || !/^file:/i.test(value.trim())) continue;
+
+      const id = parseFileRef(value);
+
+      // Looks like a file but is not a valid id: ignore it.
+      if (!id) {
+        delete out[question.id];
+        continue;
+      }
+
+      await this.files.check(
+        id,
+        {
+          purpose: 'exam_answer',
+          batchId: exam.batchId,
+          ownerId: user.id,
+          examId: exam._id,
+        },
+        { type: 'exam_attempt', id: attempt._id },
+      );
+
+      out[question.id] = `file:${id}`;
+    }
+
+    return out;
   }
 
   // Total marks of one exam paper. With a random pick every question must
@@ -267,6 +358,7 @@ export class ClassExamsService {
     const batch = await this.access.manageableBatch(user, batchId);
 
     const questions = this.normalizeQuestions(dto.questions ?? []);
+    await this.checkImages(batch._id, questions);
     const startsAt = parseDate(dto.startsAt) ?? undefined;
     const endsAt = parseDate(dto.endsAt) ?? undefined;
 
@@ -313,6 +405,8 @@ export class ClassExamsService {
 
     const result = await this.db.exams().insertOne(doc);
     doc._id = result.insertedId;
+
+    await this.bindImages(questions, doc._id);
 
     await this.audit.record({
       action: 'exam.created',
@@ -388,6 +482,7 @@ export class ClassExamsService {
 
     if (dto.questions !== undefined) {
       questions = this.normalizeQuestions(dto.questions);
+      await this.checkImages(batch._id, questions, exam._id);
       set.questions = questions;
     }
 
@@ -421,6 +516,14 @@ export class ClassExamsService {
       Object.keys(unset).length ? { $set: set, $unset: unset } : { $set: set },
     );
 
+    if (dto.questions !== undefined) {
+      await this.bindImages(questions, exam._id);
+
+      const keep = new Set(this.imageIds(questions));
+
+      await this.files.discardMany(this.imageIds(exam.questions).filter((id) => !keep.has(id)));
+    }
+
     await this.audit.record({
       action: 'exam.updated',
       ...this.audit.actor(user),
@@ -446,6 +549,7 @@ export class ClassExamsService {
     }
 
     await this.db.exams().deleteOne({ _id: exam._id });
+    await this.files.discardMany(this.imageIds(exam.questions));
 
     await this.audit.record({
       action: 'exam.deleted',
@@ -564,6 +668,7 @@ export class ClassExamsService {
     const student = await this.db.users().findOne({ _id: attempt.userId });
     const questions = attemptQuestions(exam, attempt.questionIds);
     const marking = markAttempt(exam, questions, attempt.answers, attempt.manual);
+    const infos = await this.files.infoMap(this.fileAnswerIds(questions, attempt.answers));
 
     return {
       exam: {
@@ -593,6 +698,7 @@ export class ClassExamsService {
           type: typeOf(question),
           text: question.text,
           imageUrl: question.imageUrl ?? null,
+          imageFileId: question.imageFileId ?? null,
           marks: question.marks,
           options: question.options,
           language: question.language ?? null,
@@ -601,6 +707,8 @@ export class ClassExamsService {
           acceptedAnswers: question.acceptedAnswers ?? [],
           explanation: question.explanation ?? '',
           answer: isBlank(answer) ? null : answer,
+          // An uploaded file answer: name and size for the download button.
+          answerFile: infos.get(parseFileRef(answer) ?? '') ?? null,
           // Marked by the system (null = waiting for the teacher).
           earned: outcome.earned,
           correct: outcome.correct,
@@ -800,7 +908,11 @@ export class ClassExamsService {
     });
   }
 
-  private startPayload(exam: ClassExam, attempt: ClassExamAttempt) {
+  private async startPayload(exam: ClassExam, attempt: ClassExamAttempt) {
+    const answerFiles = await this.files.infoMap(
+      this.fileAnswerIds(attemptQuestions(exam, attempt.questionIds), attempt.answers),
+    );
+
     return {
       exam: {
         id: exam._id.toHexString(),
@@ -820,6 +932,7 @@ export class ClassExamsService {
           type: typeOf(q),
           text: q.text,
           imageUrl: q.imageUrl ?? null,
+          imageFileId: q.imageFileId ?? null,
           // In the order this student sees them.
           options: order ? order.map((i) => q.options[i]) : q.options,
           // The original number of each option shown (for shuffled options).
@@ -829,6 +942,8 @@ export class ClassExamsService {
         };
       }),
       answers: attempt.answers,
+      // Name and size of the uploaded answers, by file id.
+      answerFiles: Object.fromEntries(answerFiles),
       startedAt: attempt.startedAt,
       deadlineAt: attempt.deadlineAt,
       serverNow: new Date(),
@@ -935,11 +1050,26 @@ export class ClassExamsService {
       return { saved: false, finalized: true };
     }
 
-    const merged = mergeAnswers(questions, attempt.answers, answers);
+    const vetted = await this.vetFileAnswers(user, exam, attempt, questions, answers);
+    const merged = mergeAnswers(questions, attempt.answers, vetted);
 
-    await this.db
+    const written = await this.db
       .examAttempts()
       .updateOne({ _id: attempt._id, submittedAt: null }, { $set: { answers: merged } });
+
+    if ((written as { matchedCount?: number }).matchedCount === 0) {
+      return { saved: false, finalized: true };
+    }
+
+    // Uploaded answers: attach the new ones, delete the ones replaced or cleared.
+    const before = this.fileAnswerIds(questions, attempt.answers);
+    const after = this.fileAnswerIds(questions, merged);
+
+    for (const id of after.filter((x) => !before.includes(x))) {
+      await this.files.bind(new ObjectId(id), { type: 'exam_attempt', id: attempt._id });
+    }
+
+    await this.files.discardMany(before.filter((x) => !after.includes(x)));
 
     return { saved: true, finalized: false };
   }
@@ -951,6 +1081,7 @@ export class ClassExamsService {
     const score = attempt.score ?? 0;
     const total = attempt.totalMarks ?? marking.totalMarks;
     const closed = Boolean(exam.endsAt) && exam.endsAt!.getTime() < Date.now();
+    const infos = await this.files.infoMap(this.fileAnswerIds(questions, attempt.answers));
 
     return {
       exam: { id: exam._id.toHexString(), batchId: exam.batchId.toHexString(), title: exam.title },
@@ -978,10 +1109,12 @@ export class ClassExamsService {
                 type: typeOf(q),
                 text: q.text,
                 imageUrl: q.imageUrl ?? null,
+                imageFileId: q.imageFileId ?? null,
                 options: q.options,
                 marks: q.marks,
                 language: q.language ?? null,
                 yourAnswer: isBlank(answer) ? null : answer,
+                yourFile: infos.get(parseFileRef(answer) ?? '') ?? null,
                 correctIndex: q.correctIndex,
                 correctIndexes: q.correctIndexes ?? [],
                 acceptedAnswers: q.acceptedAnswers ?? [],

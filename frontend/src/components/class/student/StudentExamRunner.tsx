@@ -23,6 +23,8 @@ import {
   type ExamStart,
 } from '@/lib/class/classAssessApi';
 import ClassShell from '../shared/ClassShell';
+import type { FileInfo } from '@/lib/class/classFilesApi';
+import ClassFileImage from '../shared/ClassFileImage';
 import ExamQuestionInput from './ExamQuestionInput';
 import ExamResultView from './ExamResultView';
 import { STUDENT_NAV } from './studentNav';
@@ -45,6 +47,8 @@ function Taking({
   onDone: (result: ExamResult) => void;
 }) {
   const [answers, setAnswers] = useState<Record<string, ExamAnswer>>(exam.answers);
+  // Uploaded answers: name and size by file id.
+  const [answerFiles, setAnswerFiles] = useState<Record<string, FileInfo>>(exam.answerFiles ?? {});
   const [saveState, setSaveState] = useState<'saved' | 'saving' | 'error'>('saved');
   const [submitting, setSubmitting] = useState(false);
 
@@ -193,7 +197,11 @@ function Taking({
             <span className="shrink-0 rounded-full bg-[#F5F8FB] px-3 py-1 text-xs font-bold text-slate-600">{question.marks} mark{question.marks > 1 ? 's' : ''}</span>
           </div>
 
-          {question.imageUrl && (
+          {question.imageFileId ? (
+            <div className="mt-3">
+              <ClassFileImage id={question.imageFileId} alt={`Picture for question ${index + 1}`} className="max-h-80 max-w-full rounded-xl border border-slate-200 object-contain" />
+            </div>
+          ) : question.imageUrl && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={question.imageUrl} alt={`Picture for question ${index + 1}`} referrerPolicy="no-referrer" loading="lazy" className="mt-3 max-h-80 max-w-full rounded-xl border border-slate-200 object-contain" />
           )}
@@ -202,6 +210,9 @@ function Taking({
             question={question}
             index={index}
             value={answers[question.id]}
+            examId={exam.exam.id}
+            files={answerFiles}
+            onFile={(file) => setAnswerFiles((current) => ({ ...current, [file.id]: file }))}
             onChange={(value) => change(question.id, value)}
           />
         </fieldset>

@@ -6,10 +6,14 @@ import { useState, type FormEvent } from 'react';
 import toast from 'react-hot-toast';
 import { FiExternalLink } from 'react-icons/fi';
 
+import type { FileInfo } from '@/lib/class/classFilesApi';
+
 import { apiError } from '@/lib/class/classApi';
 import { submitAssignment, type StudentAssignment } from '@/lib/class/classAssessApi';
 import { formatDhaka } from '@/lib/class/dhakaTime';
 import { Pill } from '../assess/AssessUi';
+import FileDownloadButton from '../shared/FileDownloadButton';
+import FileUploader from '../shared/FileUploader';
 import ModalFrame, { Field, FormButtons, FormError, inputClass } from '../shared/ModalFrame';
 
 export default function AssignmentSubmitModal({
@@ -27,6 +31,7 @@ export default function AssignmentSubmitModal({
 
   const [text, setText] = useState(sub?.text ?? '');
   const [link, setLink] = useState(sub?.link ?? '');
+  const [file, setFile] = useState<FileInfo | null>(sub?.file ?? null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -35,8 +40,8 @@ export default function AssignmentSubmitModal({
 
     if (saving || readOnly) return;
 
-    if (!text.trim() && !link.trim()) {
-      setError('Write your answer or add a link.');
+    if (!text.trim() && !link.trim() && !file) {
+      setError('Write your answer, add a link or attach a file.');
       return;
     }
 
@@ -44,7 +49,11 @@ export default function AssignmentSubmitModal({
     setError('');
 
     try {
-      await submitAssignment(assignment.id, { text: text.trim(), link: link.trim() });
+      await submitAssignment(assignment.id, {
+        text: text.trim(),
+        link: link.trim(),
+        ...(file ? { fileId: file.id } : {}),
+      });
       toast.success(sub ? 'Submission updated' : 'Submitted');
       onSaved();
     } catch (err) {
@@ -106,6 +115,28 @@ export default function AssignmentSubmitModal({
       <Field label="Link (optional, https)">
         <input type="url" maxLength={500} disabled={readOnly} value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://drive.google.com/..." className={inputClass} />
       </Field>
+
+      <div>
+        <span className="mb-2 block text-sm font-semibold text-slate-700">Attach a file (optional)</span>
+        {readOnly ? (
+          sub?.file ? (
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-[#F5F8FB] px-4 py-3">
+              <span className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-800">{sub.file.name}</span>
+              <FileDownloadButton file={sub.file} />
+            </div>
+          ) : (
+            <p className="text-xs text-slate-400">No file attached.</p>
+          )
+        ) : (
+          <FileUploader
+            purpose="assignment_submission"
+            context={{ assignmentId: assignment.id }}
+            value={file}
+            onChange={setFile}
+            label="Choose a file"
+          />
+        )}
+      </div>
 
       {readOnly && sub?.link && (
         <a href={sub.link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 break-all text-sm font-semibold text-[#3A5A78] hover:underline">

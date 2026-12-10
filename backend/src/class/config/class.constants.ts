@@ -24,6 +24,7 @@ export const CLASS_COLLECTIONS = {
   notificationState: 'class_notification_state',
   students: 'class_students',
   counters: 'class_counters',
+  files: 'class_files',
 } as const;
 
 export const CLASS_COOKIE = 'class_token';
@@ -39,7 +40,7 @@ export type ClassRole = (typeof CLASS_ROLES)[number];
 
 export const CLASS_ALLOWED_ORIGINS = [
   'https://workshop.researchustad.org',
-  'http://localhost:3000',
+  'http://localhost:3003',
 ];
 
 export const CLASS_SESSION_SECONDS = 8 * 60 * 60;
