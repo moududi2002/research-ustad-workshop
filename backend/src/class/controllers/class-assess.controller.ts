@@ -24,6 +24,7 @@ import { ClassPermissions, ClassRoles } from '../auth/class-roles.decorator';
 import {
   CreateAssignmentDto,
   CreateExamDto,
+  GradeExamAttemptDto,
   GradeSubmissionDto,
   UpdateAssignmentDto,
   UpdateExamDto,
@@ -114,6 +115,28 @@ export class ClassAssessController {
   @ClassPermissions('exams.manage')
   attempts(@Param('id') id: string, @Req() req: Request) {
     return this.exams.attempts(userOf(req), id);
+  }
+
+  // Reading and marking the answers of one student is evaluation.
+  @Get('exams/:id/attempts/:userId')
+  @ClassPermissions('evaluation.manage')
+  attemptDetail(
+    @Param('id') id: string,
+    @Param('userId') userId: string,
+    @Req() req: Request,
+  ) {
+    return this.exams.attemptDetail(userOf(req), id, userId);
+  }
+
+  @Patch('exams/:id/attempts/:userId/grade')
+  @ClassPermissions('evaluation.manage')
+  gradeAttempt(
+    @Param('id') id: string,
+    @Param('userId') userId: string,
+    @Body() dto: GradeExamAttemptDto,
+    @Req() req: Request,
+  ) {
+    return this.exams.grade(userOf(req), id, userId, dto, ipOf(req));
   }
 
   /* -------------------------------------------------------- assignments */

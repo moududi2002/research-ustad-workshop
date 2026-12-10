@@ -257,6 +257,38 @@ export class ClassNotificationsService {
           href: `/class/student/courses/${s.batchId.toHexString()}/work`,
         });
       }
+
+      // Written exam answers that a teacher has now marked.
+      const gradedAttempts = await this.db
+        .examAttempts()
+        .find({ userId: me, gradedAt: { $gte: since } })
+        .sort({ gradedAt: -1 })
+        .limit(20)
+        .toArray();
+
+      if (gradedAttempts.length) {
+        const examDocs = await this.db
+          .exams()
+          .find({ _id: { $in: gradedAttempts.map((a) => a.examId) }, status: 'published' })
+          .toArray();
+
+        const examById = new Map(examDocs.map((e) => [e._id.toHexString(), e]));
+
+        for (const a of gradedAttempts) {
+          const exam = examById.get(a.examId.toHexString());
+
+          if (!exam || !ids.some((id) => id.equals(a.batchId))) continue;
+
+          items.push({
+            key: `examgraded:${a._id.toHexString()}`,
+            type: 'graded',
+            title: exam.title,
+            text: `Exam result ready · ${a.score ?? 0} / ${a.totalMarks ?? exam.totalMarks}`,
+            at: a.gradedAt as Date,
+            href: `/class/student/exams/${exam._id.toHexString()}?result=1`,
+          });
+        }
+      }
     }
 
     const certificates = await this.db

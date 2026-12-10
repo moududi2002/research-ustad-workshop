@@ -1,18 +1,51 @@
 // backend/src/class/types/class-assess.types.ts
 //
-// Exams (multiple choice, auto-graded), assignments (text / link, graded by
+// Exams (many question types, auto and manual marking), assignments (text / link, graded by
 // a teacher) and their results.
 
 import { ObjectId } from 'mongodb';
 
 export type PublishStatus = 'draft' | 'published';
 
+export type ExamQuestionType =
+  | 'single'
+  | 'multiple'
+  | 'truefalse'
+  | 'short'
+  | 'long'
+  | 'code'
+  | 'file';
+
+// single/truefalse: option number, multiple: option numbers,
+// short/long/code: text, file: a link to the file.
+export type ExamAnswer = number | number[] | string;
+
+// Types a teacher has to read and mark (unless a short answer has accepted
+// answers to compare with).
+export const MANUAL_TYPES: ExamQuestionType[] = ['long', 'code', 'file'];
+
 export interface ExamQuestion {
   // Stable id, so answers keep pointing to the right question after edits.
   id: string;
+  // Older exams have no type: they are single choice.
+  type?: ExamQuestionType;
   text: string;
+  // An optional picture shown with the question (https link).
+  imageUrl?: string;
+  // single / multiple / truefalse only; empty for written types.
   options: string[];
+  // single / truefalse.
   correctIndex: number;
+  // multiple.
+  correctIndexes?: number[];
+  // multiple: part of the marks for a part-correct answer (no negative).
+  partialCredit?: boolean;
+  // short: answers that are marked right automatically (any case).
+  acceptedAnswers?: string[];
+  // code: label shown to the student (for example "Python").
+  language?: string;
+  // Shown in the review.
+  explanation?: string;
   marks: number;
 }
 
@@ -32,9 +65,21 @@ export interface ClassExam {
   passMarks: number;
   // Show the correct answers after the student has submitted and the exam is closed.
   showAnswers: boolean;
+  // Part of a question's marks taken off for a wrong answer (0 = off, 0.25 ...).
+  negativeMarking?: number;
+  // Every student gets the questions / options in a different order.
+  shuffleQuestions?: boolean;
+  shuffleOptions?: boolean;
+  // Every student gets this many questions picked at random from the pool.
+  questionPoolSize?: number;
   createdBy?: string;
   createdAt: Date;
   updatedAt: Date;
+}
+
+export interface ManualGrade {
+  marks: number;
+  feedback?: string;
 }
 
 export interface ClassExamAttempt {
@@ -46,13 +91,23 @@ export interface ClassExamAttempt {
   startedAt: Date;
   // Server side time limit: start + duration, never after the exam closes.
   deadlineAt: Date;
-  // questionId -> chosen option index
-  answers: Record<string, number>;
+  // questionId -> answer
+  answers: Record<string, ExamAnswer>;
+  // The questions this student got, in order (random pick / order).
+  questionIds?: string[];
+  // questionId -> original option numbers in the order shown.
+  optionOrder?: Record<string, number[]>;
   // null while the student is still writing.
   submittedAt: Date | null;
   score?: number;
   totalMarks?: number;
   autoSubmitted?: boolean;
+  // Marks given by a teacher, by question (also overrides an automatic mark).
+  manual?: Record<string, ManualGrade>;
+  // pending = a teacher still has to read some answers. Missing = done.
+  evaluation?: 'pending' | 'done';
+  gradedBy?: string;
+  gradedAt?: Date;
 }
 
 export interface ClassAssignment {

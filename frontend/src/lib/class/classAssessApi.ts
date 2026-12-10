@@ -22,11 +22,44 @@ export async function listAssessBatches() {
 
 /* ------------------------------------------------------------ exams */
 
+export type ExamQuestionType =
+  | 'single'
+  | 'multiple'
+  | 'truefalse'
+  | 'short'
+  | 'long'
+  | 'code'
+  | 'file';
+
+// single/truefalse: option number, multiple: option numbers, others: text.
+export type ExamAnswer = number | number[] | string;
+
+export const QUESTION_TYPE_LABEL: Record<ExamQuestionType, string> = {
+  single: 'Single choice',
+  multiple: 'Multiple select',
+  truefalse: 'True / False',
+  short: 'Short answer',
+  long: 'Long answer',
+  code: 'Code',
+  file: 'File (link)',
+};
+
+// Written answers are read and marked by a teacher.
+export const needsTeacherType = (type: ExamQuestionType) =>
+  type === 'long' || type === 'code' || type === 'file';
+
 export interface ExamQuestion {
   id: string;
+  type: ExamQuestionType;
   text: string;
+  imageUrl?: string;
   options: string[];
   correctIndex: number;
+  correctIndexes?: number[];
+  partialCredit?: boolean;
+  acceptedAnswers?: string[];
+  language?: string;
+  explanation?: string;
   marks: number;
 }
 
@@ -42,6 +75,10 @@ export interface ManagedExam {
   totalMarks: number;
   passMarks: number;
   showAnswers: boolean;
+  negativeMarking: number;
+  shuffleQuestions: boolean;
+  shuffleOptions: boolean;
+  questionPoolSize: number;
   questionCount: number;
   questions: ExamQuestion[];
   attemptCount: number;
@@ -55,8 +92,25 @@ export interface ExamBody {
   endsAt: string | null;
   passMarks: number;
   showAnswers: boolean;
+  negativeMarking: number;
+  shuffleQuestions: boolean;
+  shuffleOptions: boolean;
+  questionPoolSize: number;
   status: PublishStatus;
-  questions: { id?: string; text: string; options: string[]; correctIndex: number; marks: number }[];
+  questions: {
+    id?: string;
+    type: ExamQuestionType;
+    text: string;
+    imageUrl?: string;
+    options?: string[];
+    correctIndex?: number;
+    correctIndexes?: number[];
+    partialCredit?: boolean;
+    acceptedAnswers?: string[];
+    language?: string;
+    explanation?: string;
+    marks: number;
+  }[];
 }
 
 export async function getManagedExams(batchId: string) {
@@ -84,8 +138,10 @@ export interface ExamAttemptRow {
   userId: string;
   fullName: string;
   studentId: string | null;
-  state: 'not_started' | 'in_progress' | 'submitted';
+  state: 'not_started' | 'in_progress' | 'submitted' | 'needs_review';
   score: number | null;
+  provisionalScore: number | null;
+  pendingCount: number;
   percent: number | null;
   passed: boolean | null;
   submittedAt: string | null;
@@ -97,6 +153,7 @@ export interface ExamAttempts {
   summary: {
     students: number;
     submitted: number;
+    needsReview: number;
     average: number | null;
     highest: number | null;
     lowest: number | null;
@@ -106,6 +163,57 @@ export interface ExamAttempts {
 
 export async function getExamAttempts(id: string) {
   const { data } = await classApi.get<ExamAttempts>(`/assess/exams/${id}/attempts`);
+  return data;
+}
+
+/* --------------------------------------------------- manual evaluation */
+
+export interface AttemptQuestion {
+  id: string;
+  type: ExamQuestionType;
+  text: string;
+  imageUrl: string | null;
+  marks: number;
+  options: string[];
+  language: string | null;
+  correctIndex: number;
+  correctIndexes: number[];
+  acceptedAnswers: string[];
+  explanation: string;
+  answer: ExamAnswer | null;
+  // The mark so far (null = waiting for the teacher).
+  earned: number | null;
+  correct: boolean | null;
+  graded: boolean;
+  feedback: string;
+  needsGrading: boolean;
+}
+
+export interface AttemptDetail {
+  exam: { id: string; title: string; totalMarks: number; passMarks: number; negativeMarking: number };
+  student: { userId: string; fullName: string; studentId: string | null };
+  submittedAt: string;
+  autoSubmitted: boolean;
+  evaluation: 'pending' | 'done';
+  score: number;
+  pendingCount: number;
+  questions: AttemptQuestion[];
+}
+
+export async function getAttemptDetail(examId: string, userId: string) {
+  const { data } = await classApi.get<AttemptDetail>(`/assess/exams/${examId}/attempts/${userId}`);
+  return data;
+}
+
+export async function gradeAttempt(
+  examId: string,
+  userId: string,
+  grades: { questionId: string; marks: number; feedback?: string }[],
+) {
+  const { data } = await classApi.patch<AttemptDetail>(
+    `/assess/exams/${examId}/attempts/${userId}/grade`,
+    { grades },
+  );
   return data;
 }
 
@@ -227,6 +335,8 @@ export interface StudentExamRow {
   totalMarks: number;
   questionCount: number;
   state: StudentExamState;
+  // A written answer is waiting for a teacher.
+  pending: boolean;
   score: number | null;
   passed: boolean | null;
 }
@@ -236,10 +346,31 @@ export async function getStudentExams(batchId: string) {
   return data.rows;
 }
 
+export interface ExamPaperQuestion {
+  id: string;
+  type: ExamQuestionType;
+  text: string;
+  imageUrl: string | null;
+  // In the order this student sees them.
+  options: string[];
+  // Original number of each shown option (answers use these numbers).
+  optionIndexes?: number[];
+  language: string | null;
+  marks: number;
+}
+
 export interface ExamStart {
-  exam: { id: string; batchId: string; title: string; description: string; durationMinutes: number; totalMarks: number };
-  questions: { id: string; text: string; options: string[]; marks: number }[];
-  answers: Record<string, number>;
+  exam: {
+    id: string;
+    batchId: string;
+    title: string;
+    description: string;
+    durationMinutes: number;
+    totalMarks: number;
+    negativeMarking: number;
+  };
+  questions: ExamPaperQuestion[];
+  answers: Record<string, ExamAnswer>;
   startedAt: string;
   deadlineAt: string;
   serverNow: string;
@@ -250,7 +381,10 @@ export async function startExam(id: string) {
   return data;
 }
 
-export async function saveExamAnswers(id: string, answers: Record<string, number>) {
+// Only the changed answers are sent. null clears an answer.
+export type AnswerChanges = Record<string, ExamAnswer | null>;
+
+export async function saveExamAnswers(id: string, answers: AnswerChanges) {
   const { data } = await classApi.put<{ saved: boolean; finalized: boolean }>(
     `/learn/exams/${id}/answers`,
     { answers },
@@ -258,28 +392,41 @@ export async function saveExamAnswers(id: string, answers: Record<string, number
   return data;
 }
 
+export interface ExamReviewItem {
+  id: string;
+  type: ExamQuestionType;
+  text: string;
+  imageUrl: string | null;
+  options: string[];
+  marks: number;
+  language: string | null;
+  yourAnswer: ExamAnswer | null;
+  correctIndex: number;
+  correctIndexes: number[];
+  acceptedAnswers: string[];
+  explanation: string;
+  correct: boolean | null;
+  earned: number;
+  feedback: string;
+}
+
 export interface ExamResult {
   exam: { id: string; batchId: string; title: string };
-  score: number;
+  // true = a teacher is still reading the written answers.
+  pending: boolean;
+  pendingCount: number;
+  score: number | null;
+  provisionalScore: number | null;
   totalMarks: number;
-  percent: number;
+  percent: number | null;
   passed: boolean | null;
   submittedAt: string;
   autoSubmitted: boolean;
-  review:
-    | {
-        id: string;
-        text: string;
-        options: string[];
-        marks: number;
-        yourAnswer: number | null;
-        correctIndex: number;
-        earned: number;
-      }[]
-    | null;
+  review: ExamReviewItem[] | null;
+  teacherFeedback: { id: string; text: string; marks: number; earned: number; feedback: string }[];
 }
 
-export async function submitExam(id: string, answers: Record<string, number>) {
+export async function submitExam(id: string, answers: AnswerChanges) {
   const { data } = await classApi.post<ExamResult>(`/learn/exams/${id}/submit`, { answers });
   return data;
 }
@@ -325,7 +472,7 @@ export async function submitAssignment(id: string, body: { text: string; link: s
 }
 
 export interface MyResults {
-  exams: { id: string; title: string; totalMarks: number; score: number | null; passed: boolean | null }[];
+  exams: { id: string; title: string; totalMarks: number; pending?: boolean; score: number | null; passed: boolean | null }[];
   assignments: {
     id: string;
     title: string;

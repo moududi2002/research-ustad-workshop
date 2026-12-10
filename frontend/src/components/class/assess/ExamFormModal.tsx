@@ -1,12 +1,13 @@
 // frontend/src/components/class/assess/ExamFormModal.tsx
 //
-// Create / edit an exam with its multiple choice questions.
+// Create / edit an exam: settings (time, random, negative marking) and
+// questions of every type.
 
 'use client';
 
 import { useState, type FormEvent } from 'react';
 import toast from 'react-hot-toast';
-import { FiArrowDown, FiArrowUp, FiPlus, FiTrash2 } from 'react-icons/fi';
+import { FiPlus } from 'react-icons/fi';
 
 import { apiError } from '@/lib/class/classApi';
 import {
@@ -17,25 +18,21 @@ import {
 } from '@/lib/class/classAssessApi';
 import { fromDhakaInput, toDhakaInput } from '@/lib/class/dhakaTime';
 import ModalFrame, { Field, FormButtons, FormError, inputClass } from '../shared/ModalFrame';
+import ExamQuestionEditor, {
+  blankQuestion,
+  fromQuestion,
+  questionBody,
+  questionProblem,
+  type DraftQuestion,
+} from './ExamQuestionEditor';
 
-interface DraftQuestion {
-  key: number;
-  id?: string;
-  text: string;
-  options: string[];
-  correctIndex: number;
-  marks: number;
-}
-
-let counter = 0;
-
-const blankQuestion = (): DraftQuestion => ({
-  key: ++counter,
-  text: '',
-  options: ['', '', '', ''],
-  correctIndex: 0,
-  marks: 1,
-});
+const NEGATIVE_CHOICES = [
+  { value: 0, label: 'Off (no marks taken off)' },
+  { value: 0.25, label: '1/4 of the marks for a wrong answer' },
+  { value: 0.33, label: '1/3 of the marks for a wrong answer' },
+  { value: 0.5, label: '1/2 of the marks for a wrong answer' },
+  { value: 1, label: 'Full marks for a wrong answer' },
+];
 
 export default function ExamFormModal({
   batchId,
@@ -60,45 +57,24 @@ export default function ExamFormModal({
   const [passMarks, setPassMarks] = useState(String(exam?.passMarks ?? 0));
   const [showAnswers, setShowAnswers] = useState(exam?.showAnswers ?? false);
   const [status, setStatus] = useState<PublishStatus>(exam?.status ?? 'draft');
+  const [negative, setNegative] = useState(exam?.negativeMarking ?? 0);
+  const [shuffleQuestions, setShuffleQuestions] = useState(exam?.shuffleQuestions ?? false);
+  const [shuffleOptions, setShuffleOptions] = useState(exam?.shuffleOptions ?? false);
+  const [pool, setPool] = useState(String(exam?.questionPoolSize ?? 0));
   const [questions, setQuestions] = useState<DraftQuestion[]>(
-    exam?.questions.length
-      ? exam.questions.map((q) => ({ ...q, key: ++counter }))
-      : [blankQuestion()],
+    exam?.questions.length ? exam.questions.map(fromQuestion) : [blankQuestion()],
   );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  const total = questions.reduce((sum, q) => sum + (Number(q.marks) || 0), 0);
+  const poolSize = Number(pool) || 0;
+  const randomPick = poolSize > 0 && poolSize < questions.length;
+  const sumMarks = questions.reduce((sum, q) => sum + (Number(q.marks) || 0), 0);
+  // With a random pick every student gets this many questions of equal marks.
+  const total = randomPick ? poolSize * (Number(questions[0]?.marks) || 0) : sumMarks;
 
   const patch = (key: number, change: Partial<DraftQuestion>) =>
     setQuestions((rows) => rows.map((q) => (q.key === key ? { ...q, ...change } : q)));
-
-  const setOption = (key: number, index: number, value: string) =>
-    setQuestions((rows) =>
-      rows.map((q) =>
-        q.key === key ? { ...q, options: q.options.map((o, i) => (i === index ? value : o)) } : q,
-      ),
-    );
-
-  const addOption = (key: number) =>
-    setQuestions((rows) =>
-      rows.map((q) => (q.key === key && q.options.length < 6 ? { ...q, options: [...q.options, ''] } : q)),
-    );
-
-  const removeOption = (key: number, index: number) =>
-    setQuestions((rows) =>
-      rows.map((q) => {
-        if (q.key !== key || q.options.length <= 2) return q;
-
-        const options = q.options.filter((_, i) => i !== index);
-        let correct = q.correctIndex;
-
-        if (index === correct) correct = 0;
-        else if (index < correct) correct -= 1;
-
-        return { ...q, options, correctIndex: correct };
-      }),
-    );
 
   const move = (index: number, step: number) =>
     setQuestions((rows) => {
@@ -113,17 +89,18 @@ export default function ExamFormModal({
     });
 
   function validate(): string {
-    if (locked) return '';
+    if (!locked) {
+      for (let i = 0; i < questions.length; i += 1) {
+        const problem = questionProblem(questions[i], i);
 
-    for (let i = 0; i < questions.length; i += 1) {
-      const q = questions[i];
-      const label = `Question ${i + 1}`;
-      const options = q.options.map((o) => o.trim());
+        if (problem) return problem;
+      }
 
-      if (q.text.trim().length < 3) return `${label}: write the question.`;
-      if (options.some((o) => !o)) return `${label}: fill every option (or remove the empty one).`;
-      if (new Set(options.map((o) => o.toLowerCase())).size !== options.length) return `${label}: two options are the same.`;
-      if (!(Number(q.marks) >= 1)) return `${label}: marks must be at least 1.`;
+      if (poolSize > questions.length) return `The random pick (${poolSize}) is more than the number of questions (${questions.length}).`;
+
+      if (randomPick && questions.some((q) => Number(q.marks) !== Number(questions[0].marks))) {
+        return 'A random pick needs the same marks for every question.';
+      }
     }
 
     if (status === 'published' && questions.length === 0) return 'Add at least one question before publishing.';
@@ -155,17 +132,16 @@ export default function ExamFormModal({
       endsAt: fromDhakaInput(endsAt),
       passMarks: Number(passMarks) || 0,
       showAnswers,
+      shuffleQuestions,
+      shuffleOptions,
       status,
     };
 
+    // Once students have started, the paper and the marking rules are fixed.
     if (!locked) {
-      body.questions = questions.map((q) => ({
-        ...(q.id ? { id: q.id } : {}),
-        text: q.text.trim(),
-        options: q.options.map((o) => o.trim()),
-        correctIndex: q.correctIndex,
-        marks: Number(q.marks),
-      }));
+      body.negativeMarking = negative;
+      body.questionPoolSize = poolSize;
+      body.questions = questions.map(questionBody);
     }
 
     try {
@@ -227,15 +203,39 @@ export default function ExamFormModal({
             <span className="block text-xs text-slate-500">Needs a closing time, so nobody can pass the answers on.</span>
           </span>
         </label>
+
+        <Field label="Negative marking">
+          <select value={negative} disabled={locked} onChange={(e) => setNegative(Number(e.target.value))} className={inputClass}>
+            {NEGATIVE_CHOICES.map((c) => (
+              <option key={c.value} value={c.value}>{c.label}</option>
+            ))}
+          </select>
+          <span className="mt-1 block text-xs text-slate-500">Applies to choice questions and short answers that are checked automatically. Blank answers lose nothing.</span>
+        </Field>
+
+        <Field label="Random pick (questions per student)">
+          <input type="number" min={0} max={100} disabled={locked} value={pool} onChange={(e) => setPool(e.target.value)} className={inputClass} />
+          <span className="mt-1 block text-xs text-slate-500">0 = everyone gets every question. Otherwise each student gets this many random questions; all questions need the same marks.</span>
+        </Field>
+
+        <label className="flex items-start gap-3 rounded-xl bg-[#F5F8FB] p-3 text-sm text-slate-700">
+          <input type="checkbox" checked={shuffleQuestions} onChange={(e) => setShuffleQuestions(e.target.checked)} className="mt-1 h-4 w-4 accent-[#3A5A78]" />
+          <span>Shuffle the order of questions for each student.</span>
+        </label>
+
+        <label className="flex items-start gap-3 rounded-xl bg-[#F5F8FB] p-3 text-sm text-slate-700">
+          <input type="checkbox" checked={shuffleOptions} onChange={(e) => setShuffleOptions(e.target.checked)} className="mt-1 h-4 w-4 accent-[#3A5A78]" />
+          <span>Shuffle the options of choice questions for each student.</span>
+        </label>
       </div>
 
       <div className="border-t border-slate-100 pt-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="font-display text-lg font-extrabold text-[#263D55]">
-            Questions <span className="text-sm font-semibold text-slate-400">({questions.length} · {total} marks)</span>
+            Questions <span className="text-sm font-semibold text-slate-400">({questions.length} · {total} marks{randomPick ? ` per student, ${poolSize} picked at random` : ''})</span>
           </h3>
           {!locked && (
-            <button type="button" onClick={() => setQuestions((rows) => [...rows, blankQuestion()])} disabled={questions.length >= 100} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-[#3A5A78] hover:bg-slate-50 disabled:opacity-50">
+            <button type="button" onClick={() => setQuestions((rows) => [...rows, blankQuestion(rows[rows.length - 1]?.type ?? 'single')])} disabled={questions.length >= 100} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-[#3A5A78] hover:bg-slate-50 disabled:opacity-50">
               <FiPlus aria-hidden="true" /> Add question
             </button>
           )}
@@ -243,75 +243,23 @@ export default function ExamFormModal({
 
         {locked && (
           <p className="mt-3 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-800">
-            {exam.attemptCount} student(s) already started this exam, so the questions cannot be changed.
-            You can still edit the title, time and status.
+            {exam.attemptCount} student(s) already started this exam, so the questions and the marking rules cannot be changed.
+            You can still edit the title, time, status and shuffle options.
           </p>
         )}
 
         <ol className="mt-4 space-y-4">
           {questions.map((q, index) => (
-            <li key={q.key} className="rounded-2xl border border-slate-200 bg-[#F5F8FB] p-4">
-              <div className="flex items-center justify-between gap-3">
-                <p className="text-[11px] font-bold uppercase tracking-widest text-[#B07468]">Question {index + 1}</p>
-                {!locked && (
-                  <div className="flex gap-1">
-                    <button type="button" onClick={() => move(index, -1)} disabled={index === 0} aria-label="Move up" className="rounded-lg p-2 text-slate-500 hover:bg-white disabled:opacity-30"><FiArrowUp /></button>
-                    <button type="button" onClick={() => move(index, 1)} disabled={index === questions.length - 1} aria-label="Move down" className="rounded-lg p-2 text-slate-500 hover:bg-white disabled:opacity-30"><FiArrowDown /></button>
-                    <button type="button" onClick={() => setQuestions((rows) => rows.filter((x) => x.key !== q.key))} aria-label="Remove question" className="rounded-lg p-2 text-red-500 hover:bg-white"><FiTrash2 /></button>
-                  </div>
-                )}
-              </div>
-
-              <textarea
-                rows={2}
-                maxLength={500}
-                disabled={locked}
-                value={q.text}
-                onChange={(e) => patch(q.key, { text: e.target.value })}
-                placeholder="Write the question"
-                aria-label={`Question ${index + 1} text`}
-                className={`${inputClass} mt-2`}
-              />
-
-              <div className="mt-3 space-y-2">
-                {q.options.map((option, optionIndex) => (
-                  <div key={optionIndex} className="flex items-center gap-2">
-                    <input
-                      type="radio"
-                      name={`correct-${q.key}`}
-                      checked={q.correctIndex === optionIndex}
-                      disabled={locked}
-                      onChange={() => patch(q.key, { correctIndex: optionIndex })}
-                      aria-label={`Option ${optionIndex + 1} is correct`}
-                      className="h-4 w-4 shrink-0 accent-emerald-600"
-                    />
-                    <input
-                      maxLength={200}
-                      disabled={locked}
-                      value={option}
-                      onChange={(e) => setOption(q.key, optionIndex, e.target.value)}
-                      placeholder={`Option ${optionIndex + 1}`}
-                      aria-label={`Question ${index + 1} option ${optionIndex + 1}`}
-                      className={inputClass}
-                    />
-                    {!locked && q.options.length > 2 && (
-                      <button type="button" onClick={() => removeOption(q.key, optionIndex)} aria-label="Remove option" className="rounded-lg p-2 text-slate-400 hover:bg-white hover:text-red-500"><FiTrash2 /></button>
-                    )}
-                  </div>
-                ))}
-              </div>
-
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                {!locked && q.options.length < 6 ? (
-                  <button type="button" onClick={() => addOption(q.key)} className="text-xs font-bold text-[#3A5A78] hover:underline">+ Add option</button>
-                ) : <span />}
-                <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
-                  Marks
-                  <input type="number" min={1} max={100} disabled={locked} value={q.marks} onChange={(e) => patch(q.key, { marks: Number(e.target.value) })} className="w-20 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm outline-none" />
-                </label>
-              </div>
-              <p className="mt-2 text-[11px] text-slate-400">Select the round button of the correct option.</p>
-            </li>
+            <ExamQuestionEditor
+              key={q.key}
+              q={q}
+              index={index}
+              count={questions.length}
+              locked={locked}
+              onChange={(change) => patch(q.key, change)}
+              onMove={(step) => move(index, step)}
+              onRemove={() => setQuestions((rows) => rows.filter((x) => x.key !== q.key))}
+            />
           ))}
         </ol>
       </div>

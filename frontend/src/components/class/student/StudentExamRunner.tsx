@@ -17,10 +17,13 @@ import {
   saveExamAnswers,
   startExam,
   submitExam,
+  type AnswerChanges,
+  type ExamAnswer,
   type ExamResult,
   type ExamStart,
 } from '@/lib/class/classAssessApi';
 import ClassShell from '../shared/ClassShell';
+import ExamQuestionInput from './ExamQuestionInput';
 import ExamResultView from './ExamResultView';
 import { STUDENT_NAV } from './studentNav';
 
@@ -41,7 +44,7 @@ function Taking({
   exam: ExamStart;
   onDone: (result: ExamResult) => void;
 }) {
-  const [answers, setAnswers] = useState<Record<string, number>>(exam.answers);
+  const [answers, setAnswers] = useState<Record<string, ExamAnswer>>(exam.answers);
   const [saveState, setSaveState] = useState<'saved' | 'saving' | 'error'>('saved');
   const [submitting, setSubmitting] = useState(false);
 
@@ -57,12 +60,12 @@ function Taking({
     return () => window.clearInterval(timer);
   }, []);
 
-  const answersRef = useRef(answers);
-  const dirty = useRef(false);
+  // Answers changed since the last successful save. Only these are sent, so
+  // a long paper never makes the request too large.
+  const changes = useRef<AnswerChanges>({});
+  const [revision, setRevision] = useState(0);
   const finished = useRef(false);
   const examId = exam.exam.id;
-
-  answersRef.current = answers;
 
   const finish = useCallback(
     async (auto: boolean) => {
@@ -72,7 +75,7 @@ function Taking({
       setSubmitting(true);
 
       try {
-        const result = await submitExam(examId, answersRef.current);
+        const result = await submitExam(examId, { ...changes.current });
 
         if (auto) toast('Time is over. Your exam was submitted.');
 
@@ -86,17 +89,23 @@ function Taking({
     [examId, onDone],
   );
 
-  // Save the answers shortly after each change.
+  // Save the changed answers shortly after each change.
   useEffect(() => {
-    if (!dirty.current) return undefined;
+    if (revision === 0) return undefined;
 
     setSaveState('saving');
 
     const timer = window.setTimeout(() => {
-      saveExamAnswers(examId, answersRef.current)
+      const sent = { ...changes.current };
+
+      saveExamAnswers(examId, sent)
         .then((r) => {
-          dirty.current = false;
-          setSaveState('saved');
+          // Keep anything that changed again while this was being saved.
+          for (const [id, value] of Object.entries(sent)) {
+            if (JSON.stringify(changes.current[id]) === JSON.stringify(value)) delete changes.current[id];
+          }
+
+          setSaveState(Object.keys(changes.current).length ? 'saving' : 'saved');
 
           if (r.finalized && !finished.current) void finish(true);
         })
@@ -104,7 +113,7 @@ function Taking({
     }, 800);
 
     return () => window.clearTimeout(timer);
-  }, [answers, examId, finish]);
+  }, [revision, examId, finish]);
 
   // Time over -> submit.
   useEffect(() => {
@@ -126,11 +135,22 @@ function Taking({
   }, []);
 
   const answered = exam.questions.filter((q) => answers[q.id] !== undefined).length;
+  const negative = exam.exam.negativeMarking;
   const urgent = left <= 5 * 60 * 1000;
 
-  function pick(questionId: string, index: number) {
-    dirty.current = true;
-    setAnswers((current) => ({ ...current, [questionId]: index }));
+  function change(questionId: string, value: ExamAnswer | null) {
+    changes.current[questionId] = value;
+
+    setAnswers((current) => {
+      const next = { ...current };
+
+      if (value === null) delete next[questionId];
+      else next[questionId] = value;
+
+      return next;
+    });
+
+    setRevision((n) => n + 1);
   }
 
   function confirmSubmit() {
@@ -155,6 +175,12 @@ function Taking({
         </p>
       </div>
 
+      {negative > 0 && (
+        <p className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-800">
+          Negative marking: a wrong answer in a choice question takes off {negative === 1 ? 'all' : `${Math.round(negative * 100)}%`} of that question&apos;s marks. Unanswered questions lose nothing.
+        </p>
+      )}
+
       {exam.exam.description && (
         <p className="whitespace-pre-line rounded-2xl border border-slate-200 bg-white p-5 text-sm leading-6 text-slate-600 shadow-soft">{exam.exam.description}</p>
       )}
@@ -163,22 +189,21 @@ function Taking({
         <fieldset key={question.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-soft">
           <legend className="sr-only">Question {index + 1}</legend>
           <div className="flex items-start justify-between gap-3">
-            <p className="font-semibold text-slate-900"><span className="mr-2 text-slate-400">{index + 1}.</span>{question.text}</p>
+            <p className="whitespace-pre-line font-semibold text-slate-900"><span className="mr-2 text-slate-400">{index + 1}.</span>{question.text}</p>
             <span className="shrink-0 rounded-full bg-[#F5F8FB] px-3 py-1 text-xs font-bold text-slate-600">{question.marks} mark{question.marks > 1 ? 's' : ''}</span>
           </div>
 
-          <div className="mt-3 space-y-2">
-            {question.options.map((option, optionIndex) => {
-              const chosen = answers[question.id] === optionIndex;
+          {question.imageUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={question.imageUrl} alt={`Picture for question ${index + 1}`} referrerPolicy="no-referrer" loading="lazy" className="mt-3 max-h-80 max-w-full rounded-xl border border-slate-200 object-contain" />
+          )}
 
-              return (
-                <label key={optionIndex} className={`flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-sm transition ${chosen ? 'border-[#3A5A78] bg-[#3A5A78]/5 font-semibold text-[#263D55]' : 'border-slate-200 text-slate-700 hover:border-[#3A5A78]/40'}`}>
-                  <input type="radio" name={question.id} checked={chosen} onChange={() => pick(question.id, optionIndex)} className="h-4 w-4 accent-[#3A5A78]" />
-                  {option}
-                </label>
-              );
-            })}
-          </div>
+          <ExamQuestionInput
+            question={question}
+            index={index}
+            value={answers[question.id]}
+            onChange={(value) => change(question.id, value)}
+          />
         </fieldset>
       ))}
 

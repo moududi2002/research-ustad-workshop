@@ -20,6 +20,8 @@ const TONES: Record<string, string> = {
   waiting: 'bg-indigo-50 text-indigo-700',
   upcoming: 'bg-sky-50 text-sky-700',
   in_progress: 'bg-amber-50 text-amber-700',
+  needs_review: 'bg-amber-50 text-amber-700',
+  pending: 'bg-amber-50 text-amber-700',
   todo: 'bg-amber-50 text-amber-700',
   late: 'bg-amber-50 text-amber-700',
   draft: 'bg-slate-100 text-slate-600',
@@ -32,6 +34,8 @@ const TONES: Record<string, string> = {
 
 const LABELS: Record<string, string> = {
   in_progress: 'In progress',
+  needs_review: 'Needs review',
+  pending: 'Result pending',
   not_started: 'Not started',
   not_submitted: 'Not submitted',
   todo: 'To do',

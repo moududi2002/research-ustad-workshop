@@ -54,6 +54,7 @@ function ExamsTab({ rows }: { rows: StudentExamRow[] }) {
           </div>
 
           <div className="flex items-center gap-3">
+            {exam.state === 'submitted' && exam.pending && <Pill tone="pending" />}
             {exam.state === 'submitted' && exam.score !== null && (
               <p className="text-right">
                 <span className="font-display text-xl font-extrabold text-[#263D55]">{exam.score}</span>
@@ -146,7 +147,7 @@ function ResultsTab({ data }: { data: MyResults }) {
               <li key={exam.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 text-sm">
                 <span className="font-semibold text-slate-800">{exam.title}</span>
                 <span className="flex items-center gap-2">
-                  {exam.score === null ? <Pill tone="not_started">Not taken</Pill> : <strong className="text-[#263D55]">{exam.score} / {exam.totalMarks}</strong>}
+                  {exam.score === null ? (exam.pending ? <Pill tone="pending" /> : <Pill tone="not_started">Not taken</Pill>) : <strong className="text-[#263D55]">{exam.score} / {exam.totalMarks}</strong>}
                   {exam.passed !== null && <Pill tone={exam.passed ? 'passed' : 'failed'}>{exam.passed ? 'Pass' : 'Fail'}</Pill>}
                 </span>
               </li>

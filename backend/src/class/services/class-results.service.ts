@@ -38,7 +38,7 @@ export class ClassResultsService {
     for (const exam of exams) await this.exams.finalizeExpired(exam);
 
     const [attempts, submissions] = await Promise.all([
-      this.db.examAttempts().find({ batchId: batch._id, submittedAt: { $type: 'date' } }).toArray(),
+      this.db.examAttempts().find({ batchId: batch._id, submittedAt: { $type: 'date' }, evaluation: { $ne: 'pending' } }).toArray(),
       this.db.submissions().find({ batchId: batch._id, marks: { $exists: true } }).toArray(),
     ]);
 
@@ -116,9 +116,13 @@ export class ClassResultsService {
         id: exam._id.toHexString(),
         title: exam.title,
         totalMarks: exam.totalMarks,
-        score: attempt ? attempt.score ?? 0 : null,
+        // Written answers still waiting for a teacher: no score yet.
+        pending: attempt?.evaluation === 'pending',
+        score: attempt && attempt.evaluation !== 'pending' ? attempt.score ?? 0 : null,
         passed:
-          attempt && exam.passMarks > 0 ? (attempt.score ?? 0) >= exam.passMarks : null,
+          attempt && attempt.evaluation !== 'pending' && exam.passMarks > 0
+            ? (attempt.score ?? 0) >= exam.passMarks
+            : null,
       };
     });
 

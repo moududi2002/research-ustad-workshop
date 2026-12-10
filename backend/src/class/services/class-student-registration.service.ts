@@ -16,19 +16,18 @@ import { ObjectId } from 'mongodb';
 import * as bcrypt from 'bcrypt';
 import { createHmac, randomInt, timingSafeEqual } from 'crypto';
 
-import { BATCH_01_COURSE_ID } from '../../course/batch-01/config/batch-01.defaults';
+import { programOf } from '../config/class-programs.config';
 import { classJwtSecret } from '../config/class.constants';
 import { ClassDatabaseService } from '../database/class-database.service';
+import { ClassStudentRecord } from '../types/class-student-registry.types';
 import { ClassUser } from '../types/class.types';
-import {
-  isStrongPassword,
-  maskEmail,
-  normalizeStudentId,
-} from '../utils/class-helpers';
+import { isStrongPassword, maskEmail } from '../utils/class-helpers';
 import { throttle } from '../utils/rate-limit';
 import { ClassAuditService } from './class-audit.service';
 import { ClassEnrollmentsService } from './class-enrollments.service';
 import { ClassMailService } from './class-mail.service';
+import { ClassProgramsService } from './class-programs.service';
+import { ClassStudentRegistryService } from './class-student-registry.service';
 
 const OTP_TTL_MS = 10 * 60 * 1000;
 const OTP_RESEND_MS = 60 * 1000;
@@ -47,6 +46,8 @@ export class ClassStudentRegistrationService {
     private readonly mail: ClassMailService,
     private readonly audit: ClassAuditService,
     private readonly enrollments: ClassEnrollmentsService,
+    private readonly registry: ClassStudentRegistryService,
+    private readonly programs: ClassProgramsService,
   ) {}
 
   private hashCode(studentId: string, code: string): string {
@@ -55,39 +56,65 @@ export class ClassStudentRegistrationService {
       .digest('hex');
   }
 
-  // A student record = a CONFIRMED Batch-01 enrollment.
-  private async findEnrollment(studentId: string) {
-    const enrollment = await this.db.batchRegistrations().findOne({
-      courseId: BATCH_01_COURSE_ID,
-      registrationId: studentId,
-      status: 'confirmed',
-    });
+  // A student = a person in the registry: registered for the workshop, or a
+  // CONFIRMED Batch-01 enrollment. Both the unified ID (RU-2412-0001) and the
+  // older registration IDs (RU-WS01-0001, RU-RFC01-0001) are accepted.
+  private async findStudent(input: string): Promise<ClassStudentRecord> {
+    let record = await this.registry.find(input);
 
-    if (!enrollment) {
+    if (!record) {
+      // A registration made a minute ago may not have an ID yet.
+      try {
+        await this.registry.syncIfStale(30_000);
+      } catch (error) {
+        this.logger.warn(
+          `Student ID sync failed: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+      }
+
+      record = await this.registry.find(input);
+    }
+
+    if (!record) {
       throw new NotFoundException(
-        'No confirmed enrollment was found for this Student ID.',
+        'No registration was found for this Student ID.',
       );
     }
 
-    return enrollment;
+    return record;
   }
 
-  private async assertNoAccount(studentId: string, email: string) {
+  private async assertNoAccount(record: ClassStudentRecord) {
     const users = this.db.users();
+    const ids = [record.studentId, ...(record.aliases ?? [])];
 
-    if (await users.findOne({ studentId })) {
+    if (
+      await users.findOne({
+        $or: [{ studentId: { $in: ids } }, { legacyStudentIds: { $in: ids } }],
+      })
+    ) {
       throw new ConflictException(
         'An account already exists for this Student ID. Please log in.',
       );
     }
 
-    if (
-      await users.findOne({ emailNormalized: String(email).toLowerCase() })
-    ) {
+    if (await users.findOne({ emailNormalized: record.emailNormalized })) {
       throw new ConflictException(
         'This email is already used by another account. Please contact support.',
       );
     }
+  }
+
+  private programTitles(
+    student: ClassStudentRecord,
+    field: 'title' | 'shortTitle',
+  ): string {
+    return student.programs
+      .map((p) => programOf(p.key)?.[field])
+      .filter(Boolean)
+      .join(' + ');
   }
 
   /* ---------------------------------------------------------- step 1 */
@@ -95,14 +122,13 @@ export class ClassStudentRegistrationService {
   async lookup(studentIdInput: string, ip: string) {
     throttle(`class:lookup:${ip}`, 30, 10 * 60 * 1000);
 
-    const studentId = normalizeStudentId(studentIdInput);
-    const enrollment = await this.findEnrollment(studentId);
+    const record = await this.findStudent(studentIdInput);
 
-    await this.assertNoAccount(studentId, enrollment.email);
+    await this.assertNoAccount(record);
 
     return {
-      studentId,
-      maskedEmail: maskEmail(enrollment.email),
+      studentId: record.studentId,
+      maskedEmail: maskEmail(record.email),
     };
   }
 
@@ -111,10 +137,10 @@ export class ClassStudentRegistrationService {
   async sendOtp(studentIdInput: string, ip: string) {
     throttle(`class:otp:${ip}`, 10, 10 * 60 * 1000);
 
-    const studentId = normalizeStudentId(studentIdInput);
-    const enrollment = await this.findEnrollment(studentId);
+    const record = await this.findStudent(studentIdInput);
+    const studentId = record.studentId;
 
-    await this.assertNoAccount(studentId, enrollment.email);
+    await this.assertNoAccount(record);
 
     const otps = this.db.otps();
     const existing = await otps.findOne({ studentId });
@@ -161,11 +187,7 @@ export class ClassStudentRegistrationService {
     );
 
     try {
-      await this.mail.sendStudentOtp(
-        enrollment.email,
-        enrollment.fullName,
-        code,
-      );
+      await this.mail.sendStudentOtp(record.email, record.fullName, code);
     } catch (error) {
       this.logger.error(
         `OTP email failed for ${studentId}: ${
@@ -182,7 +204,7 @@ export class ClassStudentRegistrationService {
 
     return {
       success: true,
-      maskedEmail: maskEmail(enrollment.email),
+      maskedEmail: maskEmail(record.email),
       expiresInSeconds: OTP_TTL_MS / 1000,
     };
   }
@@ -192,7 +214,9 @@ export class ClassStudentRegistrationService {
   async verifyOtp(studentIdInput: string, code: string, ip: string) {
     throttle(`class:verify:${ip}`, 20, 10 * 60 * 1000);
 
-    const studentId = normalizeStudentId(studentIdInput);
+    // The code was sent for the unified ID, so an older ID is mapped first.
+    const student = await this.findStudent(studentIdInput);
+    const studentId = student.studentId;
     const otps = this.db.otps();
     const record = await otps.findOne({ studentId });
 
@@ -232,15 +256,13 @@ export class ClassStudentRegistrationService {
 
     await otps.deleteOne({ studentId });
 
-    const enrollment = await this.findEnrollment(studentId);
-
-    await this.assertNoAccount(studentId, enrollment.email);
+    await this.assertNoAccount(student);
 
     const verificationToken = await this.jwt.signAsync(
       {
         typ: 'class_reg',
         sub: studentId,
-        rid: String(enrollment._id),
+        rid: String(student._id),
       },
       { secret: classJwtSecret(), expiresIn: 15 * 60 },
     );
@@ -249,14 +271,19 @@ export class ClassStudentRegistrationService {
       verificationToken,
       profile: {
         studentId,
-        fullName: enrollment.fullName,
-        email: enrollment.email,
-        phone: enrollment.whatsapp,
-        university: enrollment.universityName,
-        department: enrollment.department,
-        academicStatus: enrollment.academicStatus,
-        course: 'Research Foundation Course-2026',
-        batch: 'Batch-01',
+        fullName: student.fullName,
+        email: student.email,
+        phone: student.phone,
+        university: student.university,
+        department: student.department,
+        academicStatus: student.academicStatus,
+        // Everything registered under this email.
+        course: this.programTitles(student, 'title'),
+        batch: this.programTitles(student, 'shortTitle'),
+        programs: student.programs
+          .map((p) => programOf(p.key))
+          .filter(Boolean)
+          .map((p) => ({ key: p!.key, title: p!.title, shortTitle: p!.shortTitle })),
       },
     };
   }
@@ -297,10 +324,13 @@ export class ClassStudentRegistrationService {
       );
     }
 
-    const studentId = payload.sub;
-    const enrollment = await this.findEnrollment(studentId);
+    const student = await this.findStudent(payload.sub);
+    const studentId = student.studentId;
 
-    await this.assertNoAccount(studentId, enrollment.email);
+    await this.assertNoAccount(student);
+
+    // Keeps the payment / receipt link of a confirmed Batch-01 student.
+    const course = student.programs.find((p) => p.key === 'rfc-2026');
 
     const now = new Date();
     let insertedId: ObjectId | undefined;
@@ -308,12 +338,15 @@ export class ClassStudentRegistrationService {
     try {
       const result = await this.db.users().insertOne({
         role: 'student',
-        fullName: enrollment.fullName,
-        email: enrollment.email,
-        emailNormalized: String(enrollment.email).toLowerCase(),
-        phone: enrollment.whatsapp,
+        fullName: student.fullName,
+        email: student.email,
+        emailNormalized: student.emailNormalized,
+        ...(student.phone ? { phone: student.phone } : {}),
         studentId,
-        batchRegistrationId: enrollment._id,
+        legacyStudentIds: student.aliases ?? [],
+        ...(course?.refId && ObjectId.isValid(course.refId)
+          ? { batchRegistrationId: new ObjectId(course.refId) }
+          : {}),
         passwordHash: await bcrypt.hash(password, 12),
         status: 'active',
         tokenVersion: 0,
@@ -336,7 +369,7 @@ export class ClassStudentRegistrationService {
 
     await this.audit.record({
       action: 'student.registered',
-      actorName: enrollment.fullName,
+      actorName: student.fullName,
       actorRole: 'student',
       targetType: 'user',
       targetId: insertedId ? String(insertedId) : undefined,
@@ -344,8 +377,10 @@ export class ClassStudentRegistrationService {
       ip,
     });
 
-    // Join batches that have auto-enroll turned on (never fails the signup).
+    // Join the batches of the programs registered under this email, and
+    // batches with auto-enroll turned on (never fails the signup).
     if (insertedId) {
+      await this.programs.reconcileUser(insertedId);
       await this.enrollments.autoEnrollNewStudent(insertedId);
     }
 

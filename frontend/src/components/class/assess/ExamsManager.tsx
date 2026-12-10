@@ -55,7 +55,7 @@ export default function ExamsManager() {
     <div className="space-y-6">
       <PageHeader
         title="Exams"
-        text="Multiple choice exams with a time limit. Marks are given automatically."
+        text="Timed exams with choice, short, long, code and file questions. Choice questions are marked automatically; written ones are marked by a teacher."
         batches={batches}
         batchId={batchId}
         onBatch={setBatchId}
@@ -80,9 +80,12 @@ export default function ExamsManager() {
                 <p className="font-bold text-slate-900">{exam.title}</p>
                 <p className="mt-2 flex flex-wrap items-center gap-2 text-xs">
                   <Pill tone={exam.status}>{exam.status === 'published' ? 'Published' : 'Draft'}</Pill>
-                  <span className="text-slate-500">{exam.questionCount} questions · {exam.totalMarks} marks{exam.passMarks ? ` · pass ${exam.passMarks}` : ''}</span>
+                  <span className="text-slate-500">{exam.questionPoolSize > 0 ? `${exam.questionPoolSize} of ${exam.questionCount}` : exam.questionCount} questions · {exam.totalMarks} marks{exam.passMarks ? ` · pass ${exam.passMarks}` : ''}</span>
                   <span className="inline-flex items-center gap-1 text-slate-500"><FiClock aria-hidden="true" />{exam.durationMinutes} min</span>
                   <span className="text-slate-500">{exam.attemptCount} attempt(s)</span>
+                  {exam.negativeMarking > 0 && <span className="rounded-full bg-amber-50 px-2 py-0.5 font-bold text-amber-700">Negative marking</span>}
+                  {exam.questionPoolSize > 0 && <span className="rounded-full bg-sky-50 px-2 py-0.5 font-bold text-sky-700">Random {exam.questionPoolSize}</span>}
+                  {(exam.shuffleQuestions || exam.shuffleOptions) && <span className="rounded-full bg-sky-50 px-2 py-0.5 font-bold text-sky-700">Shuffled</span>}
                 </p>
                 {(exam.startsAt || exam.endsAt) && (
                   <p className="mt-1 text-xs text-slate-400">

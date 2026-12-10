@@ -10,14 +10,17 @@ import {
   IsIn,
   IsInt,
   IsMongoId,
+  IsNumber,
   IsObject,
   IsOptional,
   IsString,
+  IsUrl,
   Matches,
   Max,
   MaxLength,
   Min,
   MinLength,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 
@@ -389,6 +392,19 @@ export class UpdateResourceDto {
 
 /* ------------------------------------------------------------- exams */
 
+export const EXAM_QUESTION_TYPES = [
+  'single',
+  'multiple',
+  'truefalse',
+  'short',
+  'long',
+  'code',
+  'file',
+] as const;
+
+const hasOptions = (o: { type?: string }) =>
+  !o.type || ['single', 'multiple'].includes(o.type);
+
 export class ExamQuestionDto {
   // Keep the id of an existing question so saved answers still match.
   @IsOptional()
@@ -396,24 +412,70 @@ export class ExamQuestionDto {
   @Matches(/^[a-f0-9]{8}$/)
   id?: string;
 
+  // Missing = single choice (older exams).
+  @IsOptional()
+  @IsIn(EXAM_QUESTION_TYPES as unknown as string[])
+  type?: (typeof EXAM_QUESTION_TYPES)[number];
+
   @IsString()
   @MinLength(3)
-  @MaxLength(500)
+  @MaxLength(1000)
   text!: string;
 
+  @IsOptional()
+  @ValidateIf((o) => o.imageUrl !== '')
+  @IsUrl(
+    { protocols: ['https'], require_protocol: true },
+    { message: 'The image link must start with https://' },
+  )
+  @MaxLength(500)
+  imageUrl?: string;
+
+  // Only single and multiple choice questions carry options.
+  @ValidateIf(hasOptions)
   @IsArray()
   @ArrayMinSize(2)
   @ArrayMaxSize(6)
   @IsString({ each: true })
   @MinLength(1, { each: true })
   @MaxLength(200, { each: true })
-  options!: string[];
+  options?: string[];
 
+  @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(0)
   @Max(5)
-  correctIndex!: number;
+  correctIndex?: number;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(6)
+  @IsInt({ each: true })
+  @Min(0, { each: true })
+  @Max(5, { each: true })
+  correctIndexes?: number[];
+
+  @IsOptional()
+  @IsBoolean()
+  partialCredit?: boolean;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @IsString({ each: true })
+  @MaxLength(200, { each: true })
+  acceptedAnswers?: string[];
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  language?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  explanation?: string;
 
   @Type(() => Number)
   @IsInt()
@@ -456,6 +518,28 @@ export class CreateExamDto {
   @IsOptional()
   @IsBoolean()
   showAnswers?: boolean;
+
+  // Part of a question's marks taken off for a wrong answer.
+  @IsOptional()
+  @Type(() => Number)
+  @IsIn([0, 0.25, 0.33, 0.5, 1])
+  negativeMarking?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  shuffleQuestions?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  shuffleOptions?: boolean;
+
+  // 0 / missing = every student gets every question.
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  questionPoolSize?: number;
 
   @IsOptional()
   @IsIn(['draft', 'published'])
@@ -506,6 +590,28 @@ export class UpdateExamDto {
   @IsBoolean()
   showAnswers?: boolean;
 
+  // Part of a question's marks taken off for a wrong answer.
+  @IsOptional()
+  @Type(() => Number)
+  @IsIn([0, 0.25, 0.33, 0.5, 1])
+  negativeMarking?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  shuffleQuestions?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  shuffleOptions?: boolean;
+
+  // 0 / missing = every student gets every question.
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  questionPoolSize?: number;
+
   @IsOptional()
   @IsIn(['draft', 'published'])
   status?: 'draft' | 'published';
@@ -518,11 +624,39 @@ export class UpdateExamDto {
   questions?: ExamQuestionDto[];
 }
 
-// questionId -> chosen option index
+// questionId -> answer (a number, a list of numbers or text). Only the
+// answers that changed need to be sent. The service checks every value.
 export class ExamAnswersDto {
   @IsOptional()
   @IsObject()
-  answers?: Record<string, number>;
+  answers?: Record<string, unknown>;
+}
+
+export class GradeExamQuestionDto {
+  @IsString()
+  @Matches(/^[a-f0-9]{8}$/)
+  questionId!: string;
+
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(100)
+  marks!: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  feedback?: string;
+}
+
+// Marks given by the teacher for the written answers of one student.
+export class GradeExamAttemptDto {
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(100)
+  @ValidateNested({ each: true })
+  @Type(() => GradeExamQuestionDto)
+  grades!: GradeExamQuestionDto[];
 }
 
 /* ------------------------------------------------------- assignments */

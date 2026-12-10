@@ -1,7 +1,10 @@
 // backend/src/class/services/class-exams.service.ts
 //
-// Multiple choice exams: auto graded, timed, one attempt per student.
-// The time limit and the correct answers are handled on the server only.
+// Exams: many question types (single / multiple choice, true-false, short,
+// long, code, file link), random questions and options, negative marking,
+// automatic marking and manual evaluation by a teacher. Timed, one attempt
+// per student. The time limit and the correct answers are handled on the
+// server only.
 
 import { randomBytes } from 'crypto';
 import {
@@ -17,15 +20,28 @@ import { ClassDatabaseService } from '../database/class-database.service';
 import {
   CreateExamDto,
   ExamQuestionDto,
+  GradeExamAttemptDto,
   UpdateExamDto,
 } from '../dto/class-academic.dto';
 import {
   ClassExam,
   ClassExamAttempt,
+  ExamAnswer,
   ExamQuestion,
+  ManualGrade,
 } from '../types/class-assess.types';
 import { ClassSessionUser } from '../types/class.types';
 import { parseDate, toObjectId } from '../utils/class-academic-helpers';
+import {
+  attemptQuestions,
+  cleanAnswers,
+  isBlank,
+  markAttempt,
+  mergeAnswers,
+  pickOptionOrder,
+  pickQuestionIds,
+  typeOf,
+} from '../utils/class-exam-helpers';
 import { ClassAuditService } from './class-audit.service';
 import { ClassBatchAccessService } from './class-batch-access.service';
 
@@ -56,9 +72,13 @@ export class ClassExamsService {
       totalMarks: exam.totalMarks,
       passMarks: exam.passMarks,
       showAnswers: exam.showAnswers,
+      negativeMarking: exam.negativeMarking ?? 0,
+      shuffleQuestions: exam.shuffleQuestions === true,
+      shuffleOptions: exam.shuffleOptions === true,
+      questionPoolSize: exam.questionPoolSize ?? 0,
       questionCount: exam.questions.length,
       // Only the manage view carries the correct answers.
-      questions: exam.questions,
+      questions: exam.questions.map((q) => ({ ...q, type: typeOf(q) })),
     };
   }
 
@@ -66,19 +86,64 @@ export class ClassExamsService {
     const used = new Set<string>();
 
     return input.map((question, index) => {
-      const options = question.options.map((option) => option.trim());
       const label = `Question ${index + 1}`;
+      const type = question.type ?? 'single';
 
-      if (options.some((option) => !option)) {
-        throw new BadRequestException(`${label}: an option is empty.`);
+      let options: string[] = [];
+      let correctIndex = 0;
+      let correctIndexes: number[] | undefined;
+      let acceptedAnswers: string[] | undefined;
+
+      if (type === 'single' || type === 'multiple') {
+        options = (question.options ?? []).map((option) => option.trim());
+
+        if (options.length < 2) {
+          throw new BadRequestException(`${label}: add at least two options.`);
+        }
+
+        if (options.some((option) => !option)) {
+          throw new BadRequestException(`${label}: an option is empty.`);
+        }
+
+        if (new Set(options.map((o) => o.toLowerCase())).size !== options.length) {
+          throw new BadRequestException(`${label}: two options are the same.`);
+        }
       }
 
-      if (new Set(options.map((o) => o.toLowerCase())).size !== options.length) {
-        throw new BadRequestException(`${label}: two options are the same.`);
+      if (type === 'single') {
+        if (question.correctIndex === undefined || question.correctIndex >= options.length) {
+          throw new BadRequestException(`${label}: choose the correct option.`);
+        }
+
+        correctIndex = question.correctIndex;
       }
 
-      if (question.correctIndex >= options.length) {
-        throw new BadRequestException(`${label}: choose the correct option.`);
+      if (type === 'multiple') {
+        const picked = Array.from(new Set(question.correctIndexes ?? [])).sort((a, b) => a - b);
+
+        if (!picked.length || picked.some((i) => i >= options.length)) {
+          throw new BadRequestException(`${label}: choose the correct options.`);
+        }
+
+        correctIndexes = picked;
+      }
+
+      if (type === 'truefalse') {
+        options = ['True', 'False'];
+
+        if (question.correctIndex === undefined || question.correctIndex > 1) {
+          throw new BadRequestException(`${label}: choose True or False.`);
+        }
+
+        correctIndex = question.correctIndex;
+      }
+
+      if (type === 'short') {
+        const list = Array.from(
+          new Set((question.acceptedAnswers ?? []).map((a) => a.trim()).filter(Boolean)),
+        );
+
+        acceptedAnswers = list.length ? list : undefined;
       }
 
       let id = question.id && !used.has(question.id) ? question.id : '';
@@ -91,18 +156,54 @@ export class ClassExamsService {
 
       used.add(id);
 
-      return {
+      const doc: ExamQuestion = {
         id,
+        type,
         text: question.text.trim(),
         options,
-        correctIndex: question.correctIndex,
+        correctIndex,
         marks: question.marks,
       };
+
+      const image = question.imageUrl?.trim();
+      const explanation = question.explanation?.trim();
+      const language = question.language?.trim();
+
+      if (image) doc.imageUrl = image;
+      if (explanation) doc.explanation = explanation;
+      if (type === 'code' && language) doc.language = language;
+      if (correctIndexes) doc.correctIndexes = correctIndexes;
+      if (type === 'multiple' && question.partialCredit) doc.partialCredit = true;
+      if (acceptedAnswers) doc.acceptedAnswers = acceptedAnswers;
+
+      return doc;
     });
   }
 
-  private sumMarks(questions: ExamQuestion[]) {
+  // Total marks of one exam paper. With a random pick every question must
+  // be worth the same, so every student's paper has the same total.
+  private paperMarks(questions: ExamQuestion[], pool: number) {
+    if (pool > 0 && pool < questions.length) {
+      const marks = questions[0].marks;
+
+      if (questions.some((q) => q.marks !== marks)) {
+        throw new BadRequestException(
+          'A random pick needs the same marks for every question.',
+        );
+      }
+
+      return marks * pool;
+    }
+
     return questions.reduce((sum, question) => sum + question.marks, 0);
+  }
+
+  private checkPool(questions: ExamQuestion[], pool: number) {
+    if (pool > questions.length) {
+      throw new BadRequestException(
+        `The random pick (${pool}) cannot be more than the number of questions (${questions.length}).`,
+      );
+    }
   }
 
   private assertWindow(startsAt?: Date, endsAt?: Date) {
@@ -171,7 +272,11 @@ export class ClassExamsService {
 
     this.assertWindow(startsAt, endsAt);
 
-    const totalMarks = this.sumMarks(questions);
+    const pool = dto.questionPoolSize ?? 0;
+
+    this.checkPool(questions, pool);
+
+    const totalMarks = this.paperMarks(questions, pool);
     const passMarks = dto.passMarks ?? 0;
 
     if (passMarks > totalMarks) {
@@ -197,6 +302,10 @@ export class ClassExamsService {
       totalMarks,
       passMarks,
       showAnswers: dto.showAnswers === true,
+      negativeMarking: dto.negativeMarking ?? 0,
+      shuffleQuestions: dto.shuffleQuestions === true,
+      shuffleOptions: dto.shuffleOptions === true,
+      questionPoolSize: pool > 0 && pool < questions.length ? pool : 0,
       createdBy: user.id,
       createdAt: now,
       updatedAt: now,
@@ -248,23 +357,53 @@ export class ClassExamsService {
       endsAt === null ? undefined : endsAt ?? exam.endsAt,
     );
 
+    if (dto.shuffleQuestions !== undefined) set.shuffleQuestions = dto.shuffleQuestions;
+    if (dto.shuffleOptions !== undefined) set.shuffleOptions = dto.shuffleOptions;
+
     let questions = exam.questions;
 
-    if (dto.questions !== undefined) {
-      const attempts = await this.db.examAttempts().countDocuments({ examId: exam._id });
+    const attempts = await this.db.examAttempts().countDocuments({ examId: exam._id });
 
-      if (attempts > 0) {
+    // Once a student has started, the paper and the way it is marked are fixed.
+    if (attempts > 0) {
+      const sameNegative =
+        dto.negativeMarking === undefined ||
+        dto.negativeMarking === (exam.negativeMarking ?? 0);
+      const samePool =
+        dto.questionPoolSize === undefined ||
+        dto.questionPoolSize === (exam.questionPoolSize ?? 0);
+
+      if (dto.questions !== undefined) {
         throw new ConflictException(
           'Students have already started this exam, so the questions cannot be changed.',
         );
       }
 
-      questions = this.normalizeQuestions(dto.questions);
-      set.questions = questions;
-      set.totalMarks = this.sumMarks(questions);
+      if (!sameNegative || !samePool) {
+        throw new ConflictException(
+          'Students have already started this exam, so the marking rules cannot be changed.',
+        );
+      }
     }
 
-    const totalMarks = set.totalMarks ?? exam.totalMarks;
+    if (dto.questions !== undefined) {
+      questions = this.normalizeQuestions(dto.questions);
+      set.questions = questions;
+    }
+
+    if (dto.negativeMarking !== undefined) set.negativeMarking = dto.negativeMarking;
+
+    const pool = dto.questionPoolSize ?? exam.questionPoolSize ?? 0;
+
+    this.checkPool(questions, pool);
+
+    if (dto.questionPoolSize !== undefined || dto.questions !== undefined) {
+      set.questionPoolSize = pool > 0 && pool < questions.length ? pool : 0;
+    }
+
+    set.totalMarks = this.paperMarks(questions, pool);
+
+    const totalMarks = set.totalMarks as number;
     const passMarks = dto.passMarks ?? exam.passMarks;
 
     if (passMarks > totalMarks) {
@@ -336,18 +475,40 @@ export class ClassExamsService {
     const rows = students.map((student) => {
       const attempt = byUser.get(student.userId.toHexString());
       const submitted = Boolean(attempt?.submittedAt);
+      const pending = submitted && attempt!.evaluation === 'pending';
+      const total = attempt?.totalMarks ?? exam.totalMarks;
+      const score = submitted ? attempt!.score ?? 0 : null;
+
+      let pendingCount = 0;
+
+      if (pending) {
+        pendingCount = markAttempt(
+          exam,
+          attemptQuestions(exam, attempt!.questionIds),
+          attempt!.answers,
+          attempt!.manual,
+        ).pendingCount;
+      }
 
       return {
         userId: student.userId.toHexString(),
         fullName: student.fullName,
         studentId: student.studentId,
-        state: !attempt ? 'not_started' : submitted ? 'submitted' : 'in_progress',
-        score: submitted ? attempt!.score ?? 0 : null,
+        state: !attempt
+          ? 'not_started'
+          : !submitted
+            ? 'in_progress'
+            : pending
+              ? 'needs_review'
+              : 'submitted',
+        // A score is shown only when nothing is waiting for a teacher.
+        score: submitted && !pending ? score : null,
+        provisionalScore: pending ? score : null,
+        pendingCount,
         percent:
-          submitted && exam.totalMarks
-            ? Math.round(((attempt!.score ?? 0) / exam.totalMarks) * 1000) / 10
-            : null,
-        passed: submitted && exam.passMarks > 0 ? (attempt!.score ?? 0) >= exam.passMarks : null,
+          submitted && !pending && total ? Math.round((score! / total) * 1000) / 10 : null,
+        passed:
+          submitted && !pending && exam.passMarks > 0 ? score! >= exam.passMarks : null,
         submittedAt: attempt?.submittedAt ?? null,
         autoSubmitted: attempt?.autoSubmitted === true,
       };
@@ -364,7 +525,8 @@ export class ClassExamsService {
       },
       summary: {
         students: rows.length,
-        submitted: scores.length,
+        submitted: rows.filter((r) => r.state === 'submitted' || r.state === 'needs_review').length,
+        needsReview: rows.filter((r) => r.state === 'needs_review').length,
         average: scores.length
           ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10
           : null,
@@ -375,45 +537,167 @@ export class ClassExamsService {
     };
   }
 
-  /* ----------------------------------------------------------- scoring */
+  /* ------------------------------------------------- manual evaluation */
 
-  scoreOf(exam: ClassExam, answers: Record<string, number>) {
-    return exam.questions.reduce(
-      (sum, question) => sum + (answers[question.id] === question.correctIndex ? question.marks : 0),
-      0,
-    );
-  }
+  private async submittedAttempt(exam: ClassExam, userId: string) {
+    const attempt = await this.db.examAttempts().findOne({
+      examId: exam._id,
+      userId: toObjectId(userId, 'Student'),
+    });
 
-  // Keeps only answers for real questions, with a valid option number.
-  private cleanAnswers(exam: ClassExam, input: unknown): Record<string, number> {
-    const clean: Record<string, number> = {};
+    if (!attempt) throw new NotFoundException('This student did not take the exam.');
 
-    if (!input || typeof input !== 'object') return clean;
-
-    for (const question of exam.questions) {
-      const value = (input as Record<string, unknown>)[question.id];
-
-      if (
-        typeof value === 'number' &&
-        Number.isInteger(value) &&
-        value >= 0 &&
-        value < question.options.length
-      ) {
-        clean[question.id] = value;
-      }
+    if (!attempt.submittedAt) {
+      throw new ConflictException('This student has not submitted the exam yet.');
     }
 
-    return clean;
+    return attempt;
   }
+
+  // What one student answered, with the marks so far, for the teacher.
+  async attemptDetail(user: ClassSessionUser, id: string, userId: string) {
+    const { exam } = await this.findForManage(user, id);
+
+    await this.finalizeExpired(exam);
+
+    const attempt = await this.submittedAttempt(exam, userId);
+    const student = await this.db.users().findOne({ _id: attempt.userId });
+    const questions = attemptQuestions(exam, attempt.questionIds);
+    const marking = markAttempt(exam, questions, attempt.answers, attempt.manual);
+
+    return {
+      exam: {
+        id: exam._id.toHexString(),
+        title: exam.title,
+        totalMarks: marking.totalMarks,
+        passMarks: exam.passMarks,
+        negativeMarking: exam.negativeMarking ?? 0,
+      },
+      student: {
+        userId,
+        fullName: student?.fullName ?? 'Student',
+        studentId: attempt.studentId ?? student?.studentId ?? null,
+      },
+      submittedAt: attempt.submittedAt,
+      autoSubmitted: attempt.autoSubmitted === true,
+      evaluation: attempt.evaluation === 'pending' ? 'pending' : 'done',
+      score: attempt.score ?? 0,
+      pendingCount: marking.pendingCount,
+      questions: questions.map((question) => {
+        const outcome = marking.outcomes[question.id];
+        const answer = attempt.answers[question.id];
+        const manual = attempt.manual?.[question.id];
+
+        return {
+          id: question.id,
+          type: typeOf(question),
+          text: question.text,
+          imageUrl: question.imageUrl ?? null,
+          marks: question.marks,
+          options: question.options,
+          language: question.language ?? null,
+          correctIndex: question.correctIndex,
+          correctIndexes: question.correctIndexes ?? [],
+          acceptedAnswers: question.acceptedAnswers ?? [],
+          explanation: question.explanation ?? '',
+          answer: isBlank(answer) ? null : answer,
+          // Marked by the system (null = waiting for the teacher).
+          earned: outcome.earned,
+          correct: outcome.correct,
+          graded: Boolean(manual),
+          feedback: manual?.feedback ?? '',
+          // A written answer nobody has marked yet.
+          needsGrading: outcome.earned === null,
+        };
+      }),
+    };
+  }
+
+  // Saves the teacher's marks. Any question can be marked (this also
+  // overrides an automatic mark); written ones must be marked to finish.
+  async grade(
+    user: ClassSessionUser,
+    id: string,
+    userId: string,
+    dto: GradeExamAttemptDto,
+    ip: string,
+  ) {
+    const { exam, batch } = await this.findForManage(user, id);
+
+    await this.finalizeExpired(exam);
+
+    const attempt = await this.submittedAttempt(exam, userId);
+    const questions = attemptQuestions(exam, attempt.questionIds);
+    const byId = new Map(questions.map((q, index) => [q.id, { q, index }]));
+
+    const manual: Record<string, ManualGrade> = { ...(attempt.manual ?? {}) };
+
+    for (const grade of dto.grades) {
+      const entry = byId.get(grade.questionId);
+
+      if (!entry) {
+        throw new BadRequestException('One of the questions is not part of this exam paper.');
+      }
+
+      if (grade.marks > entry.q.marks) {
+        throw new BadRequestException(
+          `Question ${entry.index + 1}: marks cannot be more than ${entry.q.marks}.`,
+        );
+      }
+
+      const feedback = grade.feedback?.trim();
+
+      manual[grade.questionId] = feedback
+        ? { marks: grade.marks, feedback }
+        : { marks: grade.marks };
+    }
+
+    const marking = markAttempt(exam, questions, attempt.answers, manual);
+    const now = new Date();
+
+    const set: Record<string, any> = {
+      manual,
+      score: marking.score,
+      totalMarks: marking.totalMarks,
+      evaluation: marking.pending ? 'pending' : 'done',
+    };
+
+    // The student is told when the result is complete.
+    if (!marking.pending) {
+      set.gradedBy = user.id;
+      set.gradedAt = now;
+    }
+
+    await this.db.examAttempts().updateOne({ _id: attempt._id }, { $set: set });
+
+    await this.audit.record({
+      action: 'exam.graded',
+      ...this.audit.actor(user),
+      targetType: 'exam',
+      targetId: exam._id.toHexString(),
+      targetLabel: `${exam.title} (${batch.code}) · ${attempt.studentId ?? userId}`,
+      meta: { score: marking.score, pending: marking.pendingCount },
+      ip,
+    });
+
+    return this.attemptDetail(user, id, userId);
+  }
+
+  /* ----------------------------------------------------------- scoring */
 
   // Closes an attempt with the saved answers. Safe to call twice.
   private async finalize(
     attempt: ClassExamAttempt,
     exam: ClassExam,
-    answers: Record<string, number>,
+    answers: Record<string, ExamAnswer>,
     auto: boolean,
   ) {
-    const score = this.scoreOf(exam, answers);
+    const marking = markAttempt(
+      exam,
+      attemptQuestions(exam, attempt.questionIds),
+      answers,
+      attempt.manual,
+    );
 
     // Only the first close wins.
     await this.db.examAttempts().updateOne(
@@ -422,9 +706,10 @@ export class ClassExamsService {
         $set: {
           answers,
           submittedAt: new Date(),
-          score,
-          totalMarks: exam.totalMarks,
+          score: marking.score,
+          totalMarks: marking.totalMarks,
           autoSubmitted: auto,
+          evaluation: marking.pending ? 'pending' : 'done',
         },
       },
     );
@@ -440,7 +725,12 @@ export class ClassExamsService {
       .toArray();
 
     for (const attempt of expired) {
-      await this.finalize(attempt, exam, this.cleanAnswers(exam, attempt.answers), true);
+      await this.finalize(
+        attempt,
+        exam,
+        cleanAnswers(attemptQuestions(exam, attempt.questionIds), attempt.answers),
+        true,
+      );
     }
   }
 
@@ -472,6 +762,8 @@ export class ClassExamsService {
       const attempt = mine.get(exam._id.toHexString());
       const expired = attempt && !attempt.submittedAt && attempt.deadlineAt.getTime() < now;
       const submitted = Boolean(attempt?.submittedAt) || expired;
+      // A written answer is still waiting for the teacher.
+      const pending = Boolean(attempt?.submittedAt) && attempt!.evaluation === 'pending';
 
       let state: 'upcoming' | 'open' | 'in_progress' | 'closed' | 'submitted';
 
@@ -481,6 +773,8 @@ export class ClassExamsService {
       else if (exam.endsAt && exam.endsAt.getTime() < now) state = 'closed';
       else state = 'open';
 
+      const total = attempt?.totalMarks ?? exam.totalMarks;
+
       return {
         id: exam._id.toHexString(),
         title: exam.title,
@@ -489,12 +783,19 @@ export class ClassExamsService {
         endsAt: exam.endsAt ?? null,
         durationMinutes: exam.durationMinutes,
         totalMarks: exam.totalMarks,
-        questionCount: exam.questions.length,
+        questionCount:
+          exam.questionPoolSize && exam.questionPoolSize < exam.questions.length
+            ? exam.questionPoolSize
+            : exam.questions.length,
         state,
-        // Score is shown once the exam is submitted.
-        score: attempt?.submittedAt ? attempt.score ?? 0 : null,
+        pending,
+        // Score is shown once the exam is submitted and fully marked.
+        score: attempt?.submittedAt && !pending ? attempt.score ?? 0 : null,
+        totalForYou: total,
         passed:
-          attempt?.submittedAt && exam.passMarks > 0 ? (attempt.score ?? 0) >= exam.passMarks : null,
+          attempt?.submittedAt && !pending && exam.passMarks > 0
+            ? (attempt.score ?? 0) >= exam.passMarks
+            : null,
       };
     });
   }
@@ -507,15 +808,26 @@ export class ClassExamsService {
         title: exam.title,
         description: exam.description,
         durationMinutes: exam.durationMinutes,
-        totalMarks: exam.totalMarks,
+        totalMarks: attempt.totalMarks ?? exam.totalMarks,
+        negativeMarking: exam.negativeMarking ?? 0,
       },
       // The correct answers are never sent.
-      questions: exam.questions.map((q) => ({
-        id: q.id,
-        text: q.text,
-        options: q.options,
-        marks: q.marks,
-      })),
+      questions: attemptQuestions(exam, attempt.questionIds).map((q) => {
+        const order = attempt.optionOrder?.[q.id];
+
+        return {
+          id: q.id,
+          type: typeOf(q),
+          text: q.text,
+          imageUrl: q.imageUrl ?? null,
+          // In the order this student sees them.
+          options: order ? order.map((i) => q.options[i]) : q.options,
+          // The original number of each option shown (for shuffled options).
+          ...(order ? { optionIndexes: order } : {}),
+          language: q.language ?? null,
+          marks: q.marks,
+        };
+      }),
       answers: attempt.answers,
       startedAt: attempt.startedAt,
       deadlineAt: attempt.deadlineAt,
@@ -540,7 +852,12 @@ export class ClassExamsService {
       }
 
       if (attempt.deadlineAt.getTime() < now.getTime()) {
-        await this.finalize(attempt, exam, this.cleanAnswers(exam, attempt.answers), true);
+        await this.finalize(
+          attempt,
+          exam,
+          cleanAnswers(attemptQuestions(exam, attempt.questionIds), attempt.answers),
+          true,
+        );
         throw new ConflictException('Your time is over. The exam was submitted automatically.');
       }
 
@@ -559,6 +876,12 @@ export class ClassExamsService {
 
     if (exam.endsAt) deadline = Math.min(deadline, exam.endsAt.getTime());
 
+    // This student's own paper: which questions, in which order. It is saved
+    // now, so reloading the page never changes it.
+    const questionIds = pickQuestionIds(exam);
+    const optionOrder = pickOptionOrder(exam, questionIds);
+    const paper = attemptQuestions(exam, questionIds);
+
     const doc = {
       examId: exam._id,
       batchId: exam.batchId,
@@ -567,6 +890,9 @@ export class ClassExamsService {
       startedAt: now,
       deadlineAt: new Date(deadline),
       answers: {},
+      questionIds,
+      ...(optionOrder ? { optionOrder } : {}),
+      totalMarks: paper.reduce((sum, q) => sum + q.marks, 0),
       submittedAt: null,
     } as ClassExamAttempt;
 
@@ -599,16 +925,17 @@ export class ClassExamsService {
   async saveAnswers(user: ClassSessionUser, id: string, answers: unknown) {
     const exam = await this.publishedExam(id);
     const attempt = await this.myAttempt(user, exam);
+    const questions = attemptQuestions(exam, attempt.questionIds);
 
     if (attempt.submittedAt) return { saved: false, finalized: true };
 
     if (Date.now() > attempt.deadlineAt.getTime() + SAVE_GRACE_MS) {
-      await this.finalize(attempt, exam, this.cleanAnswers(exam, attempt.answers), true);
+      await this.finalize(attempt, exam, cleanAnswers(questions, attempt.answers), true);
 
       return { saved: false, finalized: true };
     }
 
-    const merged = { ...attempt.answers, ...this.cleanAnswers(exam, answers) };
+    const merged = mergeAnswers(questions, attempt.answers, answers);
 
     await this.db
       .examAttempts()
@@ -618,31 +945,65 @@ export class ClassExamsService {
   }
 
   private async resultOf(exam: ClassExam, attempt: ClassExamAttempt) {
+    const questions = attemptQuestions(exam, attempt.questionIds);
+    const marking = markAttempt(exam, questions, attempt.answers, attempt.manual);
+    const pending = attempt.evaluation === 'pending';
     const score = attempt.score ?? 0;
+    const total = attempt.totalMarks ?? marking.totalMarks;
     const closed = Boolean(exam.endsAt) && exam.endsAt!.getTime() < Date.now();
 
     return {
       exam: { id: exam._id.toHexString(), batchId: exam.batchId.toHexString(), title: exam.title },
-      score,
-      totalMarks: exam.totalMarks,
-      percent: exam.totalMarks ? Math.round((score / exam.totalMarks) * 1000) / 10 : 0,
-      passed: exam.passMarks > 0 ? score >= exam.passMarks : null,
+      // Waiting for a teacher: no final score yet.
+      pending,
+      pendingCount: marking.pendingCount,
+      score: pending ? null : score,
+      provisionalScore: pending ? score : null,
+      totalMarks: total,
+      percent: pending ? null : total ? Math.round((score / total) * 1000) / 10 : 0,
+      passed: pending ? null : exam.passMarks > 0 ? score >= exam.passMarks : null,
       submittedAt: attempt.submittedAt,
       autoSubmitted: attempt.autoSubmitted === true,
       // Correct answers only when the teacher allows it and the exam has an
       // end time that is over (otherwise answers could be passed on).
       review:
-        exam.showAnswers && closed
-          ? exam.questions.map((q) => ({
+        !pending && exam.showAnswers && closed
+          ? questions.map((q) => {
+              const answer = attempt.answers[q.id];
+              const outcome = marking.outcomes[q.id];
+              const manual = attempt.manual?.[q.id];
+
+              return {
+                id: q.id,
+                type: typeOf(q),
+                text: q.text,
+                imageUrl: q.imageUrl ?? null,
+                options: q.options,
+                marks: q.marks,
+                language: q.language ?? null,
+                yourAnswer: isBlank(answer) ? null : answer,
+                correctIndex: q.correctIndex,
+                correctIndexes: q.correctIndexes ?? [],
+                acceptedAnswers: q.acceptedAnswers ?? [],
+                explanation: q.explanation ?? '',
+                correct: outcome.correct,
+                earned: outcome.earned ?? 0,
+                feedback: manual?.feedback ?? '',
+              };
+            })
+          : null,
+      // What the teacher wrote, shown even when the answers stay hidden.
+      teacherFeedback: pending
+        ? []
+        : questions
+            .filter((q) => attempt.manual?.[q.id]?.feedback)
+            .map((q) => ({
               id: q.id,
               text: q.text,
-              options: q.options,
               marks: q.marks,
-              yourAnswer: attempt.answers[q.id] ?? null,
-              correctIndex: q.correctIndex,
-              earned: attempt.answers[q.id] === q.correctIndex ? q.marks : 0,
-            }))
-          : null,
+              earned: marking.outcomes[q.id].earned ?? 0,
+              feedback: attempt.manual![q.id].feedback as string,
+            })),
     };
   }
 
@@ -652,13 +1013,14 @@ export class ClassExamsService {
 
     if (attempt.submittedAt) return this.resultOf(exam, attempt);
 
+    const questions = attemptQuestions(exam, attempt.questionIds);
     const late = Date.now() > attempt.deadlineAt.getTime();
     const tooLate = Date.now() > attempt.deadlineAt.getTime() + SUBMIT_GRACE_MS;
 
     // Last answers are used until the grace time is over.
     const finalAnswers = tooLate
-      ? this.cleanAnswers(exam, attempt.answers)
-      : { ...this.cleanAnswers(exam, attempt.answers), ...this.cleanAnswers(exam, answers) };
+      ? cleanAnswers(questions, attempt.answers)
+      : mergeAnswers(questions, attempt.answers, answers);
 
     const done = await this.finalize(attempt, exam, finalAnswers, late);
 
@@ -676,7 +1038,12 @@ export class ClassExamsService {
         throw new ConflictException('You have not submitted this exam yet.');
       }
 
-      attempt = (await this.finalize(attempt, exam, this.cleanAnswers(exam, attempt.answers), true))!;
+      attempt = (await this.finalize(
+        attempt,
+        exam,
+        cleanAnswers(attemptQuestions(exam, attempt.questionIds), attempt.answers),
+        true,
+      ))!;
     }
 
     return this.resultOf(exam, attempt);

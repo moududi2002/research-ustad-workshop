@@ -86,7 +86,7 @@ export class ClassReportsService {
       this.db.sessions().find({ batchId: batch._id }).toArray(),
       this.db.exams().find({ batchId: batch._id, status: 'published' }).sort({ createdAt: 1 }).toArray(),
       this.db.assignments().find({ batchId: batch._id, status: 'published' }).sort({ dueAt: 1 }).toArray(),
-      this.db.examAttempts().find({ batchId: batch._id, submittedAt: { $type: 'date' } }).toArray(),
+      this.db.examAttempts().find({ batchId: batch._id, submittedAt: { $type: 'date' }, evaluation: { $ne: 'pending' } }).toArray(),
       this.db.submissions().find({ batchId: batch._id }).toArray(),
       this.db.certificates().find({ batchId: batch._id }).toArray(),
     ]);
