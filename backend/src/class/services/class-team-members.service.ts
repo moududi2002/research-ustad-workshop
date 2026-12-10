@@ -20,6 +20,8 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  OnModuleDestroy,
+  OnModuleInit,
 } from '@nestjs/common';
 
 import { ClassDatabaseService } from '../database/class-database.service';
@@ -48,12 +50,68 @@ const imageUrl = (value: unknown): string | null => {
 };
 
 @Injectable()
-export class ClassTeamMembersService {
+export class ClassTeamMembersService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(ClassTeamMembersService.name);
 
   private cache?: { at: number; members: TeamMember[] };
 
   constructor(private readonly db: ClassDatabaseService) {}
+
+  private syncTimer?: NodeJS.Timeout;
+
+  // Pictures of everybody who is on the team page are copied to their LMS
+  // account in the background, so they show for every viewer (chat, lists)
+  // and not only after the person opens his own profile.
+  onModuleInit() {
+    setTimeout(() => void this.syncPhotos(), 15_000).unref();
+    this.syncTimer = setInterval(() => void this.syncPhotos(), 30 * 60_000);
+    this.syncTimer.unref();
+  }
+
+  onModuleDestroy() {
+    if (this.syncTimer) clearInterval(this.syncTimer);
+  }
+
+  async syncPhotos(): Promise<number> {
+    try {
+      const { members } = await this.load(true);
+      const byId = new Map(members.map((m) => [m.id, m]));
+      const byEmail = new Map(members.map((m) => [m.email, m]));
+
+      const users = await this.db
+        .users()
+        .find(
+          { role: { $ne: 'student' } },
+          { projection: { emailNormalized: 1, teamMemberId: 1, photoUrl: 1, avatarV: 1 } },
+        )
+        .toArray();
+
+      let changed = 0;
+
+      for (const user of users) {
+        if (user.avatarV) continue; // own upload always wins
+
+        const member =
+          (user.teamMemberId && byId.get(user.teamMemberId)) ||
+          byEmail.get(user.emailNormalized);
+
+        if (!member?.image || member.image === user.photoUrl) continue;
+
+        await this.db
+          .users()
+          .updateOne({ _id: user._id }, { $set: { photoUrl: member.image, photoChecked: true } });
+        changed += 1;
+      }
+
+      return changed;
+    } catch (error) {
+      this.logger.warn(
+        `Team photo sync failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+
+      return 0;
+    }
+  }
 
   // Which addresses to try, best first. The one that worked is remembered.
   private working?: string;
