@@ -23,6 +23,7 @@ const TONES: Record<string, string> = {
   needs_review: 'bg-amber-50 text-amber-700',
   pending: 'bg-amber-50 text-amber-700',
   todo: 'bg-amber-50 text-amber-700',
+  returned: 'bg-rose-50 text-rose-700',
   late: 'bg-amber-50 text-amber-700',
   draft: 'bg-slate-100 text-slate-600',
   closed: 'bg-slate-100 text-slate-600',
@@ -39,6 +40,7 @@ const LABELS: Record<string, string> = {
   not_started: 'Not started',
   not_submitted: 'Not submitted',
   todo: 'To do',
+  returned: 'Sent back',
 };
 
 export function Pill({ tone, children }: { tone: string; children?: React.ReactNode }) {

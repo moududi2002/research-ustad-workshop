@@ -11,6 +11,7 @@ import { FiClipboard, FiEdit2, FiEye, FiEyeOff, FiPlus, FiTrash2 } from 'react-i
 
 import { apiError } from '@/lib/class/classApi';
 import {
+  assignmentTypeLabel,
   deleteAssignment,
   getManagedAssignments,
   setAssignmentStatus,
@@ -92,6 +93,8 @@ export default function AssignmentsManager() {
                   <span className="text-slate-500">Due {formatDhaka(assignment.dueAt)}</span>
                   <span className="text-slate-500">{assignment.maxMarks} marks</span>
                   <span className="text-slate-500">{assignment.submissionCount} / {data.studentCount} submitted</span>
+                  <span className="rounded-full bg-[#F5F8FB] px-2.5 py-0.5 font-semibold text-[#3A5A78]">{assignmentTypeLabel(assignment.type)}</span>
+                  <span className="text-slate-400">{assignment.maxAttempts > 0 ? `${assignment.maxAttempts} attempt${assignment.maxAttempts === 1 ? '' : 's'}` : 'unlimited attempts'}</span>
                   {assignment.allowLate && <span className="text-slate-400">late allowed</span>}
                 </p>
               </div>

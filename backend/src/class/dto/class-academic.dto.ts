@@ -676,6 +676,8 @@ export class GradeExamAttemptDto {
 
 /* ------------------------------------------------------- assignments */
 
+export const ASSIGNMENT_TYPES = ['any', 'text', 'file', 'link'] as const;
+
 export class CreateAssignmentDto {
   @IsString()
   @MinLength(3)
@@ -699,6 +701,19 @@ export class CreateAssignmentDto {
   @IsOptional()
   @IsBoolean()
   allowLate?: boolean;
+
+  // What the student must hand in. Default: any.
+  @IsOptional()
+  @IsIn(ASSIGNMENT_TYPES as unknown as string[])
+  type?: (typeof ASSIGNMENT_TYPES)[number];
+
+  // 0 = no limit.
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(10)
+  maxAttempts?: number;
 
   @IsOptional()
   @IsMongoId()
@@ -737,6 +752,17 @@ export class UpdateAssignmentDto {
   allowLate?: boolean;
 
   @IsOptional()
+  @IsIn(ASSIGNMENT_TYPES as unknown as string[])
+  type?: (typeof ASSIGNMENT_TYPES)[number];
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(10)
+  maxAttempts?: number;
+
+  @IsOptional()
   @IsMongoId()
   sessionId?: string | null;
 
@@ -760,6 +786,14 @@ export class SubmitAssignmentDto {
   @IsOptional()
   @IsMongoId()
   fileId?: string;
+}
+
+// A teacher sends the work back to the student to change it.
+export class ReturnSubmissionDto {
+  @IsString()
+  @MinLength(3)
+  @MaxLength(1000)
+  note!: string;
 }
 
 export class GradeSubmissionDto {

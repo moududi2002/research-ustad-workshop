@@ -26,6 +26,7 @@ import {
   CreateExamDto,
   GradeExamAttemptDto,
   GradeSubmissionDto,
+  ReturnSubmissionDto,
   UpdateAssignmentDto,
   UpdateExamDto,
 } from '../dto/class-academic.dto';
@@ -188,6 +189,16 @@ export class ClassAssessController {
     @Req() req: Request,
   ) {
     return this.assignments.grade(userOf(req), id, dto, ipOf(req));
+  }
+
+  @Post('submissions/:id/return')
+  @ClassPermissions('evaluation.manage')
+  returnSubmission(
+    @Param('id') id: string,
+    @Body() dto: ReturnSubmissionDto,
+    @Req() req: Request,
+  ) {
+    return this.assignments.returnSubmission(userOf(req), id, dto, ipOf(req));
   }
 
   /* ------------------------------------------------------------ results */

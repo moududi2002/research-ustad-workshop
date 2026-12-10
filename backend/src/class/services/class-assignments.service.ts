@@ -1,7 +1,8 @@
 // backend/src/class/services/class-assignments.service.ts
 //
-// Assignments: students send text, a link and/or one uploaded file, the
-// teacher gives marks and feedback.
+// Assignments: what must be handed in (text, file, link or any), limited
+// attempts with a history of older versions, and sending work back for
+// changes. The teacher gives marks and feedback.
 
 import {
   BadRequestException,
@@ -16,10 +17,19 @@ import { ClassDatabaseService } from '../database/class-database.service';
 import {
   CreateAssignmentDto,
   GradeSubmissionDto,
+  ReturnSubmissionDto,
   SubmitAssignmentDto,
   UpdateAssignmentDto,
 } from '../dto/class-academic.dto';
 import { ClassAssignment, ClassSubmission } from '../types/class-assess.types';
+import {
+  archiveCurrent,
+  attemptsLeft,
+  attemptsOf,
+  extraAfterReturn,
+  missingForType,
+  typeOfAssignment,
+} from '../utils/class-assignment-helpers';
 import { ClassSessionUser } from '../types/class.types';
 import { parseDate, toObjectId } from '../utils/class-academic-helpers';
 import { normalizeHttpsUrl } from '../utils/class-schedule-helpers';
@@ -47,6 +57,8 @@ export class ClassAssignmentsService {
       dueAt: a.dueAt,
       maxMarks: a.maxMarks,
       allowLate: a.allowLate,
+      type: typeOfAssignment(a),
+      maxAttempts: a.maxAttempts ?? 0,
       status: a.status,
     };
   }
@@ -125,6 +137,8 @@ export class ClassAssignmentsService {
       dueAt,
       maxMarks: dto.maxMarks,
       allowLate: dto.allowLate === true,
+      type: dto.type ?? 'any',
+      maxAttempts: dto.maxAttempts ?? 0,
       status: dto.status ?? 'draft',
       createdBy: user.id,
       createdAt: now,
@@ -161,6 +175,18 @@ export class ClassAssignmentsService {
     if (dto.instructions !== undefined) set.instructions = dto.instructions.trim();
     if (dto.allowLate !== undefined) set.allowLate = dto.allowLate;
     if (dto.status !== undefined) set.status = dto.status;
+    if (dto.maxAttempts !== undefined) set.maxAttempts = dto.maxAttempts;
+
+    // The kind of work cannot change once students have handed something in.
+    if (dto.type !== undefined && dto.type !== typeOfAssignment(assignment)) {
+      if (await this.db.submissions().countDocuments({ assignmentId: assignment._id })) {
+        throw new ConflictException(
+          'Students have already submitted, so the type of work cannot be changed.',
+        );
+      }
+
+      set.type = dto.type;
+    }
 
     if (dto.dueAt !== undefined) {
       const dueAt = parseDate(dto.dueAt);
@@ -245,7 +271,9 @@ export class ClassAssignmentsService {
     ]);
 
     const byUser = new Map(submissions.map((s) => [s.userId.toHexString(), s]));
-    const infos = await this.files.infoMap(submissions.map((s) => s.fileId));
+    const infos = await this.files.infoMap(
+      submissions.flatMap((s) => [s.fileId, ...(s.history ?? []).map((v) => v.fileId)]),
+    );
 
     const rows = students.map((student) => {
       const sub = byUser.get(student.userId.toHexString());
@@ -261,6 +289,19 @@ export class ClassAssignmentsService {
         file: infos.get(sub?.fileId?.toHexString() ?? '') ?? null,
         submittedAt: sub?.submittedAt ?? null,
         late: sub?.late === true,
+        attempt: attemptsOf(sub),
+        history: (sub?.history ?? [])
+          .map((v) => ({
+            attempt: v.attempt,
+            text: v.text,
+            link: v.link,
+            file: infos.get(v.fileId?.toHexString() ?? '') ?? null,
+            submittedAt: v.submittedAt,
+            late: v.late === true,
+          }))
+          .reverse(),
+        returnedAt: sub?.returnedAt ?? null,
+        returnNote: sub?.returnedAt ? sub.returnNote ?? '' : '',
         marks: sub?.marks ?? null,
         feedback: sub?.feedback ?? '',
         gradedAt: sub?.gradedAt ?? null,
@@ -310,6 +351,7 @@ export class ClassAssignmentsService {
           gradedBy: user.id,
           gradedAt: new Date(),
         },
+        $unset: { returnedAt: '', returnedBy: '', returnNote: '' },
       },
     );
 
@@ -335,34 +377,47 @@ export class ClassAssignmentsService {
   ) {
     const now = Date.now();
     const overdue = a.dueAt.getTime() < now;
+    const left = attemptsLeft(a, sub);
+    const graded = sub?.marks !== undefined && sub?.marks !== null;
+    const returned = Boolean(sub?.returnedAt) && !graded;
 
-    let state: 'todo' | 'submitted' | 'graded' | 'missed';
+    let state: 'todo' | 'submitted' | 'graded' | 'returned' | 'missed';
 
-    if (sub?.marks !== undefined && sub?.marks !== null) state = 'graded';
+    if (graded) state = 'graded';
+    else if (returned) state = 'returned';
     else if (sub) state = 'submitted';
     else if (overdue && !a.allowLate) state = 'missed';
     else state = 'todo';
+
+    // Work sent back for changes may be handed in again after the due date.
+    const dateOk = !overdue || a.allowLate || returned;
 
     return {
       id: a._id.toHexString(),
       title: a.title,
       instructions: a.instructions,
+      type: typeOfAssignment(a),
       dueAt: a.dueAt,
       maxMarks: a.maxMarks,
       allowLate: a.allowLate,
+      maxAttempts: a.maxAttempts ?? 0,
+      attempts: attemptsOf(sub),
+      attemptsLeft: left,
       overdue,
       state,
-      canSubmit: !overdue || a.allowLate,
+      canSubmit: dateOk && left !== 0,
       // Marks and feedback stay hidden until graded.
       submission: sub
         ? {
+            attempt: attemptsOf(sub),
             text: sub.text ?? '',
             link: sub.link ?? '',
             file: infos?.get(sub.fileId?.toHexString() ?? '') ?? null,
             submittedAt: sub.submittedAt,
             late: sub.late,
             marks: sub.marks ?? null,
-            feedback: sub.marks !== undefined && sub.marks !== null ? sub.feedback ?? '' : '',
+            feedback: graded ? sub.feedback ?? '' : '',
+            returnNote: returned ? sub.returnNote ?? '' : '',
           }
         : null,
     };
@@ -423,21 +478,41 @@ export class ClassAssignmentsService {
       link = safe;
     }
 
-    if (!text && !link && !dto.fileId) {
-      throw new BadRequestException('Write your answer, add a link or attach a file.');
-    }
+    // What the teacher asked for (text, file, link or any).
+    const missing = missingForType(typeOfAssignment(assignment), {
+      text,
+      link,
+      hasFile: Boolean(dto.fileId),
+    });
 
-    const now = new Date();
-    const late = now.getTime() > assignment.dueAt.getTime();
-
-    if (late && !assignment.allowLate) {
-      throw new ForbiddenException('The due date is over and late submissions are not allowed.');
-    }
+    if (missing) throw new BadRequestException(missing);
 
     const userId = new ObjectId(user.id);
     const existing = await this.db
       .submissions()
       .findOne({ assignmentId: assignment._id, userId });
+
+    // After grading the work is final, unless the teacher sent it back.
+    if (existing && existing.marks !== undefined && existing.marks !== null) {
+      throw new ConflictException('This submission is already graded.');
+    }
+
+    const returned = Boolean(existing?.returnedAt);
+    const now = new Date();
+    const late = now.getTime() > assignment.dueAt.getTime();
+
+    if (late && !assignment.allowLate && !returned) {
+      throw new ForbiddenException('The due date is over and late submissions are not allowed.');
+    }
+
+    // A limited number of attempts.
+    const left = attemptsLeft(assignment, existing);
+
+    if (left === 0) {
+      throw new ConflictException(
+        `You have used all ${assignment.maxAttempts} attempts for this assignment.`,
+      );
+    }
 
     // The file must be one this student uploaded for this assignment.
     const submissionId = existing ? existing._id : new ObjectId();
@@ -454,14 +529,18 @@ export class ClassAssignmentsService {
         )
       : null;
 
-    if (existing) {
-      // After grading the work is final.
-      if (existing.marks !== undefined && existing.marks !== null) {
-        throw new ConflictException('This submission is already graded.');
-      }
+    let dropped: ObjectId[] = [];
 
-      await this.db.submissions().updateOne(
-        { _id: existing._id, marks: { $exists: false } },
+    if (existing) {
+      // The version being replaced moves into the history.
+      const archived = archiveCurrent(existing);
+
+      const result = await this.db.submissions().updateOne(
+        {
+          _id: existing._id,
+          marks: { $exists: false },
+          submittedAt: existing.submittedAt,
+        },
         {
           $set: {
             text,
@@ -469,11 +548,24 @@ export class ClassAssignmentsService {
             ...(file ? { fileId: file._id } : {}),
             submittedAt: now,
             updatedAt: now,
-            late: existing.late || late,
+            late: existing.late === true || late,
+            attempts: attemptsOf(existing) + 1,
+            history: archived.history,
           },
-          ...(file ? {} : { $unset: { fileId: '' } }),
+          $unset: {
+            ...(file ? {} : { fileId: '' }),
+            returnedAt: '',
+            returnedBy: '',
+            returnNote: '',
+          },
         },
       );
+
+      if (result.matchedCount === 0) {
+        throw new ConflictException('Your submission changed. Please refresh and try again.');
+      }
+
+      dropped = archived.dropped.flatMap((v) => (v.fileId ? [v.fileId] : []));
     } else {
       try {
         await this.db.submissions().insertOne({
@@ -488,6 +580,8 @@ export class ClassAssignmentsService {
           submittedAt: now,
           updatedAt: now,
           late,
+          attempts: 1,
+          history: [],
         } as ClassSubmission);
       } catch (error: any) {
         if (error?.code === 11000) {
@@ -499,14 +593,73 @@ export class ClassAssignmentsService {
 
     if (file) await this.files.bind(file._id, { type: 'submission', id: submissionId });
 
-    // A file that was replaced or removed is deleted.
-    if (existing?.fileId && !(file && file._id.equals(existing.fileId))) {
-      await this.files.discard(existing.fileId);
+    // Older versions keep their files. Only a version that fell out of the
+    // history (more than the newest 10) loses its file, and only when no
+    // remaining version still uses it.
+    if (dropped.length) {
+      const sub = await this.db.submissions().findOne({ _id: submissionId });
+      const keep = new Set(
+        [sub?.fileId, ...(sub?.history ?? []).map((v) => v.fileId)]
+          .filter(Boolean)
+          .map((f) => (f as ObjectId).toHexString()),
+      );
+
+      for (const fileId of dropped) {
+        if (!keep.has(fileId.toHexString())) await this.files.discard(fileId);
+      }
     }
 
     const sub = await this.db.submissions().findOne({ assignmentId: assignment._id, userId });
     const infos = await this.files.infoMap([sub?.fileId]);
 
     return { assignment: this.studentView(assignment, sub, infos) };
+  }
+
+  // The teacher sends a submission back with a note. The student can then
+  // hand in a new version (one more attempt is given if the limit is used).
+  async returnSubmission(
+    user: ClassSessionUser,
+    submissionId: string,
+    dto: ReturnSubmissionDto,
+    ip: string,
+  ) {
+    const submission = await this.db
+      .submissions()
+      .findOne({ _id: toObjectId(submissionId, 'Submission') });
+
+    if (!submission) throw new NotFoundException('Submission not found');
+
+    const { assignment, batch } = await this.findForManage(
+      user,
+      submission.assignmentId.toHexString(),
+    );
+
+    const extra = extraAfterReturn(assignment, submission);
+
+    await this.db.submissions().updateOne(
+      { _id: submission._id },
+      {
+        $set: {
+          returnedAt: new Date(),
+          returnedBy: user.id,
+          returnNote: dto.note.trim(),
+          updatedAt: new Date(),
+          ...(extra > 0 ? { extraAttempts: extra } : {}),
+        },
+        $unset: { marks: '', feedback: '', gradedBy: '', gradedAt: '' },
+      },
+    );
+
+    await this.audit.record({
+      action: 'assignment.returned',
+      ...this.audit.actor(user),
+      targetType: 'assignment',
+      targetId: assignment._id.toHexString(),
+      targetLabel: `${assignment.title} (${batch.code})`,
+      meta: { submissionId },
+      ip,
+    });
+
+    return { success: true };
   }
 }

@@ -134,7 +134,13 @@ export class ClassResultsService {
         id: a._id.toHexString(),
         title: a.title,
         maxMarks: a.maxMarks,
-        status: !sub ? 'not_submitted' : graded ? 'graded' : 'waiting',
+        status: !sub
+          ? 'not_submitted'
+          : graded
+            ? 'graded'
+            : sub.returnedAt
+              ? 'returned'
+              : 'waiting',
         marks: graded ? (sub!.marks as number) : null,
         feedback: graded ? sub!.feedback ?? '' : '',
       };

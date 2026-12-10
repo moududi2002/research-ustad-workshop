@@ -226,6 +226,19 @@ export async function gradeAttempt(
 
 /* ------------------------------------------------------ assignments */
 
+export type AssignmentType = 'any' | 'text' | 'file' | 'link';
+
+export const ASSIGNMENT_TYPES: { value: AssignmentType; label: string; hint: string }[] = [
+  { value: 'any', label: 'Anything', hint: 'Text, a link or a file — at least one.' },
+  { value: 'text', label: 'Written answer', hint: 'Students must write an answer.' },
+  { value: 'file', label: 'File upload', hint: 'Students must attach a file.' },
+  { value: 'link', label: 'Link', hint: 'Students must add a link (Drive, GitHub...).' },
+];
+
+export function assignmentTypeLabel(type: AssignmentType) {
+  return ASSIGNMENT_TYPES.find((t) => t.value === type)?.label ?? 'Anything';
+}
+
 export interface ManagedAssignment {
   id: string;
   batchId: string;
@@ -235,6 +248,9 @@ export interface ManagedAssignment {
   dueAt: string;
   maxMarks: number;
   allowLate: boolean;
+  type: AssignmentType;
+  // 0 = students may send as many versions as they like.
+  maxAttempts: number;
   status: PublishStatus;
   submissionCount: number;
 }
@@ -245,6 +261,8 @@ export interface AssignmentBody {
   dueAt: string;
   maxMarks: number;
   allowLate: boolean;
+  type: AssignmentType;
+  maxAttempts: number;
   status: PublishStatus;
   sessionId: string | null;
 }
@@ -275,6 +293,15 @@ export async function deleteAssignment(id: string) {
   await classApi.delete(`/assess/assignments/${id}`);
 }
 
+export interface SubmissionVersion {
+  attempt: number;
+  text: string;
+  link: string;
+  file: FileInfo | null;
+  submittedAt: string;
+  late: boolean;
+}
+
 export interface SubmissionRow {
   userId: string;
   fullName: string;
@@ -286,6 +313,11 @@ export interface SubmissionRow {
   file: FileInfo | null;
   submittedAt: string | null;
   late: boolean;
+  // Which attempt this is (0 = nothing sent) and the older versions, newest first.
+  attempt: number;
+  history: SubmissionVersion[];
+  returnedAt: string | null;
+  returnNote: string;
   marks: number | null;
   feedback: string;
   gradedAt: string | null;
@@ -304,6 +336,10 @@ export async function getSubmissions(id: string) {
 
 export async function gradeSubmission(id: string, marks: number, feedback: string) {
   await classApi.patch(`/assess/submissions/${id}/grade`, { marks, feedback });
+}
+
+export async function returnSubmission(id: string, note: string) {
+  await classApi.post(`/assess/submissions/${id}/return`, { note });
 }
 
 /* -------------------------------------------------------- gradebook */
@@ -449,7 +485,7 @@ export async function getExamResult(id: string) {
   return data;
 }
 
-export type StudentAssignmentState = 'todo' | 'submitted' | 'graded' | 'missed';
+export type StudentAssignmentState = 'todo' | 'submitted' | 'graded' | 'returned' | 'missed';
 
 export interface StudentAssignment {
   id: string;
@@ -458,10 +494,17 @@ export interface StudentAssignment {
   dueAt: string;
   maxMarks: number;
   allowLate: boolean;
+  type: AssignmentType;
+  maxAttempts: number;
+  attempts: number;
+  // null = no limit.
+  attemptsLeft: number | null;
   overdue: boolean;
   state: StudentAssignmentState;
   canSubmit: boolean;
   submission: {
+    attempt: number;
+    returnNote: string;
     text: string;
     link: string;
     file: FileInfo | null;
@@ -498,7 +541,7 @@ export interface MyResults {
     id: string;
     title: string;
     maxMarks: number;
-    status: 'not_submitted' | 'waiting' | 'graded';
+    status: 'not_submitted' | 'waiting' | 'returned' | 'graded';
     marks: number | null;
     feedback: string;
   }[];

@@ -258,6 +258,38 @@ export class ClassNotificationsService {
         });
       }
 
+      // Work a teacher sent back for changes.
+      const returned = await this.db
+        .submissions()
+        .find({ userId: me, returnedAt: { $gte: since } })
+        .sort({ returnedAt: -1 })
+        .limit(30)
+        .toArray();
+
+      if (returned.length) {
+        const more = await this.db
+          .assignments()
+          .find({ _id: { $in: returned.map((s) => s.assignmentId) } })
+          .toArray();
+
+        for (const a of more) title.set(a._id.toHexString(), a);
+
+        for (const s of returned) {
+          const assignment = title.get(s.assignmentId.toHexString());
+
+          if (!assignment || !ids.some((id) => id.equals(s.batchId))) continue;
+
+          items.push({
+            key: `returned:${s._id.toHexString()}:${(s.returnedAt as Date).getTime()}`,
+            type: 'graded',
+            title: assignment.title,
+            text: 'Sent back for changes',
+            at: s.returnedAt as Date,
+            href: `/class/student/courses/${s.batchId.toHexString()}/work`,
+          });
+        }
+      }
+
       // Written exam answers that a teacher has now marked.
       const gradedAttempts = await this.db
         .examAttempts()
@@ -454,7 +486,12 @@ export class ClassNotificationsService {
     // Work waiting for a grade.
     const submissions = await this.db
       .submissions()
-      .find({ ...scope, submittedAt: { $gte: since }, gradedAt: { $exists: false } })
+      .find({
+        ...scope,
+        submittedAt: { $gte: since },
+        gradedAt: { $exists: false },
+        returnedAt: { $exists: false },
+      })
       .sort({ submittedAt: -1 })
       .limit(20)
       .toArray();

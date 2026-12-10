@@ -101,7 +101,11 @@ function AssignmentsTab({
               {assignment.submission?.late && <Pill tone="late">Late</Pill>}
               <span>Due {formatDhaka(assignment.dueAt)}</span>
               <span>{assignment.maxMarks} marks</span>
+              {typeof assignment.attemptsLeft === 'number' && <span>{assignment.attempts} sent · {assignment.attemptsLeft} left</span>}
             </p>
+            {assignment.state === 'returned' && assignment.submission?.returnNote && (
+              <p className="mt-2 line-clamp-2 text-xs text-rose-700">Teacher: {assignment.submission.returnNote}</p>
+            )}
           </div>
 
           <div className="flex items-center gap-3">
@@ -110,8 +114,8 @@ function AssignmentsTab({
                 {assignment.submission.marks}<span className="text-sm text-slate-400"> / {assignment.maxMarks}</span>
               </p>
             )}
-            <button type="button" onClick={() => onOpen(assignment)} className={`rounded-xl px-5 py-2.5 text-sm font-bold ${assignment.state === 'todo' ? 'bg-[#3A5A78] text-white hover:bg-[#263D55]' : 'border border-slate-200 text-slate-700 hover:bg-slate-50'}`}>
-              {assignment.state === 'todo' ? 'Open & submit' : assignment.state === 'submitted' ? 'View / edit' : 'View'}
+            <button type="button" onClick={() => onOpen(assignment)} className={`rounded-xl px-5 py-2.5 text-sm font-bold ${assignment.state === 'todo' || assignment.state === 'returned' ? 'bg-[#3A5A78] text-white hover:bg-[#263D55]' : 'border border-slate-200 text-slate-700 hover:bg-slate-50'}`}>
+              {assignment.state === 'todo' ? 'Open & submit' : assignment.state === 'returned' ? 'Fix & resubmit' : assignment.state === 'submitted' && assignment.canSubmit ? 'View / edit' : 'View'}
             </button>
           </div>
         </li>

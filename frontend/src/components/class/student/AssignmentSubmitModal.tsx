@@ -9,7 +9,7 @@ import { FiExternalLink } from 'react-icons/fi';
 import type { FileInfo } from '@/lib/class/classFilesApi';
 
 import { apiError } from '@/lib/class/classApi';
-import { submitAssignment, type StudentAssignment } from '@/lib/class/classAssessApi';
+import { assignmentTypeLabel, submitAssignment, type StudentAssignment } from '@/lib/class/classAssessApi';
 import { formatDhaka } from '@/lib/class/dhakaTime';
 import { Pill } from '../assess/AssessUi';
 import FileDownloadButton from '../shared/FileDownloadButton';
@@ -27,7 +27,13 @@ export default function AssignmentSubmitModal({
 }) {
   const sub = assignment.submission;
   const graded = assignment.state === 'graded';
+  const returned = assignment.state === 'returned';
   const readOnly = graded || !assignment.canSubmit;
+  const type = assignment.type ?? 'any';
+  const showText = type === 'any' || type === 'text';
+  const showLink = type === 'any' || type === 'link';
+  const showFile = type === 'any' || type === 'file';
+  const out = !graded && assignment.attemptsLeft === 0;
 
   const [text, setText] = useState(sub?.text ?? '');
   const [link, setLink] = useState(sub?.link ?? '');
@@ -40,9 +46,12 @@ export default function AssignmentSubmitModal({
 
     if (saving || readOnly) return;
 
-    if (!text.trim() && !link.trim() && !file) {
-      setError('Write your answer, add a link or attach a file.');
-      return;
+    if (type === 'text' && !text.trim()) return setError('Write your answer.');
+    if (type === 'link' && !link.trim()) return setError('Add the link to your work.');
+    if (type === 'file' && !file) return setError('Attach your file.');
+
+    if (type === 'any' && !text.trim() && !link.trim() && !file) {
+      return setError('Write your answer, add a link or attach a file.');
     }
 
     setSaving(true);
@@ -54,7 +63,7 @@ export default function AssignmentSubmitModal({
         link: link.trim(),
         ...(file ? { fileId: file.id } : {}),
       });
-      toast.success(sub ? 'Submission updated' : 'Submitted');
+      toast.success(sub ? 'New version sent' : 'Submitted');
       onSaved();
     } catch (err) {
       setError(apiError(err, 'Unable to submit.'));
@@ -76,7 +85,7 @@ export default function AssignmentSubmitModal({
             Close
           </button>
         ) : (
-          <FormButtons onClose={onClose} saving={saving} label={sub ? 'Update submission' : 'Submit'} />
+          <FormButtons onClose={onClose} saving={saving} label={sub ? 'Send new version' : 'Submit'} />
         )
       }
     >
@@ -84,6 +93,12 @@ export default function AssignmentSubmitModal({
         <Pill tone={assignment.state} />
         <span>Due {formatDhaka(assignment.dueAt)}</span>
         <span>{assignment.maxMarks} marks</span>
+        <span>{assignmentTypeLabel(type)}</span>
+        {typeof assignment.attemptsLeft === 'number' && (
+          <span className={assignment.attemptsLeft === 0 ? 'font-semibold text-red-700' : 'font-semibold text-slate-600'}>
+            {assignment.attemptsLeft} {assignment.attemptsLeft === 1 ? 'attempt' : 'attempts'} left
+          </span>
+        )}
         {assignment.overdue && assignment.allowLate && <span className="text-amber-700">Late submissions are accepted (marked late).</span>}
       </p>
 
@@ -91,11 +106,25 @@ export default function AssignmentSubmitModal({
         <p className="whitespace-pre-line rounded-xl bg-[#F5F8FB] p-4 text-sm leading-6 text-slate-700">{assignment.instructions}</p>
       )}
 
+      {returned && sub && (
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4" data-testid="return-note">
+          <p className="text-sm font-bold text-rose-800">Your teacher sent this back for changes</p>
+          {sub.returnNote && <p className="mt-1 whitespace-pre-line text-sm text-rose-800">{sub.returnNote}</p>}
+          <p className="mt-2 text-xs text-rose-700">Make the changes and send a new version.</p>
+        </div>
+      )}
+
       {graded && sub && (
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
           <p className="text-sm font-bold text-emerald-800">Marks: {sub.marks} / {assignment.maxMarks}</p>
           {sub.feedback && <p className="mt-1 text-sm text-emerald-800">Feedback: {sub.feedback}</p>}
         </div>
+      )}
+
+      {out && sub && (
+        <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          You have used all your attempts. Ask your teacher if you need to change something.
+        </p>
       )}
 
       {!assignment.canSubmit && !sub && (
@@ -108,16 +137,21 @@ export default function AssignmentSubmitModal({
         <p className="text-xs text-slate-500">Graded work cannot be changed.</p>
       )}
 
-      <Field label="Your answer">
-        <textarea rows={7} maxLength={5000} disabled={readOnly} value={text} onChange={(e) => setText(e.target.value)} className={inputClass} />
-      </Field>
+      {showText && (
+        <Field label={type === 'text' ? 'Your answer *' : 'Your answer'}>
+          <textarea rows={7} maxLength={5000} disabled={readOnly} value={text} onChange={(e) => setText(e.target.value)} className={inputClass} />
+        </Field>
+      )}
 
-      <Field label="Link (optional, https)">
-        <input type="url" maxLength={500} disabled={readOnly} value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://drive.google.com/..." className={inputClass} />
-      </Field>
+      {showLink && (
+        <Field label={type === 'link' ? 'Link to your work * (https)' : 'Link (optional, https)'}>
+          <input type="url" maxLength={500} disabled={readOnly} value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://drive.google.com/..." className={inputClass} />
+        </Field>
+      )}
 
+      {showFile && (
       <div>
-        <span className="mb-2 block text-sm font-semibold text-slate-700">Attach a file (optional)</span>
+        <span className="mb-2 block text-sm font-semibold text-slate-700">{type === 'file' ? 'Attach your file *' : 'Attach a file (optional)'}</span>
         {readOnly ? (
           sub?.file ? (
             <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-[#F5F8FB] px-4 py-3">
@@ -137,6 +171,7 @@ export default function AssignmentSubmitModal({
           />
         )}
       </div>
+      )}
 
       {readOnly && sub?.link && (
         <a href={sub.link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 break-all text-sm font-semibold text-[#3A5A78] hover:underline">

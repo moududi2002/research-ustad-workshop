@@ -112,6 +112,9 @@ export interface ClassExamAttempt {
   gradedAt?: Date;
 }
 
+// What a student has to hand in. Missing = any (text, link or file).
+export type AssignmentType = 'any' | 'text' | 'file' | 'link';
+
 export interface ClassAssignment {
   _id: ObjectId;
   courseId: ObjectId;
@@ -123,10 +126,24 @@ export interface ClassAssignment {
   maxMarks: number;
   // Accept submissions after the due time (they are marked late).
   allowLate: boolean;
+  // text: a written answer is required, file: an uploaded file, link: a link.
+  type?: AssignmentType;
+  // How many times a student may hand in (re-submit counts). 0 / missing = no limit.
+  maxAttempts?: number;
   status: PublishStatus;
   createdBy?: string;
   createdAt: Date;
   updatedAt: Date;
+}
+
+// An older version of a submission, kept when the student hands in again.
+export interface SubmissionVersion {
+  attempt: number;
+  text: string;
+  link: string;
+  fileId?: ObjectId;
+  submittedAt: Date;
+  late: boolean;
 }
 
 export interface ClassSubmission {
@@ -142,6 +159,16 @@ export interface ClassSubmission {
   submittedAt: Date;
   updatedAt: Date;
   late: boolean;
+  // Number of the current version (missing = 1).
+  attempts?: number;
+  // Older versions, oldest first (the newest 10 are kept).
+  history?: SubmissionVersion[];
+  // Extra attempts a teacher gave by returning the work.
+  extraAttempts?: number;
+  // Set when a teacher sent the work back for changes; cleared on re-submit.
+  returnedAt?: Date;
+  returnedBy?: string;
+  returnNote?: string;
   marks?: number;
   feedback?: string;
   gradedBy?: string;
