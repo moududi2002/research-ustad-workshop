@@ -26,6 +26,7 @@ import {
   type NotificationItem,
   type NotificationType,
 } from '@/lib/class/classCommunityApi';
+import { onSocket } from '@/lib/class/classSocket';
 
 const ICONS: Record<NotificationType, IconType> = {
   notice: FiBell,
@@ -114,6 +115,22 @@ export default function NotificationBell() {
     return () => {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [load]);
+
+  // Instant: the server says "something changed". Each browser waits a random
+  // moment (up to 2 s) so many people do not ask at the same second.
+  useEffect(() => {
+    let wait: number | undefined;
+
+    const off = onSocket('notify:refresh', () => {
+      window.clearTimeout(wait);
+      wait = window.setTimeout(() => void load(), Math.random() * 2000);
+    });
+
+    return () => {
+      window.clearTimeout(wait);
+      off();
     };
   }, [load]);
 

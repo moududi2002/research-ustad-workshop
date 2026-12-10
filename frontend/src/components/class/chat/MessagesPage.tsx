@@ -12,6 +12,8 @@ import { FiEdit, FiMessageSquare, FiRefreshCw } from 'react-icons/fi';
 
 import { apiError } from '@/lib/class/classApi';
 import { CHAT_CHANGED, getChatThreads, type ChatThreadRow } from '@/lib/class/classAccountApi';
+import { onSocket, onSocketState } from '@/lib/class/classSocket';
+import { usePresence, useSocketState } from '@/lib/class/useChatLive';
 import Avatar from '../shared/Avatar';
 import { ROLE_LABEL } from '../shared/classRoles';
 import { timeAgo } from '../shared/NotificationBell';
@@ -20,6 +22,7 @@ import ConversationPane from './ConversationPane';
 import NewMessagePane from './NewMessagePane';
 
 const LIST_POLL_MS = 20_000;
+const LIST_POLL_LIVE_MS = 90_000;
 
 export default function MessagesPage() {
   const router = useRouter();
@@ -29,6 +32,8 @@ export default function MessagesPage() {
   const [threads, setThreads] = useState<ChatThreadRow[] | null>(null);
   const [error, setError] = useState('');
   const [composing, setComposing] = useState(false);
+  const live = useSocketState() === 'online';
+  const online = usePresence((threads ?? []).map((t) => t.other.userId));
 
   // The open conversation lives in the address (?thread=...), so a reload keeps it.
   const active = params.get('thread');
@@ -56,9 +61,26 @@ export default function MessagesPage() {
 
     const timer = window.setInterval(() => {
       if (!document.hidden) void load();
-    }, LIST_POLL_MS);
+    }, live ? LIST_POLL_LIVE_MS : LIST_POLL_MS);
 
     return () => window.clearInterval(timer);
+  }, [load, live]);
+
+  // Instant: a new message moves its conversation to the top at once.
+  useEffect(() => {
+    let wait: number | undefined;
+    const soon = () => {
+      window.clearTimeout(wait);
+      wait = window.setTimeout(() => void load(), 150);
+    };
+    const offs = ['message:new', 'message:deleted', 'thread:read'].map((e) => onSocket(e, soon));
+    const offState = onSocketState((s) => s === 'online' && soon());
+
+    return () => {
+      window.clearTimeout(wait);
+      offs.forEach((off) => off());
+      offState();
+    };
   }, [load]);
 
   const showRight = composing || Boolean(active);
@@ -98,7 +120,7 @@ export default function MessagesPage() {
                   onClick={() => open(thread.id)}
                   className={`flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-[#F5F8FB] ${active === thread.id ? 'bg-[#F5F8FB]' : ''}`}
                 >
-                  <Avatar userId={thread.other.userId} name={thread.other.fullName} avatar={thread.other.avatar} size={40} className="mt-0.5" />
+                  <Avatar userId={thread.other.userId} name={thread.other.fullName} avatar={thread.other.avatar} size={40} className="mt-0.5" online={thread.other.active ? online.has(thread.other.userId) : undefined} />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline justify-between gap-2">
                       <span className={`truncate text-sm ${thread.unread ? 'font-extrabold text-slate-900' : 'font-semibold text-slate-800'}`}>{thread.other.fullName}</span>

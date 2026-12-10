@@ -12,6 +12,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import toast from 'react-hot-toast';
 import type { IconType } from 'react-icons';
 import {
   FiActivity,
@@ -42,6 +43,7 @@ import {
 } from 'react-icons/fi';
 
 import { classLogout } from '@/lib/class/classApi';
+import { connectClassSocket, disconnectClassSocket, onSocket } from '@/lib/class/classSocket';
 import { useChatUnread } from '@/lib/class/useChatUnread';
 import Avatar from './Avatar';
 import { useClassUser } from './ClassGuard';
@@ -240,10 +242,60 @@ export default function ClassShell({
     };
   }, [open]);
 
+  // The live connection starts with a normal session and stays for the whole visit.
+  useEffect(() => {
+    if (normal) connectClassSocket();
+  }, [normal]);
+
+  // A message arrives while the person is somewhere else: a small notice that opens it.
+  const messagesHref = `${base}/messages`;
+
+  useEffect(() => {
+    if (!normal) return undefined;
+
+    return onSocket(
+      'message:new',
+      (p: { threadId: string; message: { mine: boolean; body: string; image: unknown }; from: { fullName: string } }) => {
+        if (p.message.mine) return;
+
+        const viewing =
+          window.location.pathname === messagesHref &&
+          new URLSearchParams(window.location.search).get('thread') === p.threadId &&
+          !document.hidden;
+
+        if (viewing) return;
+
+        const text = p.message.body || (p.message.image ? '📷 Photo' : '');
+
+        toast.custom(
+          (t) => (
+            <button
+              type="button"
+              data-testid="message-toast"
+              onClick={() => {
+                toast.dismiss(t.id);
+                router.push(`${messagesHref}?thread=${p.threadId}`);
+              }}
+              className={`flex max-w-sm items-start gap-3 rounded-2xl border border-slate-200 bg-white p-3 text-left shadow-card transition ${t.visible ? 'opacity-100' : 'opacity-0'}`}
+            >
+              <FiMessageSquare aria-hidden="true" className="mt-0.5 shrink-0 text-[#D79A89]" />
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-bold text-slate-900">{p.from.fullName}</span>
+                <span className="block truncate text-xs text-slate-500">{text.slice(0, 80)}</span>
+              </span>
+            </button>
+          ),
+          { id: `msg-${p.threadId}`, duration: 5000 },
+        );
+      },
+    );
+  }, [normal, messagesHref, router]);
+
   async function logout() {
     try {
       await classLogout();
     } finally {
+      disconnectClassSocket();
       router.replace('/login');
     }
   }

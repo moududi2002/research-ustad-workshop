@@ -26,12 +26,15 @@ export default function Avatar({
   avatar,
   size = 40,
   className = '',
+  online,
 }: {
   userId: string;
   name: string;
   avatar: AvatarInfo | undefined;
   size?: number;
   className?: string;
+  // true = green dot, false = grey dot, undefined = no dot.
+  online?: boolean;
 }) {
   const [src, setSrc] = useState('');
   const [failed, setFailed] = useState(false);
@@ -60,8 +63,17 @@ export default function Avatar({
 
   const style = { width: size, height: size, fontSize: Math.max(11, Math.round(size * 0.36)) };
 
-  if (src && !failed) {
-    return (
+  const dot =
+    online === undefined ? null : (
+      <span
+        data-testid={online ? 'online-dot' : 'offline-dot'}
+        aria-label={online ? 'Online' : 'Offline'}
+        style={{ width: Math.max(9, size * 0.26), height: Math.max(9, size * 0.26) }}
+        className={`absolute bottom-0 right-0 rounded-full ring-2 ring-white ${online ? 'bg-emerald-500' : 'bg-slate-300'}`}
+      />
+    );
+
+  const picture = src && !failed ? (
       // eslint-disable-next-line @next/next/no-img-element
       <img
         src={src}
@@ -72,10 +84,7 @@ export default function Avatar({
         style={{ width: size, height: size }}
         className={`shrink-0 rounded-full bg-slate-100 object-cover ring-2 ring-white ${className}`}
       />
-    );
-  }
-
-  return (
+    ) : (
     <span
       role="img"
       aria-label={name}
@@ -84,6 +93,15 @@ export default function Avatar({
       className={`inline-grid shrink-0 select-none place-items-center rounded-full bg-[#F0C9BE] font-bold text-[#263D55] ring-2 ring-white ${className}`}
     >
       {initialsOf(name)}
+    </span>
+    );
+
+  if (online === undefined) return picture;
+
+  return (
+    <span className="relative inline-block shrink-0 align-middle">
+      {picture}
+      {dot}
     </span>
   );
 }

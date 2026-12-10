@@ -133,6 +133,30 @@ async function fetchBlob(id: string, inline: boolean) {
   return data;
 }
 
+// The whole file as bytes (for the preview in the browser).
+export async function fetchClassFileBlob(id: string) {
+  return fetchBlob(id, false);
+}
+
+export type PreviewKind = 'image' | 'pdf' | 'docx' | 'text';
+
+const TEXT_PREVIEW = [
+  'txt', 'md', 'csv', 'json', 'py', 'js', 'ts', 'java', 'c', 'cpp', 'h', 'cs', 'go',
+  'rs', 'sql', 'r', 'm', 'yml', 'yaml', 'xml', 'tex', 'bib',
+];
+
+// What the browser can show by itself. Old .doc files cannot be shown (and are not accepted).
+export function previewKindOf(name: string): PreviewKind | null {
+  const ext = (/\.([A-Za-z0-9]{1,8})$/.exec(name)?.[1] ?? '').toLowerCase();
+
+  if (['png', 'jpg', 'jpeg', 'gif', 'webp'].includes(ext)) return 'image';
+  if (ext === 'pdf') return 'pdf';
+  if (ext === 'docx') return 'docx';
+  if (TEXT_PREVIEW.includes(ext)) return 'text';
+
+  return null;
+}
+
 // Saves the file with its own name.
 export async function downloadClassFile(info: Pick<FileInfo, 'id' | 'name'>) {
   const blob = await fetchBlob(info.id, false);

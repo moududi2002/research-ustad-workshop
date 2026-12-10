@@ -14,19 +14,26 @@ import {
   CHAT_CHANGED,
   deleteChatMessage,
   getChatMessages,
+  markChatRead,
+  sendChatImage,
   sendChatMessage,
   type ChatMessage,
   type ChatPage,
 } from '@/lib/class/classAccountApi';
+import { onSocket, onSocketState } from '@/lib/class/classSocket';
+import { usePresence, useSocketState, useTypingOf, useTypingSender } from '@/lib/class/useChatLive';
 import Avatar from '../shared/Avatar';
 import { useClassUser } from '../shared/ClassGuard';
 import { useMyPicture } from '../shared/MyProfileContext';
 import { ROLE_LABEL } from '../shared/classRoles';
 import { ErrorBox } from '../assess/AssessUi';
+import ChatImage from './ChatImage';
 import Composer from './Composer';
 import { mergeMessages, shortTime } from './chatUtils';
 
+// The live connection brings news at once; the timer is only a safety net.
 const POLL_MS = 8000;
+const POLL_LIVE_MS = 60_000;
 
 export default function ConversationPane({
   threadId,
@@ -49,6 +56,10 @@ export default function ConversationPane({
 
   const box = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
+  const live = useSocketState() === 'online';
+  const typing = useTypingOf(threadId);
+  const sendTyping = useTypingSender(threadId);
+  const online = usePresence(head ? [head.other.userId] : []).has(head?.other.userId ?? '');
 
   // The latest page. Older pages already loaded stay.
   const refresh = useCallback(
@@ -82,9 +93,58 @@ export default function ConversationPane({
     const timer = window.setInterval(() => {
       // Nobody is looking: no need to ask (and the thread is not marked as read).
       if (!document.hidden) void refresh();
-    }, POLL_MS);
+    }, live ? POLL_LIVE_MS : POLL_MS);
 
-    return () => window.clearInterval(timer);
+    // Coming back to the tab: catch up and mark as read.
+    const onVisible = () => {
+      if (!document.hidden) void refresh();
+    };
+
+    document.addEventListener('visibilitychange', onVisible);
+
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+    // onActivity is a stable callback of the parent.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [threadId, refresh, live]);
+
+  // Instant: new and deleted messages arrive through the live connection.
+  useEffect(() => {
+    const offNew = onSocket('message:new', (p: { threadId: string; message: ChatMessage }) => {
+      if (p.threadId !== threadId) return;
+
+      if (p.message.mine) stick.current = true;
+
+      setRows((current) => mergeMessages(current, [p.message]));
+
+      if (!p.message.mine && !document.hidden) {
+        void markChatRead(threadId)
+          .then(onActivity)
+          .catch(() => undefined);
+      } else {
+        onActivity();
+      }
+    });
+
+    const offDeleted = onSocket('message:deleted', (p: { threadId: string; seq: number }) => {
+      if (p.threadId !== threadId) return;
+
+      setRows((current) => current.map((row) => (row.seq === p.seq ? { ...row, deleted: true, body: '', image: null } : row)));
+      onActivity();
+    });
+
+    // After a lost connection: fetch what was missed.
+    const offState = onSocketState((state) => {
+      if (state === 'online') void refresh();
+    });
+
+    return () => {
+      offNew();
+      offDeleted();
+      offState();
+    };
     // onActivity is a stable callback of the parent.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [threadId, refresh]);
@@ -94,7 +154,7 @@ export default function ConversationPane({
     const el = box.current;
 
     if (el && stick.current) el.scrollTop = el.scrollHeight;
-  }, [rows]);
+  }, [rows, typing]);
 
   async function loadOlder() {
     if (older || rows.length === 0) return;
@@ -135,10 +195,23 @@ export default function ConversationPane({
     }
   }
 
+  async function sendImage(picture: Blob, caption: string) {
+    try {
+      const message = await sendChatImage(threadId, picture, caption);
+
+      stick.current = true;
+      setRows((current) => mergeMessages(current, [message]));
+      onActivity();
+    } catch (err) {
+      toast.error(apiError(err, 'Unable to send the picture.'));
+      throw err;
+    }
+  }
+
   async function remove(message: ChatMessage) {
     try {
       await deleteChatMessage(message.id);
-      setRows((current) => mergeMessages(current, [{ ...message, deleted: true, body: '' }]));
+      setRows((current) => mergeMessages(current, [{ ...message, deleted: true, body: '', image: null }]));
       setConfirmId('');
       onActivity();
     } catch (err) {
@@ -154,10 +227,16 @@ export default function ConversationPane({
         </button>
         {head ? (
           <>
-            <Avatar userId={head.other.userId} name={head.other.fullName} avatar={head.other.avatar} size={40} />
+            <Avatar userId={head.other.userId} name={head.other.fullName} avatar={head.other.avatar} size={40} online={head.other.active ? online : undefined} />
           <div className="min-w-0">
             <p className="truncate font-bold text-slate-900">{head.other.fullName}{head.other.nickname ? <span className="font-normal text-slate-400"> “{head.other.nickname}”</span> : null}</p>
             <p className="text-xs text-slate-500">
+              {typing ? (
+                <span data-testid="typing-header" className="font-semibold text-emerald-600">typing...</span>
+              ) : online ? (
+                <span data-testid="online-label" className="font-semibold text-emerald-600">Online</span>
+              ) : null}
+              {typing || online ? ' · ' : ''}
               {ROLE_LABEL[head.other.role]}
               {head.other.studentId ? ` · ${head.other.studentId}` : ''}
               {!head.other.active ? ' · account not active' : ''}
@@ -198,7 +277,19 @@ export default function ConversationPane({
               {message.deleted ? (
                 <p className={`italic ${message.mine ? 'text-slate-300' : 'text-slate-400'}`}>Message deleted</p>
               ) : (
-                <p className="whitespace-pre-wrap break-words">{message.body}</p>
+                <>
+                  {message.image && (
+                    <div className={message.body ? 'mb-2' : ''}>
+                      <ChatImage
+                        id={message.image.id}
+                        onLoad={() => {
+                          if (stick.current && box.current) box.current.scrollTop = box.current.scrollHeight;
+                        }}
+                      />
+                    </div>
+                  )}
+                  {message.body && <p className="whitespace-pre-wrap break-words">{message.body}</p>}
+                </>
               )}
               <p className={`mt-1 flex items-center justify-end gap-2 text-[10px] ${message.mine ? 'text-slate-300' : 'text-slate-400'}`}>
                 {shortTime(message.createdAt)}
@@ -220,6 +311,17 @@ export default function ConversationPane({
             {message.mine && <Avatar userId={me.id} name={me.fullName} avatar={mine.avatar} size={28} className="mb-1" />}
           </div>
         ))}
+
+        {typing && head && (
+          <div className="flex items-end gap-2" data-testid="typing-bubble" aria-label={`${head.other.fullName} is typing`}>
+            <Avatar userId={head.other.userId} name={head.other.fullName} avatar={head.other.avatar} size={28} className="mb-1" />
+            <div className="flex gap-1 rounded-2xl rounded-bl-md bg-white px-4 py-3 shadow-soft">
+              <span className="h-2 w-2 animate-bounce rounded-full bg-slate-400 [animation-delay:-0.3s]" />
+              <span className="h-2 w-2 animate-bounce rounded-full bg-slate-400 [animation-delay:-0.15s]" />
+              <span className="h-2 w-2 animate-bounce rounded-full bg-slate-400" />
+            </div>
+          </div>
+        )}
       </div>
 
       {head && !head.canReply && (
@@ -228,7 +330,7 @@ export default function ConversationPane({
         </p>
       )}
 
-      <Composer onSend={send} disabled={!head || !head.canReply} />
+      <Composer onSend={send} onSendImage={sendImage} onTyping={sendTyping} disabled={!head || !head.canReply} />
     </div>
   );
 }
