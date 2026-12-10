@@ -330,6 +330,28 @@ export class ClassEnrollmentsService {
     return result;
   }
 
+  // Program sync: adds people who registered for the batch's program.
+  // Anyone who already has a row in the batch is left alone, including a
+  // student an admin dropped on purpose, so the automatic sync never undoes
+  // a manual decision.
+  async enrollFromProgram(batch: ClassBatch, userIds: ObjectId[]) {
+    if (userIds.length === 0) {
+      return { added: 0, skipped: 0, full: 0, notStudents: 0 };
+    }
+
+    const rows = await this.db
+      .enrollments()
+      .find({ batchId: batch._id, userId: { $in: userIds } })
+      .toArray();
+
+    const has = new Set(rows.map((row) => row.userId.toHexString()));
+    const fresh = userIds.filter((id) => !has.has(id.toHexString()));
+
+    const result = await this.enrollMany(batch, fresh, 'program');
+
+    return { ...result, skipped: result.skipped + (userIds.length - fresh.length) };
+  }
+
   // Called after a student creates an account: join batches with auto-enroll.
   // Never throws; registration must not fail because of this.
   async autoEnrollNewStudent(userId: ObjectId): Promise<void> {

@@ -96,13 +96,16 @@ export class ClassCurriculumService {
           .users()
           .find(
             { _id: { $in: Array.from(teacherIds).map((id) => new ObjectId(id)) } },
-            { projection: { fullName: 1 } },
+            { projection: { fullName: 1, profileUrl: 1 } },
           )
           .toArray()
       : [];
 
     const teacherName = new Map(
       teachers.map((teacher) => [teacher._id.toHexString(), teacher.fullName]),
+    );
+    const teacherLink = new Map(
+      teachers.map((teacher) => [teacher._id.toHexString(), teacher.profileUrl ?? null]),
     );
 
     return {
@@ -117,6 +120,7 @@ export class ClassCurriculumService {
             teachers: (session.teacherIds ?? []).map((id) => ({
               id: id.toHexString(),
               fullName: teacherName.get(id.toHexString()) ?? 'Teacher',
+              profileUrl: teacherLink.get(id.toHexString()) ?? null,
             })),
           })),
       })),

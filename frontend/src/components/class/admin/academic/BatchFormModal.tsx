@@ -2,7 +2,7 @@
 
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import toast from 'react-hot-toast';
 
 import { apiError } from '@/lib/class/classApi';
@@ -13,6 +13,13 @@ import {
   type BatchStatus,
   type TeacherOption,
 } from '@/lib/class/classAcademicApi';
+import {
+  createProgramBatch,
+  getPrograms,
+  linkBatchProgram,
+  syncSummary,
+  type ProgramRow,
+} from '@/lib/class/classProgramsApi';
 import ModalFrame, { Field, FormButtons, FormError, inputClass } from '../../shared/ModalFrame';
 
 export default function BatchFormModal({
@@ -41,6 +48,36 @@ export default function BatchFormModal({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
+  // "Registered students from": a program of the site (workshop / course).
+  const [programs, setPrograms] = useState<ProgramRow[] | null>(null);
+  const [programKey, setProgramKey] = useState('');
+  const [initialProgramKey, setInitialProgramKey] = useState('');
+
+  useEffect(() => {
+    let alive = true;
+
+    getPrograms()
+      .then((data) => {
+        if (!alive) return;
+
+        const current = batch
+          ? data.programs.find((program) => program.batches.some((b) => b.id === batch.id))?.key ?? ''
+          : '';
+
+        setPrograms(data.programs);
+        setProgramKey(current);
+        setInitialProgramKey(current);
+      })
+      .catch(() => {
+        // The batch can still be saved without a program.
+        if (alive) setPrograms([]);
+      });
+
+    return () => {
+      alive = false;
+    };
+  }, [batch]);
+
   function toggleTeacher(id: string) {
     setTeacherIds((current) =>
       current.includes(id) ? current.filter((x) => x !== id) : [...current, id],
@@ -56,8 +93,7 @@ export default function BatchFormModal({
     setError('');
 
     try {
-      await saveBatch(batch?.id ?? null, {
-        ...(batch ? {} : { courseId }),
+      const body = {
         name: name.trim(),
         code: code.trim(),
         status,
@@ -66,9 +102,28 @@ export default function BatchFormModal({
         capacity: Number(capacity) || 0,
         autoEnroll,
         teacherIds,
-      });
+      };
 
-      toast.success(batch ? 'Batch updated' : 'Batch created');
+      if (!batch && programKey) {
+        // Create + link + enroll everyone who is registered, in one step.
+        const result = await createProgramBatch({ ...body, courseId, programKey });
+
+        toast.success(`Batch created · ${syncSummary(result.sync)}`, { duration: 6000 });
+      } else {
+        const saved = await saveBatch(batch?.id ?? null, batch ? body : { ...body, courseId });
+
+        if (programKey !== initialProgramKey) {
+          const sync = await linkBatchProgram(saved.id, programKey || null);
+
+          toast.success(
+            programKey ? `Batch saved · ${syncSummary(sync)}` : 'Batch saved · program link removed',
+            { duration: 6000 },
+          );
+        } else {
+          toast.success(batch ? 'Batch updated' : 'Batch created');
+        }
+      }
+
       onSaved();
     } catch (err) {
       setError(apiError(err, 'Unable to save the batch.'));
@@ -116,13 +171,34 @@ export default function BatchFormModal({
         </Field>
       </div>
 
+      {programs && programs.length > 0 && (
+        <div className="rounded-2xl border border-[#3A5A78]/25 bg-[#F5F8FB] p-4">
+          <Field label="Registered students from">
+            <select value={programKey} onChange={(e) => setProgramKey(e.target.value)} className={inputClass}>
+              <option value="">None — I will add students myself</option>
+              {programs.map((program) => (
+                <option key={program.key} value={program.key}>
+                  {program.title} — {program.registered} registered
+                </option>
+              ))}
+            </select>
+          </Field>
+          <p className="mt-2 text-xs leading-5 text-slate-500">
+            {programKey
+              ? 'Everyone registered for this program joins the batch automatically — now, and whenever someone new registers. They are added once they create their student account. A student you drop stays dropped.'
+              : 'Pick the workshop or course these students registered for, and they are added without any manual work.'}
+          </p>
+        </div>
+      )}
+
       <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-slate-200 bg-[#F5F8FB] p-4 text-sm">
         <input type="checkbox" checked={autoEnroll} onChange={(e) => setAutoEnroll(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#3A5A78]" />
         <span>
           <strong className="text-[#263D55]">Auto-enroll new students</strong>
           <span className="block text-xs leading-5 text-slate-500">
-            Students who create their account with a Batch-01 Student ID join this batch automatically
-            (until the batch is full or completed).
+            Every new student who creates an account joins this batch automatically (until the
+            batch is full or completed). Use “Registered students from” above to add only the people
+            of one program.
           </span>
         </span>
       </label>

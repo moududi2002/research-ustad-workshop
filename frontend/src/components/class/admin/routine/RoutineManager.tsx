@@ -17,6 +17,7 @@ import {
   type RoutineRow,
 } from '@/lib/class/classRoutineApi';
 import { StatusBadge } from '../academic/statusBadges';
+import TeacherLinks, { routineTeachers } from '../../shared/TeacherLinks';
 import RoutineEditModal from './RoutineEditModal';
 
 export default function RoutineManager() {
@@ -120,7 +121,7 @@ export default function RoutineManager() {
                         <p className="text-xs text-slate-500">{row.moduleTitle}</p>
                         {row.teachers.length > 0 && (
                           <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-slate-400">
-                            <FiUser aria-hidden="true" /> {row.teachers.join(', ')}
+                            <FiUser aria-hidden="true" /> <TeacherLinks teachers={routineTeachers(row)} />
                           </p>
                         )}
                       </td>

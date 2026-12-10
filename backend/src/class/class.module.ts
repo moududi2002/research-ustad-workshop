@@ -1,11 +1,13 @@
 // backend/src/class/class.module.ts
 
 import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
 
 import { AuthModule } from '../auth/auth.module';
 import { CertificatesModule } from '../certificates/certificates.module';
 import { PaymentReceiptsModule } from '../payment-receipts/payment-receipts.module';
 import { Batch01Module } from '../course/batch-01/batch-01.module';
+import { Registration } from '../registrations/registration.entity';
 import { ClassAuthGuard } from './auth/class-auth.guard';
 import { ClassAcademicController } from './controllers/class-academic.controller';
 import { ClassAdminController } from './controllers/class-admin.controller';
@@ -45,6 +47,14 @@ import { ClassForumService } from './services/class-forum.service';
 import { ClassPaymentsService } from './services/class-payments.service';
 import { ClassBackupService } from './services/class-backup.service';
 import { ClassBackupController } from './controllers/class-backup.controller';
+import {
+  ClassProgramsController,
+  ClassProgramsLearnController,
+} from './controllers/class-programs.controller';
+import { ClassProgramSourcesService } from './services/class-program-sources.service';
+import { ClassProgramsService } from './services/class-programs.service';
+import { ClassStudentRegistryService } from './services/class-student-registry.service';
+import { ClassTeamMembersService } from './services/class-team-members.service';
 import { ClassNotificationsService } from './services/class-notifications.service';
 import { ClassMessagesService } from './services/class-messages.service';
 import { ClassMessageDeliveryService } from './services/class-message-delivery.service';
@@ -72,6 +82,9 @@ import { ClassUsersService } from './services/class-users.service';
     CertificatesModule,
     // PaymentReceiptsService (the existing receipt PDF renderer).
     PaymentReceiptsModule,
+    // Workshop registrations (MySQL) are read for the Student ID and the
+    // program lists.
+    TypeOrmModule.forFeature([Registration]),
   ],
   controllers: [
     ClassAuthController,
@@ -94,6 +107,8 @@ import { ClassUsersService } from './services/class-users.service';
     ClassPaymentsController,
     ClassPaymentsLearnController,
     ClassBackupController,
+    ClassProgramsController,
+    ClassProgramsLearnController,
   ],
   providers: [
     ClassDatabaseService,
@@ -124,6 +139,10 @@ import { ClassUsersService } from './services/class-users.service';
     ClassMessageDeliveryService,
     ClassPaymentsService,
     ClassBackupService,
+    ClassProgramSourcesService,
+    ClassStudentRegistryService,
+    ClassProgramsService,
+    ClassTeamMembersService,
     ClassAuthGuard,
   ],
   // Later steps (courses, exams ...) import these.

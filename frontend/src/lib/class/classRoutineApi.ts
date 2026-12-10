@@ -25,6 +25,8 @@ export interface RoutineRow {
   meetingUrl: string | null;
   meetingPasscode: string | null;
   teachers: string[];
+  // The same teachers with the link to their profile.
+  teacherLinks?: { id: string; fullName: string; profileUrl: string | null }[];
 }
 
 export interface BatchRoutine {
@@ -67,6 +69,7 @@ export interface StudentRoutineRow {
   durationMinutes: number | null;
   status: SessionStatus;
   teachers: string[];
+  teacherLinks?: { id: string; fullName: string; profileUrl: string | null }[];
   hasLink: boolean;
   join: {
     open: boolean;

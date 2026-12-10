@@ -29,6 +29,10 @@ import {
 import { ClassAttendance, ClassNotice } from '../types/class-engage.types';
 import { ClassCertificate } from '../types/class-certificate.types';
 import {
+  ClassCounter,
+  ClassStudentRecord,
+} from '../types/class-student-registry.types';
+import {
   ClassForumPost,
   ClassForumThread,
   ClassNoticeDelivery,
@@ -168,6 +172,18 @@ export class ClassDatabaseService implements OnModuleInit {
     return this.batchDb
       .getDb()
       .collection<ClassNotificationState>(CLASS_COLLECTIONS.notificationState);
+  }
+
+  students(): Collection<ClassStudentRecord> {
+    return this.batchDb
+      .getDb()
+      .collection<ClassStudentRecord>(CLASS_COLLECTIONS.students);
+  }
+
+  counters(): Collection<ClassCounter> {
+    return this.batchDb
+      .getDb()
+      .collection<ClassCounter>(CLASS_COLLECTIONS.counters);
   }
 
   assignments(): Collection<ClassAssignment> {
@@ -349,6 +365,24 @@ export class ClassDatabaseService implements OnModuleInit {
       { userId: 1 },
       { unique: true, name: 'uniq_class_notification_state' },
     );
+
+    // Student registry: one unified Student ID per email; old registration
+    // IDs are kept in `aliases` so they keep working.
+    await this.students().createIndex(
+      { studentId: 1 },
+      { unique: true, name: 'uniq_class_student_registry_id' },
+    );
+    await this.students().createIndex(
+      { emailNormalized: 1 },
+      { unique: true, name: 'uniq_class_student_registry_email' },
+    );
+    await this.students().createIndex({ aliases: 1 });
+
+    // Users can also be found by an older ID.
+    await this.users().createIndex({ legacyStudentIds: 1 });
+
+    // Batches linked to a program (auto-enroll by registration).
+    await this.batches().createIndex({ programKey: 1 });
   }
 
   // Creates the first Super Admin from .env, only when none exists yet.

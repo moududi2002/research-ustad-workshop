@@ -18,8 +18,17 @@ export function maskEmail(email: string): string {
   return `${maskPart(local)}@${maskPart(domainName)}${tld}`;
 }
 
+// "ru 2412-0001", "RU2412-0001" and "RU-2412-0001" are the same ID.
+// Older IDs (RU-WS01-0001, RU-RFC01-0001) only get spaces turned into "-".
 export function normalizeStudentId(value: string): string {
-  return String(value || '').trim().toUpperCase();
+  const text = String(value || '').trim().toUpperCase();
+  const unified = /^RU[\s-]*(\d{4})[\s-]*(\d{4,})$/.exec(text);
+
+  if (unified) {
+    return `RU-${unified[1]}-${unified[2]}`;
+  }
+
+  return text.replace(/\s+/g, '-');
 }
 
 // At least 8 characters with a letter and a number.

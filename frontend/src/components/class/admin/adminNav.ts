@@ -15,6 +15,7 @@ const ITEMS: AdminNavItem[] = [
   { label: 'Dashboard', href: '/class/super-admin' },
   { label: 'Dashboard', href: '/class/admin' },
   { label: 'Courses', href: '/class/admin/courses', permission: 'courses.manage' },
+  { label: 'Programs', href: '/class/admin/programs', permission: 'courses.manage' },
   { label: 'Enrollments', href: '/class/admin/enrollments', permission: 'students.manage' },
   { label: 'Routine', href: '/class/admin/routine', permission: 'routines.manage' },
   { label: 'Resources', href: '/class/admin/resources', permission: 'resources.manage' },

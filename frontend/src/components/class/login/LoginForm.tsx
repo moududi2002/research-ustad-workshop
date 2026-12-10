@@ -85,7 +85,7 @@ export default function LoginForm({ portal }: { portal?: LoginPortal }) {
               autoComplete="username"
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
-              placeholder={isStudent ? 'you@example.com or RU-RFC01-0001' : 'you@example.com'}
+              placeholder={isStudent ? 'you@example.com or RU-2412-0001' : 'you@example.com'}
               maxLength={254}
               className={inputClass}
             />

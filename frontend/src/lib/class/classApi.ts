@@ -35,6 +35,8 @@ export interface StudentProfile {
   academicStatus: string;
   course: string;
   batch: string;
+  // Everything registered under this email.
+  programs?: { key: string; title: string; shortTitle: string }[];
 }
 
 // Readable message from a failed request.

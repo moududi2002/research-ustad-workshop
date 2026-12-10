@@ -28,6 +28,7 @@ import {
 } from '../utils/class-helpers';
 import { ClassAuditService } from './class-audit.service';
 import { ClassMailService } from './class-mail.service';
+import { ClassTeamMembersService } from './class-team-members.service';
 
 const ROLE_LABEL: Record<ClassRole, string> = {
   super_admin: 'Super Admin',
@@ -44,6 +45,7 @@ export class ClassUsersService {
     private readonly db: ClassDatabaseService,
     private readonly mail: ClassMailService,
     private readonly audit: ClassAuditService,
+    private readonly team: ClassTeamMembersService,
   ) {}
 
   // Never expose the hash or login counters.
@@ -54,6 +56,8 @@ export class ClassUsersService {
       fullName: user.fullName,
       email: user.email,
       phone: user.phone || null,
+      profileUrl: user.profileUrl || null,
+      teamMemberId: user.teamMemberId || null,
       studentId: user.studentId || null,
       status: user.status,
       permissions: effectivePermissions(user),
@@ -158,6 +162,8 @@ export class ClassUsersService {
       phone?: string;
       role: 'admin' | 'teacher';
       permissions?: string[];
+      profileUrl?: string;
+      teamMemberId?: string;
     },
     actor: ClassSessionUser,
     ip: string,
@@ -182,6 +188,8 @@ export class ClassUsersService {
       email,
       emailNormalized: email,
       phone: input.phone?.trim() || undefined,
+      ...(input.profileUrl?.trim() ? { profileUrl: input.profileUrl.trim() } : {}),
+      ...(input.teamMemberId ? { teamMemberId: input.teamMemberId } : {}),
       passwordHash: await bcrypt.hash(temporaryPassword, 12),
       permissions,
       mustChangePassword: true,
@@ -231,7 +239,11 @@ export class ClassUsersService {
       targetType: 'user',
       targetId: doc._id.toHexString(),
       targetLabel: email,
-      meta: { role: input.role, emailSent },
+      meta: {
+        role: input.role,
+        emailSent,
+        ...(input.teamMemberId ? { fromTeamMember: true } : {}),
+      },
       ip,
     });
 
@@ -241,6 +253,36 @@ export class ClassUsersService {
       temporaryPassword,
       emailSent,
     };
+  }
+
+  // Admin / Teacher from a member of the team page. Name, email and phone
+  // come from the main site, never from the browser. The login ID and a
+  // temporary password are emailed, exactly like a new user.
+  async createFromTeamMember(
+    input: {
+      memberId: string;
+      role: 'admin' | 'teacher';
+      permissions?: string[];
+      profileUrl?: string;
+    },
+    actor: ClassSessionUser,
+    ip: string,
+  ) {
+    const member = await this.team.get(input.memberId);
+
+    return this.create(
+      {
+        fullName: member.fullName,
+        email: member.email,
+        phone: member.phone ?? undefined,
+        role: input.role,
+        permissions: input.permissions,
+        profileUrl: input.profileUrl === undefined ? member.profileUrl : input.profileUrl,
+        teamMemberId: member.id,
+      },
+      actor,
+      ip,
+    );
   }
 
   /* ----------------------------------------------------------- update */
@@ -253,6 +295,7 @@ export class ClassUsersService {
       role?: 'admin' | 'teacher';
       permissions?: string[];
       status?: 'active' | 'disabled';
+      profileUrl?: string;
     },
     actor: ClassSessionUser,
     ip: string,
@@ -260,6 +303,7 @@ export class ClassUsersService {
     const user = await this.findManaged(id);
 
     const set: Record<string, unknown> = { updatedAt: new Date() };
+    const unset: Record<string, ''> = {};
     const changes: string[] = [];
 
     if (input.fullName !== undefined && input.fullName.trim() !== user.fullName) {
@@ -270,6 +314,17 @@ export class ClassUsersService {
     if (input.phone !== undefined && input.phone.trim() !== (user.phone || '')) {
       set.phone = input.phone.trim();
       changes.push('phone');
+    }
+
+    if (input.profileUrl !== undefined) {
+      const link = input.profileUrl.trim();
+
+      if (link !== (user.profileUrl || '')) {
+        if (link) set.profileUrl = link;
+        else unset.profileUrl = '';
+
+        changes.push('profile link');
+      }
     }
 
     const isStaff = user.role === 'admin' || user.role === 'teacher';
@@ -307,6 +362,8 @@ export class ClassUsersService {
     }
 
     const update: Record<string, any> = { $set: set };
+
+    if (Object.keys(unset).length > 0) update.$unset = unset;
 
     // Disabling (or a role change) ends every existing session.
     if (set.status === 'disabled' || set.role) {

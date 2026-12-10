@@ -21,7 +21,7 @@ export class ClassLoginDto {
 
 export class StudentIdDto {
   @IsString()
-  @Matches(/^[A-Za-z0-9-]{6,40}$/, {
+  @Matches(/^[A-Za-z0-9 -]{6,40}$/, {
     message: 'Enter a valid Student ID',
   })
   studentId!: string;

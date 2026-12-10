@@ -10,18 +10,21 @@ import { apiError } from '@/lib/class/classApi';
 import { formatDay } from '@/lib/class/dhakaTime';
 import { getMyCourses, type MyCourse } from '@/lib/class/classAcademicApi';
 import { useServerClock } from '@/lib/class/classTime';
+import { getMyPrograms, registrationForBatch, type MyPrograms } from '@/lib/class/classProgramsApi';
 import { getStudentRoutine, type StudentRoutineRow } from '@/lib/class/classRoutineApi';
 import { StatusBadge } from '../admin/academic/statusBadges';
 import { useClassUser } from '../shared/ClassGuard';
 import ClassShell from '../shared/ClassShell';
 import NextClassCard, { pickNextClass } from './NextClassCard';
 import StudentCertificates from './StudentCertificates';
+import StudentIdCard from './StudentIdCard';
 import { STUDENT_NAV } from './studentNav';
 
 export default function StudentHome() {
   const user = useClassUser();
   const [courses, setCourses] = useState<MyCourse[] | null>(null);
   const [error, setError] = useState('');
+  const [my, setMy] = useState<MyPrograms | null>(null);
   const [routine, setRoutine] = useState<StudentRoutineRow[]>([]);
   const [serverNow, setServerNow] = useState<string | null>(null);
   const nowMs = useServerClock(serverNow);
@@ -30,6 +33,12 @@ export default function StudentHome() {
     getMyCourses()
       .then(setCourses)
       .catch((err) => setError(apiError(err, 'Unable to load your courses.')));
+  }, []);
+
+  useEffect(() => {
+    getMyPrograms()
+      .then(setMy)
+      .catch(() => setMy(null));
   }, []);
 
   // Next class + countdown; refreshed every 30 seconds so the link appears on time.
@@ -65,6 +74,8 @@ export default function StudentHome() {
         )}
       </section>
 
+      <StudentIdCard data={my} />
+
       {routine.length > 0 && (
         <div className="mt-6">
           <NextClassCard row={pickNextClass(routine, nowMs)} nowMs={nowMs} />
@@ -95,6 +106,7 @@ export default function StudentHome() {
             ? Math.round((item.completedClasses / item.totalClasses) * 100)
             : 0;
           const suspended = item.status === 'suspended';
+          const registration = registrationForBatch(my, item.batch.id);
 
           const body = (
             <>
@@ -112,6 +124,11 @@ export default function StudentHome() {
               <p className="mt-1 text-xs text-slate-500">
                 {formatDay(item.batch.startDate)} → {formatDay(item.batch.endDate)}
               </p>
+              {registration && (
+                <p className="mt-2 inline-block rounded-lg bg-[#F5F8FB] px-2.5 py-1 text-xs font-semibold text-slate-600">
+                  Registration ID: <strong className="text-[#263D55]">{registration.registrationId}</strong>
+                </p>
+              )}
 
               {suspended ? (
                 <p className="mt-4 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-800">
@@ -148,8 +165,9 @@ export default function StudentHome() {
           );
         })}
       </div>
-     {/* Shown only when the student has a certificate. */}
-    <StudentCertificates />
+
+      {/* Shown only when the student has a certificate. */}
+      <StudentCertificates />
     </ClassShell>
   );
 }

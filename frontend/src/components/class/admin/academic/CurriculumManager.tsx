@@ -38,6 +38,7 @@ import {
 import ModuleFormModal from './ModuleFormModal';
 import SessionFormModal from './SessionFormModal';
 import { StatusBadge } from './statusBadges';
+import TeacherLinks from '../../shared/TeacherLinks';
 
 function move<T extends { id: string }>(items: T[], id: string, delta: -1 | 1) {
   const ids = items.map((item) => item.id);
@@ -191,7 +192,7 @@ export default function CurriculumManager() {
                     {session.summary && <p className="mt-1 text-sm text-slate-500">{session.summary}</p>}
                     <p className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-slate-500">
                       <span className="inline-flex items-center gap-1.5"><FiClock aria-hidden="true" />{formatDhaka(session.startsAt)}{session.durationMinutes ? ` · ${session.durationMinutes} min` : ''}</span>
-                      <span className="inline-flex items-center gap-1.5"><FiUser aria-hidden="true" />{session.teachers?.length ? session.teachers.map((t) => t.fullName).join(', ') : 'No teacher assigned'}</span>
+                      <span className="inline-flex items-center gap-1.5"><FiUser aria-hidden="true" /><TeacherLinks teachers={session.teachers ?? []} empty="No teacher assigned" /></span>
                     </p>
                   </div>
 

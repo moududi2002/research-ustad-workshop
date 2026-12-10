@@ -73,12 +73,13 @@ export class ClassScheduleService {
           .users()
           .find(
             { _id: { $in: Array.from(teacherIds).map((id) => new ObjectId(id)) } },
-            { projection: { fullName: 1 } },
+            { projection: { fullName: 1, profileUrl: 1 } },
           )
           .toArray()
       : [];
 
     const teacherName = new Map(teachers.map((t) => [t._id.toHexString(), t.fullName]));
+    const teacherUrl = new Map(teachers.map((t) => [t._id.toHexString(), t.profileUrl ?? null]));
     const moduleInfo = new Map(modules.map((m) => [m._id.toHexString(), m]));
 
     // Dated classes first (by time), then the ones without a time.
@@ -99,6 +100,12 @@ export class ClassScheduleService {
         meetingUrl: session.meetingUrl ?? null,
         meetingPasscode: session.meetingPasscode ?? null,
         teachers: (session.teacherIds ?? []).map((id) => teacherName.get(id.toHexString()) ?? 'Teacher'),
+        // Same teachers with the link to their profile (clickable names).
+        teacherLinks: (session.teacherIds ?? []).map((id) => ({
+          id: id.toHexString(),
+          fullName: teacherName.get(id.toHexString()) ?? 'Teacher',
+          profileUrl: teacherUrl.get(id.toHexString()) ?? null,
+        })),
       }));
 
     return {
@@ -221,13 +228,14 @@ export class ClassScheduleService {
         .users()
         .find(
           { _id: { $in: sessions.flatMap((s) => s.teacherIds ?? []) } },
-          { projection: { fullName: 1 } },
+          { projection: { fullName: 1, profileUrl: 1 } },
         )
         .toArray(),
     ]);
 
     const moduleTitle = new Map(modules.map((m) => [m._id.toHexString(), m.title]));
     const teacherName = new Map(teachers.map((t) => [t._id.toHexString(), t.fullName]));
+    const teacherUrl = new Map(teachers.map((t) => [t._id.toHexString(), t.profileUrl ?? null]));
     const batchMap = new Map(openBatches.map((b) => [b._id.toHexString(), b]));
 
     return {
@@ -250,6 +258,12 @@ export class ClassScheduleService {
             durationMinutes: session.durationMinutes ?? null,
             status: session.status,
             teachers: (session.teacherIds ?? []).map((id) => teacherName.get(id.toHexString()) ?? 'Teacher'),
+            // Same teachers with the link to their profile (clickable names).
+            teacherLinks: (session.teacherIds ?? []).map((id) => ({
+              id: id.toHexString(),
+              fullName: teacherName.get(id.toHexString()) ?? 'Teacher',
+              profileUrl: teacherUrl.get(id.toHexString()) ?? null,
+            })),
             // false = no link has been added yet
             hasLink: Boolean(session.meetingUrl),
             join: {

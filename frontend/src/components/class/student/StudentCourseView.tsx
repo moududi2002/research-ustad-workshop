@@ -26,8 +26,10 @@ import { apiError } from '@/lib/class/classApi';
 import { formatDay, formatDhaka } from '@/lib/class/dhakaTime';
 import { getMyBatch, type BatchCurriculum } from '@/lib/class/classAcademicApi';
 import { getStudentResources, type StudentResource } from '@/lib/class/classRoutineApi';
+import { getMyPrograms, registrationForBatch, type MyPrograms } from '@/lib/class/classProgramsApi';
 import { StatusBadge } from '../admin/academic/statusBadges';
 import ClassShell from '../shared/ClassShell';
+import TeacherLinks from '../shared/TeacherLinks';
 import { STUDENT_NAV } from './studentNav';
 
 function ResourceList({ items }: { items: StudentResource[] }) {
@@ -68,8 +70,13 @@ export default function StudentCourseView() {
   const [data, setData] = useState<BatchCurriculum | null>(null);
   const [error, setError] = useState('');
   const [resources, setResources] = useState<StudentResource[]>([]);
+  const [my, setMy] = useState<MyPrograms | null>(null);
 
   useEffect(() => {
+    getMyPrograms()
+      .then(setMy)
+      .catch(() => setMy(null));
+
     getMyBatch(params.batchId)
       .then(setData)
       .catch((err) => setError(apiError(err, 'Unable to open this course.')));
@@ -80,6 +87,7 @@ export default function StudentCourseView() {
   }, [params.batchId]);
 
   const general = resources.filter((item) => !item.sessionId);
+  const registration = registrationForBatch(my, params.batchId);
 
   return (
     <ClassShell nav={STUDENT_NAV}>
@@ -108,6 +116,23 @@ export default function StudentCourseView() {
             <p className="mt-3 text-xs text-slate-300">
               {formatDay(data.batch.startDate)} → {formatDay(data.batch.endDate)}
             </p>
+
+            {(registration || my?.studentId) && (
+              <dl className="mt-4 flex flex-wrap gap-x-6 gap-y-2 border-t border-white/15 pt-4 text-xs">
+                {registration && (
+                  <div>
+                    <dt className="text-slate-300">Registration ID ({registration.shortTitle})</dt>
+                    <dd className="mt-0.5 text-sm font-bold">{registration.registrationId}</dd>
+                  </div>
+                )}
+                {my?.studentId && (
+                  <div>
+                    <dt className="text-slate-300">Student ID</dt>
+                    <dd className="mt-0.5 text-sm font-bold">{my.studentId}</dd>
+                  </div>
+                )}
+              </dl>
+            )}
           </section>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -187,7 +212,7 @@ export default function StudentCourseView() {
                       <p className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-slate-500">
                         <span className="inline-flex items-center gap-1.5"><FiClock aria-hidden="true" />{formatDhaka(session.startsAt)}{session.durationMinutes ? ` · ${session.durationMinutes} min` : ''}</span>
                         {session.teachers && session.teachers.length > 0 && (
-                          <span className="inline-flex items-center gap-1.5"><FiUser aria-hidden="true" />{session.teachers.map((t) => t.fullName).join(', ')}</span>
+                          <span className="inline-flex items-center gap-1.5"><FiUser aria-hidden="true" /><TeacherLinks teachers={session.teachers} /></span>
                         )}
                       </p>
                       <ResourceList items={resources.filter((item) => item.sessionId === session.id)} />

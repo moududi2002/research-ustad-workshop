@@ -5,7 +5,7 @@
 'use client';
 
 import Link from 'next/link';
-import { FiActivity, FiArrowRight, FiAward, FiBarChart2, FiBell, FiBookOpen, FiCalendar, FiCheckSquare, FiClipboard, FiCreditCard, FiDatabase, FiEdit3, FiFolder, FiUserCheck, FiUsers } from 'react-icons/fi';
+import { FiActivity, FiArrowRight, FiAward, FiBarChart2, FiBell, FiBookOpen, FiCalendar, FiCheckSquare, FiClipboard, FiCreditCard, FiDatabase, FiEdit3, FiFolder, FiHash, FiUserCheck, FiUsers } from 'react-icons/fi';
 import type { IconType } from 'react-icons';
 
 import { useClassUser } from '../shared/ClassGuard';
@@ -27,6 +27,13 @@ const CARDS: Card[] = [
     text: 'Create courses and batches, build modules and classes, assign teachers.',
     href: '/class/admin/courses',
     icon: FiBookOpen,
+    permission: 'courses.manage',
+  },
+  {
+    title: 'Programs & Student IDs',
+    text: 'See who registered for each workshop and course, issue Student IDs, and link a batch so its students join automatically.',
+    href: '/class/admin/programs',
+    icon: FiHash,
     permission: 'courses.manage',
   },
   {

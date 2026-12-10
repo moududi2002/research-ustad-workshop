@@ -22,6 +22,8 @@ export const CLASS_COLLECTIONS = {
   forumPosts: 'class_forum_posts',
   noticeDeliveries: 'class_notice_deliveries',
   notificationState: 'class_notification_state',
+  students: 'class_students',
+  counters: 'class_counters',
 } as const;
 
 export const CLASS_COOKIE = 'class_token';

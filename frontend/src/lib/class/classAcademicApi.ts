@@ -51,7 +51,7 @@ export interface SessionRow {
   durationMinutes: number | null;
   status: SessionStatus;
   teacherIds?: string[];
-  teachers?: { id: string; fullName: string }[];
+  teachers?: { id: string; fullName: string; profileUrl?: string | null }[];
 }
 
 export interface ModuleRow {

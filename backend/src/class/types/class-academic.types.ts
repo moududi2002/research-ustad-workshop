@@ -14,7 +14,7 @@ export type EnrollmentStatus =
   | 'suspended'
   | 'completed'
   | 'dropped';
-export type EnrollmentSource = 'manual' | 'sync' | 'auto';
+export type EnrollmentSource = 'manual' | 'sync' | 'auto' | 'program';
 
 export interface ClassCourse {
   _id: ObjectId;
@@ -42,6 +42,9 @@ export interface ClassBatch {
   // New students who register through the Batch-01 wizard join
   // automatically.
   autoEnroll: boolean;
+  // When set, everyone registered for this program (by email) joins the
+  // batch automatically. See class-programs.config.ts.
+  programKey?: string;
   teacherIds: ObjectId[];
   createdBy?: string;
   createdAt: Date;

@@ -37,6 +37,7 @@ const GROUPS = [
   { key: 'forum', label: 'Forum' },
   { key: 'payment', label: 'Payments' },
   { key: 'backup', label: 'Backup' },
+  { key: 'program', label: 'Programs & Student IDs' },
   { key: 'certificate', label: 'Certificates' },
 ];
 
@@ -53,6 +54,10 @@ const ACTION_LABEL: Record<string, { label: string; tone: string }> = {
   'user.enabled': { label: 'Enabled user', tone: 'bg-emerald-50 text-emerald-700' },
   'user.password_reset': { label: 'Reset user password', tone: 'bg-amber-50 text-amber-700' },
   'student.registered': { label: 'Student registered', tone: 'bg-emerald-50 text-emerald-700' },
+  'program.ids_synced': { label: 'Student IDs issued', tone: 'bg-emerald-50 text-emerald-700' },
+  'program.linked': { label: 'Linked a batch to a program', tone: 'bg-indigo-50 text-indigo-700' },
+  'program.unlinked': { label: 'Unlinked a batch from a program', tone: 'bg-amber-50 text-amber-700' },
+  'program.synced': { label: 'Synced a program batch', tone: 'bg-indigo-50 text-indigo-700' },
   'backup.created': { label: 'Created a backup', tone: 'bg-emerald-50 text-emerald-700' },
   'backup.auto': { label: 'Automatic backup', tone: 'bg-emerald-50 text-emerald-700' },
   'backup.downloaded': { label: 'Downloaded a backup', tone: 'bg-amber-50 text-amber-700' },

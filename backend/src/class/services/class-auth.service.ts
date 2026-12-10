@@ -68,11 +68,18 @@ export class ClassAuthService {
   async findByIdentifier(identifierInput: string): Promise<ClassUser | null> {
     const identifier = String(identifierInput || '').trim();
 
-    return this.db.users().findOne(
-      identifier.includes('@')
-        ? { emailNormalized: identifier.toLowerCase() }
-        : { studentId: normalizeStudentId(identifier) },
-    );
+    if (identifier.includes('@')) {
+      return this.db
+        .users()
+        .findOne({ emailNormalized: identifier.toLowerCase() });
+    }
+
+    // The unified ID (RU-2412-0001) or an older registration ID.
+    const id = normalizeStudentId(identifier);
+
+    return this.db
+      .users()
+      .findOne({ $or: [{ studentId: id }, { legacyStudentIds: id }] });
   }
 
   async login(identifierInput: string, password: string, ip = '') {

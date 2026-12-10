@@ -14,12 +14,21 @@ export interface ClassUser {
 
   phone?: string;
 
-  // Students only: the official ID issued when Batch-01 enrollment
-  // was confirmed (for example RU-RFC01-0001).
+  // Students only: the unified Student ID (for example RU-2412-0001).
   studentId?: string;
   batchRegistrationId?: ObjectId;
 
+  // Older IDs of the same person (workshop / course registration IDs).
+  // They still work for lookup and login.
+  legacyStudentIds?: string[];
+
   passwordHash: string;
+
+  // Staff: link to the public profile (the team page of the main site).
+  // Students see it when they click a teacher's name.
+  profileUrl?: string;
+  // Staff added from the team page: the member's _id on the main site.
+  teamMemberId?: string;
 
   // Admin / Teacher only. Missing = the role's default permissions.
   permissions?: string[];

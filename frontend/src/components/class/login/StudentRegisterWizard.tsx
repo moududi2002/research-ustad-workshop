@@ -192,8 +192,8 @@ export default function StudentRegisterWizard() {
             Find your Student ID
           </h2>
           <p className="mt-2 text-sm leading-6 text-slate-500">
-            Enter the Student ID from your enrollment confirmation (for
-            example RU-RFC01-0001).
+            Enter your Student ID (for example RU-2412-0001). The ID from your
+            registration email (RU-WS01-… or RU-RFC01-…) works too.
           </p>
 
           <form onSubmit={onLookup} className="mt-6 space-y-5">
@@ -204,7 +204,7 @@ export default function StudentRegisterWizard() {
                 setStudentId(e.target.value.toUpperCase());
                 setMaskedEmail('');
               }}
-              placeholder="RU-RFC01-0001"
+              placeholder="RU-2412-0001"
               maxLength={40}
               className={`${inputClass} font-semibold tracking-wide`}
             />
@@ -323,7 +323,13 @@ export default function StudentRegisterWizard() {
             <Row label="Phone / WhatsApp" value={profile.phone} />
             <Row label="University" value={profile.university} />
             <Row label="Department" value={profile.department} />
-            <Row label="Course" value={`${profile.course} · ${profile.batch}`} />
+            {profile.programs && profile.programs.length > 0 ? (
+              profile.programs.map((program) => (
+                <Row key={program.key} label="Registered for" value={`${program.title} · ${program.shortTitle}`} />
+              ))
+            ) : (
+              <Row label="Course" value={`${profile.course} · ${profile.batch}`} />
+            )}
           </dl>
 
           <form onSubmit={onRegister} className="mt-6 space-y-5">

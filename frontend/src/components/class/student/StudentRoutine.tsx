@@ -12,6 +12,7 @@ import { dhakaDayKey, formatClock, formatDayHeading, useServerClock } from '@/li
 import { getStudentRoutine, type StudentRoutineRow } from '@/lib/class/classRoutineApi';
 import { StatusBadge } from '../admin/academic/statusBadges';
 import ClassShell from '../shared/ClassShell';
+import TeacherLinks, { routineTeachers } from '../shared/TeacherLinks';
 import NextClassCard, { JoinButton, pickNextClass } from './NextClassCard';
 import { STUDENT_NAV } from './studentNav';
 
@@ -130,7 +131,7 @@ export default function StudentRoutine() {
                           </span>
                           {row.teachers.length > 0 && (
                             <span className="inline-flex items-center gap-1.5">
-                              <FiUser aria-hidden="true" /> {row.teachers.join(', ')}
+                              <FiUser aria-hidden="true" /> <TeacherLinks teachers={routineTeachers(row)} />
                             </span>
                           )}
                         </p>

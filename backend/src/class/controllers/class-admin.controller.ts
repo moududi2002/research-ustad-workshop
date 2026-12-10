@@ -25,9 +25,11 @@ import {
 } from '../config/class.permissions';
 import {
   CreateClassUserDto,
+  CreateFromTeamMemberDto,
   UpdateClassUserDto,
 } from '../dto/class-admin.dto';
 import { ClassAuditService } from '../services/class-audit.service';
+import { ClassTeamMembersService } from '../services/class-team-members.service';
 import { ClassUsersService } from '../services/class-users.service';
 import { ClassSessionUser } from '../types/class.types';
 
@@ -43,6 +45,7 @@ export class ClassAdminController {
   constructor(
     private readonly users: ClassUsersService,
     private readonly audit: ClassAuditService,
+    private readonly team: ClassTeamMembersService,
   ) {}
 
   // The permission list and each role's defaults (single source for the UI).
@@ -69,6 +72,17 @@ export class ClassAdminController {
       page: Number(page),
       limit: Number(limit),
     });
+  }
+
+  // Team page members (from researchustad.org) for "Add from team member".
+  @Get('team-members')
+  teamMembers(@Query('search') search?: string, @Query('refresh') refresh?: string) {
+    return this.team.list(search, refresh === '1');
+  }
+
+  @Post('users/from-team-member')
+  createFromTeamMember(@Body() dto: CreateFromTeamMemberDto, @Req() req: Request) {
+    return this.users.createFromTeamMember(dto, actorOf(req), ipOf(req));
   }
 
   @Post('users')
