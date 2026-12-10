@@ -67,6 +67,7 @@ export class ClassPasswordService {
     newPassword: string,
     confirmPassword: string,
     ip: string,
+    userAgent = '',
   ) {
     throttle(`class:change:${session.id}`, 10, 10 * 60 * 1000);
 
@@ -116,7 +117,7 @@ export class ClassPasswordService {
 
     return {
       // New cookie so this browser stays signed in.
-      token: await this.auth.signToken(updated!),
+      token: await this.auth.issueToken(updated!, ip, userAgent),
       user: this.auth.toSession(updated!),
     };
   }
@@ -261,6 +262,7 @@ export class ClassPasswordService {
     );
 
     await resets.deleteOne({ userId: user._id });
+    await this.db.loginSessions().deleteMany({ userId: user._id });
 
     await this.audit.record({
       action: 'auth.password_reset',

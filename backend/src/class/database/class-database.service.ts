@@ -29,6 +29,8 @@ import {
 import { ClassAttendance, ClassNotice } from '../types/class-engage.types';
 import { ClassCertificate } from '../types/class-certificate.types';
 import { ClassFile } from '../types/class-file.types';
+import { ClassChatMessage, ClassChatThread } from '../types/class-chat.types';
+import { ClassLoginSession } from '../types/class-login-session.types';
 import {
   ClassCounter,
   ClassStudentRecord,
@@ -195,6 +197,24 @@ export class ClassDatabaseService implements OnModuleInit {
 
   files(): Collection<ClassFile> {
     return this.batchDb.getDb().collection<ClassFile>(CLASS_COLLECTIONS.files);
+  }
+
+  loginSessions(): Collection<ClassLoginSession> {
+    return this.batchDb
+      .getDb()
+      .collection<ClassLoginSession>(CLASS_COLLECTIONS.loginSessions);
+  }
+
+  chatThreads(): Collection<ClassChatThread> {
+    return this.batchDb
+      .getDb()
+      .collection<ClassChatThread>(CLASS_COLLECTIONS.chatThreads);
+  }
+
+  chatMessages(): Collection<ClassChatMessage> {
+    return this.batchDb
+      .getDb()
+      .collection<ClassChatMessage>(CLASS_COLLECTIONS.chatMessages);
   }
 
   submissions(): Collection<ClassSubmission> {
@@ -369,6 +389,24 @@ export class ClassDatabaseService implements OnModuleInit {
       { unique: true, name: 'uniq_class_notice_delivery' },
     );
     await deliveries.createIndex({ status: 1, createdAt: 1 });
+
+    // Login sessions (devices). MongoDB removes expired ones by itself.
+    await this.loginSessions().createIndex({ userId: 1, lastSeenAt: -1 });
+    await this.loginSessions().createIndex(
+      { expiresAt: 1 },
+      { expireAfterSeconds: 0, name: 'ttl_class_login_session' },
+    );
+
+    // Private messages: one thread per pair of people.
+    await this.chatThreads().createIndex(
+      { key: 1 },
+      { unique: true, name: 'uniq_class_chat_thread' },
+    );
+    await this.chatThreads().createIndex({ participants: 1, lastMessageAt: -1 });
+    await this.chatMessages().createIndex(
+      { threadId: 1, seq: 1 },
+      { unique: true, name: 'uniq_class_chat_message' },
+    );
 
     // One "last seen" time per user for the notification bell.
     await this.notificationState().createIndex(

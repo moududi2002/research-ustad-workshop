@@ -8,6 +8,7 @@ export const STUDENT_NAV: ClassNavItem[] = [
   { label: 'Routine', href: '/class/student/routine' },
   { label: 'Notices', href: '/class/student/notices' },
   { label: 'Forum', href: '/class/student/forum' },
+  { label: 'Messages', href: '/class/student/messages' },
   { label: 'Certificates', href: '/class/student/certificates' },
   { label: 'Payments', href: '/class/student/payments' },
 ];

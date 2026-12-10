@@ -8,9 +8,10 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { FiLogOut } from 'react-icons/fi';
+import { FiLogOut, FiMonitor } from 'react-icons/fi';
 
 import { classLogout } from '@/lib/class/classApi';
+import { useChatUnread } from '@/lib/class/useChatUnread';
 import { useClassUser } from './ClassGuard';
 import NotificationBell from './NotificationBell';
 import { ROLE_LABEL } from './classRoles';
@@ -19,6 +20,14 @@ export interface ClassNavItem {
   label: string;
   href: string;
 }
+
+// Where the "My devices" page of each role lives.
+const DEVICES_PATH = {
+  student: '/class/student/devices',
+  teacher: '/class/teacher/devices',
+  admin: '/class/admin/devices',
+  super_admin: '/class/admin/devices',
+} as const;
 
 export default function ClassShell({
   nav = [],
@@ -30,6 +39,8 @@ export default function ClassShell({
   const user = useClassUser();
   const router = useRouter();
   const pathname = usePathname();
+  // A temporary-password session may not use the messages yet.
+  const unread = useChatUnread(!user.mustChangePassword);
 
   async function logout() {
     try {
@@ -62,6 +73,17 @@ export default function ClassShell({
           <div className="flex items-center gap-3">
             {/* The bell needs a normal session (not a temporary password). */}
             {!user.mustChangePassword && <NotificationBell />}
+
+            {!user.mustChangePassword && (
+              <Link
+                href={DEVICES_PATH[user.role]}
+                title="My devices"
+                aria-label="My devices"
+                className="grid h-10 w-10 place-items-center rounded-xl border border-slate-200 text-slate-600 transition hover:bg-slate-50"
+              >
+                <FiMonitor aria-hidden="true" />
+              </Link>
+            )}
 
             <div className="hidden text-right sm:block">
               <p className="text-sm font-bold leading-tight">{user.fullName}</p>
@@ -96,6 +118,11 @@ export default function ClassShell({
                     }`}
                   >
                     {item.label}
+                    {item.href.endsWith('/messages') && unread > 0 && (
+                      <span data-testid="messages-badge" aria-label={`${unread} unread`} className="ml-2 inline-grid min-w-[1.25rem] place-items-center rounded-full bg-[#D79A89] px-1.5 text-[11px] font-bold leading-5 text-[#263D55]">
+                        {unread > 99 ? '99+' : unread}
+                      </span>
+                    )}
                   </Link>
                 );
               })}

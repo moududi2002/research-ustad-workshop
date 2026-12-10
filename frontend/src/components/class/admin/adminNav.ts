@@ -25,6 +25,7 @@ const ITEMS: AdminNavItem[] = [
   { label: 'Attendance', href: '/class/admin/attendance', permission: 'attendance.manage' },
   { label: 'Notices', href: '/class/admin/notices', permission: 'announcements.manage' },
   { label: 'Forum', href: '/class/admin/forum' },
+  { label: 'Messages', href: '/class/admin/messages' },
   { label: 'Certificates', href: '/class/admin/certificates', permission: 'certificates.manage' },
   { label: 'Payments', href: '/class/admin/payments', permission: 'payments.manage' },
   { label: 'Reports', href: '/class/admin/reports', permission: 'reports.view' },

@@ -95,4 +95,6 @@ export interface ClassSessionUser {
   studentId?: string;
   permissions: string[];
   mustChangePassword: boolean;
+  // The login session of this request (missing for tokens made before sessions were tracked).
+  sessionId?: string;
 }

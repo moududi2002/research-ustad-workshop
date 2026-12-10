@@ -35,6 +35,8 @@ import { ClassFilesController } from './controllers/class-files.controller';
 import { ClassEngageController } from './controllers/class-engage.controller';
 import { ClassEngageLearnController } from './controllers/class-engage-learn.controller';
 import { ClassAuthController } from './controllers/class-auth.controller';
+import { ClassChatController } from './controllers/class-chat.controller';
+import { ClassDevicesController } from './controllers/class-devices.controller';
 import { ClassLearningController } from './controllers/class-learning.controller';
 import { ClassResourcesController } from './controllers/class-resources.controller';
 import { ClassScheduleController } from './controllers/class-schedule.controller';
@@ -69,6 +71,8 @@ import { ClassMessageDeliveryService } from './services/class-message-delivery.s
 import { ClassNoticesService } from './services/class-notices.service';
 import { ClassAuditService } from './services/class-audit.service';
 import { ClassAuthService } from './services/class-auth.service';
+import { ClassChatService } from './services/class-chat.service';
+import { ClassDevicesService } from './services/class-devices.service';
 import { ClassCoursesService } from './services/class-courses.service';
 import { ClassCurriculumService } from './services/class-curriculum.service';
 import { ClassEnrollmentsService } from './services/class-enrollments.service';
@@ -96,6 +100,8 @@ import { ClassUsersService } from './services/class-users.service';
   ],
   controllers: [
     ClassAuthController,
+    ClassDevicesController,
+    ClassChatController,
     ClassStudentRegistrationController,
     ClassAdminController,
     ClassAcademicController,
@@ -125,6 +131,8 @@ import { ClassUsersService } from './services/class-users.service';
     ClassDatabaseService,
     ClassAuditService,
     ClassAuthService,
+    ClassDevicesService,
+    ClassChatService,
     ClassMailService,
     ClassPasswordService,
     ClassStudentRegistrationService,

@@ -56,6 +56,7 @@ export class ClassAuthController {
       dto.identifier,
       dto.password,
       ipOf(req),
+      String(req.headers['user-agent'] ?? ''),
     );
 
     res.cookie(CLASS_COOKIE, token, {
@@ -68,7 +69,15 @@ export class ClassAuthController {
 
   @Post('logout')
   @HttpCode(HttpStatus.OK)
-  logout(@Res({ passthrough: true }) res: Response) {
+  async logout(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    // This browser's session row goes too, so the old token is dead everywhere.
+    const token = String(req.cookies?.[CLASS_COOKIE] ?? '');
+
+    if (token) await this.auth.endSession(token);
+
     res.clearCookie(CLASS_COOKIE, cookieOptions());
 
     return { success: true };
@@ -97,6 +106,7 @@ export class ClassAuthController {
       dto.newPassword,
       dto.confirmPassword,
       ipOf(req),
+      String(req.headers['user-agent'] ?? ''),
     );
 
     res.cookie(CLASS_COOKIE, token, {

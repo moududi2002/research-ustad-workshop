@@ -18,8 +18,15 @@ import {
 import { effectivePermissions } from '../config/class.permissions';
 import { ClassDatabaseService } from '../database/class-database.service';
 import { ClassSessionUser, ClassUser } from '../types/class.types';
+import { cleanUserAgent, describeDevice } from '../utils/class-device-helpers';
 import { normalizeStudentId } from '../utils/class-helpers';
 import { ClassAuditService } from './class-audit.service';
+
+// Devices that can be logged in at the same time. The oldest one is
+// logged out when a new one comes.
+export const MAX_LOGIN_SESSIONS = 10;
+// "Last used" is saved at most this often, so browsing does not write every time.
+const TOUCH_EVERY_MS = 5 * 60 * 1000;
 
 const MAX_FAILED_LOGINS = 5;
 const LOCK_MINUTES = 15;
@@ -49,19 +56,77 @@ export class ClassAuthService {
   }
 
   // Also used after a password change to keep the current session alive.
-  signToken(user: ClassUser): Promise<string> {
+  signToken(user: ClassUser, sessionId?: string): Promise<string> {
     return this.jwt.signAsync(
       {
         sub: user._id.toHexString(),
         typ: 'class',
         role: user.role,
         tv: user.tokenVersion,
+        ...(sessionId ? { sid: sessionId } : {}),
       },
       {
         secret: classJwtSecret(),
         expiresIn: CLASS_SESSION_SECONDS,
       },
     );
+  }
+
+  // Records this login (device, IP) and returns its id for the token.
+  async startSession(user: ClassUser, ip = '', userAgent = ''): Promise<string> {
+    const sessions = this.db.loginSessions();
+    const now = new Date();
+    const agent = cleanUserAgent(userAgent);
+
+    // Keep room for the new one: the least recently used ones are logged out.
+    const live = await sessions
+      .find({ userId: user._id, tv: user.tokenVersion })
+      .sort({ lastSeenAt: -1 })
+      .toArray();
+
+    const extra = live.slice(MAX_LOGIN_SESSIONS - 1);
+
+    if (extra.length > 0) {
+      await sessions.deleteMany({ _id: { $in: extra.map((s) => s._id) } });
+    }
+
+    const { insertedId } = await sessions.insertOne({
+      userId: user._id,
+      tv: user.tokenVersion,
+      createdAt: now,
+      lastSeenAt: now,
+      expiresAt: new Date(now.getTime() + CLASS_SESSION_SECONDS * 1000),
+      ip: String(ip || '').slice(0, 64),
+      userAgent: agent,
+      ...describeDevice(agent),
+    } as any);
+
+    return insertedId.toHexString();
+  }
+
+  // A fresh token for this browser (after a password change the old ones are
+  // dead, so the old session rows go too).
+  async issueToken(user: ClassUser, ip = '', userAgent = ''): Promise<string> {
+    await this.db.loginSessions().deleteMany({ userId: user._id });
+
+    return this.signToken(user, await this.startSession(user, ip, userAgent));
+  }
+
+  // Logout of this browser. Never fails: a bad or old token is simply ignored.
+  async endSession(token: string): Promise<void> {
+    try {
+      const payload: { sid?: string } = await this.jwt.verifyAsync(token, {
+        secret: classJwtSecret(),
+      });
+
+      if (payload.sid && ObjectId.isValid(payload.sid)) {
+        await this.db
+          .loginSessions()
+          .deleteOne({ _id: new ObjectId(payload.sid) });
+      }
+    } catch {
+      // Nothing to end.
+    }
   }
 
   // Email or Student ID -> user.
@@ -82,7 +147,12 @@ export class ClassAuthService {
       .findOne({ $or: [{ studentId: id }, { legacyStudentIds: id }] });
   }
 
-  async login(identifierInput: string, password: string, ip = '') {
+  async login(
+    identifierInput: string,
+    password: string,
+    ip = '',
+    userAgent = '',
+  ) {
     const user = await this.findByIdentifier(identifierInput);
     const users = this.db.users();
 
@@ -172,7 +242,10 @@ export class ClassAuthService {
     });
 
     return {
-      token: await this.signToken(user),
+      token: await this.signToken(
+        user,
+        await this.startSession(user, ip, userAgent),
+      ),
       user: this.toSession(user),
     };
   }
@@ -183,6 +256,7 @@ export class ClassAuthService {
       sub: string;
       typ: string;
       tv: number;
+      sid?: string;
     };
 
     try {
@@ -207,6 +281,33 @@ export class ClassAuthService {
       user.tokenVersion !== payload.tv
     ) {
       throw new UnauthorizedException('Please log in again.');
+    }
+
+    // Tokens made after sessions were tracked carry a session id. It must
+    // still exist: ending a session from another device is what removes it.
+    if (payload.sid !== undefined) {
+      if (!ObjectId.isValid(payload.sid)) {
+        throw new UnauthorizedException('Please log in again.');
+      }
+
+      const sessions = this.db.loginSessions();
+      const session = await sessions.findOne({
+        _id: new ObjectId(payload.sid),
+        userId: user._id,
+      });
+
+      if (!session) {
+        throw new UnauthorizedException('Please log in again.');
+      }
+
+      if (Date.now() - new Date(session.lastSeenAt).getTime() > TOUCH_EVERY_MS) {
+        await sessions.updateOne(
+          { _id: session._id },
+          { $set: { lastSeenAt: new Date() } },
+        );
+      }
+
+      return { ...this.toSession(user), sessionId: payload.sid };
     }
 
     return this.toSession(user);

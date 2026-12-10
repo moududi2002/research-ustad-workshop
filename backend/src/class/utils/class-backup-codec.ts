@@ -24,6 +24,8 @@ const MAGIC = Buffer.from('RUBK1\n', 'utf8');
 export const BACKUP_EXCLUDED: string[] = [
   CLASS_COLLECTIONS.otps,
   CLASS_COLLECTIONS.passwordResets,
+  // Who is logged in where: temporary, and it holds IP addresses.
+  CLASS_COLLECTIONS.loginSessions,
 ];
 
 export const BACKUP_COLLECTIONS: string[] = Object.values(CLASS_COLLECTIONS).filter(
