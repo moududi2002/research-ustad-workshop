@@ -30,6 +30,7 @@ import { ClassAttendance, ClassNotice } from '../types/class-engage.types';
 import { ClassCertificate } from '../types/class-certificate.types';
 import { ClassFile } from '../types/class-file.types';
 import { ClassChatMessage, ClassChatThread } from '../types/class-chat.types';
+import { ClassAvatar } from '../types/class-avatar.types';
 import { ClassLoginSession } from '../types/class-login-session.types';
 import {
   ClassCounter,
@@ -209,6 +210,12 @@ export class ClassDatabaseService implements OnModuleInit {
     return this.batchDb
       .getDb()
       .collection<ClassChatThread>(CLASS_COLLECTIONS.chatThreads);
+  }
+
+  avatars(): Collection<ClassAvatar> {
+    return this.batchDb
+      .getDb()
+      .collection<ClassAvatar>(CLASS_COLLECTIONS.avatars);
   }
 
   chatMessages(): Collection<ClassChatMessage> {
@@ -406,6 +413,12 @@ export class ClassDatabaseService implements OnModuleInit {
     await this.chatMessages().createIndex(
       { threadId: 1, seq: 1 },
       { unique: true, name: 'uniq_class_chat_message' },
+    );
+
+    // One uploaded profile picture per user.
+    await this.avatars().createIndex(
+      { userId: 1 },
+      { unique: true, name: 'uniq_class_avatar_user' },
     );
 
     // One "last seen" time per user for the notification bell.

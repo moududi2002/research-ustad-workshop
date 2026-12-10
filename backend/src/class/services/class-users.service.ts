@@ -164,6 +164,7 @@ export class ClassUsersService {
       permissions?: string[];
       profileUrl?: string;
       teamMemberId?: string;
+      photoUrl?: string;
     },
     actor: ClassSessionUser,
     ip: string,
@@ -190,6 +191,9 @@ export class ClassUsersService {
       phone: input.phone?.trim() || undefined,
       ...(input.profileUrl?.trim() ? { profileUrl: input.profileUrl.trim() } : {}),
       ...(input.teamMemberId ? { teamMemberId: input.teamMemberId } : {}),
+      // The photo of the team page is the starting picture.
+      ...(input.photoUrl ? { photoUrl: input.photoUrl } : {}),
+      ...(input.teamMemberId ? { photoChecked: true } : {}),
       passwordHash: await bcrypt.hash(temporaryPassword, 12),
       permissions,
       mustChangePassword: true,
@@ -279,6 +283,7 @@ export class ClassUsersService {
         permissions: input.permissions,
         profileUrl: input.profileUrl === undefined ? member.profileUrl : input.profileUrl,
         teamMemberId: member.id,
+        photoUrl: member.image ?? undefined,
       },
       actor,
       ip,

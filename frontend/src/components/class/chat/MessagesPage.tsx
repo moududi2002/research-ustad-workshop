@@ -12,6 +12,7 @@ import { FiEdit, FiMessageSquare, FiRefreshCw } from 'react-icons/fi';
 
 import { apiError } from '@/lib/class/classApi';
 import { CHAT_CHANGED, getChatThreads, type ChatThreadRow } from '@/lib/class/classAccountApi';
+import Avatar from '../shared/Avatar';
 import { ROLE_LABEL } from '../shared/classRoles';
 import { timeAgo } from '../shared/NotificationBell';
 import { ErrorBox } from '../assess/AssessUi';
@@ -97,15 +98,13 @@ export default function MessagesPage() {
                   onClick={() => open(thread.id)}
                   className={`flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-[#F5F8FB] ${active === thread.id ? 'bg-[#F5F8FB]' : ''}`}
                 >
-                  <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#263D55] text-sm font-bold text-white">
-                    {thread.other.fullName.trim().charAt(0).toUpperCase() || '?'}
-                  </span>
+                  <Avatar userId={thread.other.userId} name={thread.other.fullName} avatar={thread.other.avatar} size={40} className="mt-0.5" />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline justify-between gap-2">
                       <span className={`truncate text-sm ${thread.unread ? 'font-extrabold text-slate-900' : 'font-semibold text-slate-800'}`}>{thread.other.fullName}</span>
                       <span className="shrink-0 text-[11px] text-slate-400">{timeAgo(thread.lastMessageAt)}</span>
                     </span>
-                    <span className="block text-[11px] text-slate-400">{ROLE_LABEL[thread.other.role]}</span>
+                    <span className="block truncate text-[11px] text-slate-400">{thread.other.nickname ? `“${thread.other.nickname}” · ` : ''}{ROLE_LABEL[thread.other.role]}</span>
                     <span className={`mt-0.5 flex items-center gap-2 text-xs ${thread.unread ? 'font-semibold text-slate-700' : 'text-slate-500'}`}>
                       <span className="truncate">{thread.lastFromMe ? 'You: ' : ''}{thread.lastPreview || 'Message deleted'}</span>
                       {thread.unread && <span data-testid="unread-dot" aria-label="Unread" className="ml-auto h-2.5 w-2.5 shrink-0 rounded-full bg-[#D79A89]" />}

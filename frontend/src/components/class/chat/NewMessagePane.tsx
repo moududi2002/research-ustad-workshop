@@ -10,6 +10,7 @@ import { FiArrowLeft, FiSearch } from 'react-icons/fi';
 
 import { apiError } from '@/lib/class/classApi';
 import { getChatContacts, startChat, type ChatPerson } from '@/lib/class/classAccountApi';
+import Avatar from '../shared/Avatar';
 import { ROLE_LABEL } from '../shared/classRoles';
 import { ErrorBox } from '../assess/AssessUi';
 import Composer from './Composer';
@@ -74,8 +75,13 @@ export default function NewMessagePane({
       {chosen ? (
         <>
           <div className="flex-1 bg-[#F5F8FB] p-6 text-sm text-slate-500">
-            <p className="font-semibold text-slate-700">{chosen.fullName}</p>
-            <p className="text-xs">{ROLE_LABEL[chosen.role]}{chosen.studentId ? ` · ${chosen.studentId}` : ''}</p>
+            <div className="flex items-center gap-3">
+              <Avatar userId={chosen.userId} name={chosen.fullName} avatar={chosen.avatar} size={56} />
+              <div>
+                <p className="font-semibold text-slate-700">{chosen.fullName}{chosen.nickname ? <span className="font-normal text-slate-400"> “{chosen.nickname}”</span> : null}</p>
+                <p className="text-xs">{ROLE_LABEL[chosen.role]}{chosen.studentId ? ` · ${chosen.studentId}` : ''}</p>
+              </div>
+            </div>
             <p className="mt-4 text-xs">Write your first message below. Only this person can read it.</p>
           </div>
           <Composer onSend={send} label="First message" placeholder={`Write to ${chosen.fullName}...`} />
@@ -107,9 +113,9 @@ export default function NewMessagePane({
             {people?.map((person) => (
               <li key={person.userId}>
                 <button type="button" onClick={() => setChosen(person)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-[#F5F8FB]">
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#263D55] text-sm font-bold text-white">{person.fullName.trim().charAt(0).toUpperCase() || '?'}</span>
+                  <Avatar userId={person.userId} name={person.fullName} avatar={person.avatar} size={40} />
                   <span className="min-w-0">
-                    <span className="block truncate text-sm font-semibold text-slate-900">{person.fullName}</span>
+                    <span className="block truncate text-sm font-semibold text-slate-900">{person.fullName}{person.nickname ? <span className="font-normal text-slate-400"> “{person.nickname}”</span> : null}</span>
                     <span className="block text-xs text-slate-500">{ROLE_LABEL[person.role]}{person.studentId ? ` · ${person.studentId}` : ''}</span>
                   </span>
                 </button>

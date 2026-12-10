@@ -18,6 +18,9 @@ import {
   type ChatMessage,
   type ChatPage,
 } from '@/lib/class/classAccountApi';
+import Avatar from '../shared/Avatar';
+import { useClassUser } from '../shared/ClassGuard';
+import { useMyPicture } from '../shared/MyProfileContext';
 import { ROLE_LABEL } from '../shared/classRoles';
 import { ErrorBox } from '../assess/AssessUi';
 import Composer from './Composer';
@@ -35,6 +38,8 @@ export default function ConversationPane({
   // Something changed (opened, sent): the list should refresh.
   onActivity: () => void;
 }) {
+  const me = useClassUser();
+  const mine = useMyPicture();
   const [head, setHead] = useState<ChatPage['thread'] | null>(null);
   const [rows, setRows] = useState<ChatMessage[]>([]);
   const [hasMore, setHasMore] = useState(false);
@@ -148,14 +153,17 @@ export default function ConversationPane({
           <FiArrowLeft aria-hidden="true" />
         </button>
         {head ? (
+          <>
+            <Avatar userId={head.other.userId} name={head.other.fullName} avatar={head.other.avatar} size={40} />
           <div className="min-w-0">
-            <p className="truncate font-bold text-slate-900">{head.other.fullName}</p>
+            <p className="truncate font-bold text-slate-900">{head.other.fullName}{head.other.nickname ? <span className="font-normal text-slate-400"> “{head.other.nickname}”</span> : null}</p>
             <p className="text-xs text-slate-500">
               {ROLE_LABEL[head.other.role]}
               {head.other.studentId ? ` · ${head.other.studentId}` : ''}
               {!head.other.active ? ' · account not active' : ''}
             </p>
           </div>
+          </>
         ) : (
           <p className="text-sm text-slate-400">Loading...</p>
         )}
@@ -184,7 +192,8 @@ export default function ConversationPane({
         {head && rows.length === 0 && !error && <p className="py-10 text-center text-sm text-slate-400">No messages yet.</p>}
 
         {rows.map((message) => (
-          <div key={message.seq} className={`flex ${message.mine ? 'justify-end' : 'justify-start'}`} data-testid="message">
+          <div key={message.seq} className={`flex items-end gap-2 ${message.mine ? 'justify-end' : 'justify-start'}`} data-testid="message">
+            {!message.mine && head && <Avatar userId={head.other.userId} name={head.other.fullName} avatar={head.other.avatar} size={28} className="mb-1" />}
             <div className={`group max-w-[85%] rounded-2xl px-4 py-2.5 text-sm shadow-soft sm:max-w-[70%] ${message.mine ? 'rounded-br-md bg-[#263D55] text-white' : 'rounded-bl-md bg-white text-slate-800'}`}>
               {message.deleted ? (
                 <p className={`italic ${message.mine ? 'text-slate-300' : 'text-slate-400'}`}>Message deleted</p>
@@ -208,6 +217,7 @@ export default function ConversationPane({
                 )}
               </p>
             </div>
+            {message.mine && <Avatar userId={me.id} name={me.fullName} avatar={mine.avatar} size={28} className="mb-1" />}
           </div>
         ))}
       </div>

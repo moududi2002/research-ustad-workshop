@@ -3,6 +3,7 @@
 // Devices the person is logged in on, and private messages.
 
 import { classApi, type ClassRole } from './classApi';
+import type { AvatarInfo } from './classProfileApi';
 
 /* ------------------------------------------------------------- devices */
 
@@ -39,6 +40,9 @@ export interface ChatPerson {
   fullName: string;
   role: ClassRole;
   studentId: string | null;
+  // What the person chose; the real name is always shown too.
+  nickname: string | null;
+  avatar: AvatarInfo;
 }
 
 export interface ChatThreadRow {

@@ -30,6 +30,15 @@ export interface ClassUser {
   // Staff added from the team page: the member's _id on the main site.
   teamMemberId?: string;
 
+  // Optional short name the person chose (shown next to the real name).
+  nickname?: string;
+  // Photo from the main site (team page). Used until the person uploads one.
+  photoUrl?: string;
+  // Set when the person uploaded their own photo (its version number).
+  avatarV?: number;
+  // True once the team photo was looked up for an older account.
+  photoChecked?: boolean;
+
   // Admin / Teacher only. Missing = the role's default permissions.
   permissions?: string[];
 

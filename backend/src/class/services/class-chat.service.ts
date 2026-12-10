@@ -31,20 +31,34 @@ import {
   pairOf,
 } from '../utils/class-chat-helpers';
 import { escapeRegex } from '../utils/class-helpers';
+import { avatarOf } from '../utils/class-profile-helpers';
 import { throttle } from '../utils/rate-limit';
 import { ClassBatchAccessService } from './class-batch-access.service';
 
 const STAFF = ['teacher', 'admin', 'super_admin'];
 
-type Person = Pick<ClassUser, '_id' | 'fullName' | 'role' | 'studentId' | 'status'>;
+type Person = Pick<
+  ClassUser,
+  '_id' | 'fullName' | 'role' | 'studentId' | 'status' | 'nickname' | 'photoUrl' | 'avatarV'
+>;
 
-const PERSON_FIELDS = { fullName: 1, role: 1, studentId: 1, status: 1 };
+const PERSON_FIELDS = {
+  fullName: 1,
+  role: 1,
+  studentId: 1,
+  status: 1,
+  nickname: 1,
+  photoUrl: 1,
+  avatarV: 1,
+};
 
 const toPerson = (user: Person) => ({
   userId: user._id.toHexString(),
   fullName: user.fullName,
   role: user.role,
   studentId: user.studentId ?? null,
+  nickname: user.nickname ?? null,
+  avatar: avatarOf(user),
 });
 
 @Injectable()
@@ -257,7 +271,7 @@ export class ClassChatService {
           id: thread._id.toHexString(),
           other: other
             ? { ...toPerson(other), active: other.status === 'active' }
-            : { userId: '', fullName: 'Removed account', role: 'student', studentId: null, active: false },
+            : { userId: '', fullName: 'Removed account', role: 'student', studentId: null, nickname: null, avatar: null, active: false },
           lastPreview: thread.lastPreview,
           lastMessageAt: thread.lastMessageAt,
           lastFromMe: thread.lastSenderId?.toHexString() === me.id,
@@ -337,7 +351,7 @@ export class ClassChatService {
         id: thread._id.toHexString(),
         other: stored
           ? { ...toPerson(stored as Person), active: (stored as Person).status === 'active' }
-          : { userId: '', fullName: 'Removed account', role: 'student', studentId: null, active: false },
+          : { userId: '', fullName: 'Removed account', role: 'student', studentId: null, nickname: null, avatar: null, active: false },
         // False when the rules no longer allow writing (for example the student left the batch).
         canReply: Boolean(other) && (await this.canWrite(me, other!)),
       },
