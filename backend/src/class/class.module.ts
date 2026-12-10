@@ -37,6 +37,7 @@ import { ClassEngageLearnController } from './controllers/class-engage-learn.con
 import { ClassAuthController } from './controllers/class-auth.controller';
 import { ClassChatController } from './controllers/class-chat.controller';
 import { ClassProfileController } from './controllers/class-profile.controller';
+import { ClassRealtimeGateway } from './gateways/class-realtime.gateway';
 import { ClassDevicesController } from './controllers/class-devices.controller';
 import { ClassLearningController } from './controllers/class-learning.controller';
 import { ClassResourcesController } from './controllers/class-resources.controller';
@@ -74,6 +75,8 @@ import { ClassAuditService } from './services/class-audit.service';
 import { ClassAuthService } from './services/class-auth.service';
 import { ClassChatService } from './services/class-chat.service';
 import { ClassProfileService } from './services/class-profile.service';
+import { ClassRealtimeService } from './services/class-realtime.service';
+import { ClassChangeWatcher } from './services/class-change-watcher.service';
 import { ClassDevicesService } from './services/class-devices.service';
 import { ClassCoursesService } from './services/class-courses.service';
 import { ClassCurriculumService } from './services/class-curriculum.service';
@@ -137,6 +140,9 @@ import { ClassUsersService } from './services/class-users.service';
     ClassDevicesService,
     ClassChatService,
     ClassProfileService,
+    ClassRealtimeService,
+    ClassChangeWatcher,
+    ClassRealtimeGateway,
     ClassMailService,
     ClassPasswordService,
     ClassStudentRegistrationService,

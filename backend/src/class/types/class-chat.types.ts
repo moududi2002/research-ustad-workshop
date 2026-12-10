@@ -1,6 +1,6 @@
 // backend/src/class/types/class-chat.types.ts
 
-import { ObjectId } from 'mongodb';
+import { Binary, ObjectId } from 'mongodb';
 
 // A private conversation between two people.
 export interface ClassChatThread {
@@ -32,4 +32,17 @@ export interface ClassChatMessage {
   body: string;
   createdAt: Date;
   deletedAt?: Date;
+  // A picture sent with the message (the text is then the caption, may be empty).
+  image?: { id: ObjectId; mime: 'image/jpeg' | 'image/png' | 'image/webp'; size: number };
+}
+
+// The bytes of a picture sent in a conversation. Small: the browser shrinks it first.
+export interface ClassChatImage {
+  _id: ObjectId;
+  threadId: ObjectId;
+  senderId: ObjectId;
+  mime: 'image/jpeg' | 'image/png' | 'image/webp';
+  data: Binary;
+  size: number;
+  createdAt: Date;
 }

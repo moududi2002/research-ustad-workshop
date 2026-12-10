@@ -29,6 +29,7 @@ export const CLASS_COLLECTIONS = {
   chatThreads: 'class_chat_threads',
   chatMessages: 'class_chat_messages',
   avatars: 'class_avatars',
+  chatImages: 'class_chat_images',
 } as const;
 
 export const CLASS_COOKIE = 'class_token';

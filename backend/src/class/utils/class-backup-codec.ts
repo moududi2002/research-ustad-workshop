@@ -28,6 +28,8 @@ export const BACKUP_EXCLUDED: string[] = [
   CLASS_COLLECTIONS.loginSessions,
   // Small profile pictures (binary). People can upload them again.
   CLASS_COLLECTIONS.avatars,
+  // Pictures sent in messages (binary).
+  CLASS_COLLECTIONS.chatImages,
 ];
 
 export const BACKUP_COLLECTIONS: string[] = Object.values(CLASS_COLLECTIONS).filter(

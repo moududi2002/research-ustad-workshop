@@ -15,8 +15,10 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
+  PayloadTooLargeException,
 } from '@nestjs/common';
-import { ObjectId } from 'mongodb';
+import { Binary, ObjectId } from 'mongodb';
 
 import { ClassDatabaseService } from '../database/class-database.service';
 import { ClassChatMessage, ClassChatThread } from '../types/class-chat.types';
@@ -31,9 +33,10 @@ import {
   pairOf,
 } from '../utils/class-chat-helpers';
 import { escapeRegex } from '../utils/class-helpers';
-import { avatarOf } from '../utils/class-profile-helpers';
+import { CHAT_IMAGE_MAX_BYTES, avatarOf, detectAvatar } from '../utils/class-profile-helpers';
 import { throttle } from '../utils/rate-limit';
 import { ClassBatchAccessService } from './class-batch-access.service';
+import { ClassRealtimeService } from './class-realtime.service';
 
 const STAFF = ['teacher', 'admin', 'super_admin'];
 
@@ -66,7 +69,21 @@ export class ClassChatService {
   constructor(
     private readonly db: ClassDatabaseService,
     private readonly access: ClassBatchAccessService,
+    // Live events (missing in scripts and tests: then nothing is sent).
+    @Optional() private readonly realtime?: ClassRealtimeService,
   ) {}
+
+  // Sends the same event to both people of a conversation; `shape` makes the
+  // payload for each (for example "mine" differs).
+  private tell(thread: ClassChatThread, event: string, shape: (userId: string) => Record<string, unknown>) {
+    if (!this.realtime) return;
+
+    for (const id of thread.participants) {
+      const userId = id.toHexString();
+
+      this.realtime.toUser(userId, event, shape(userId));
+    }
+  }
 
   /* --------------------------------------------------------------- rules */
 
@@ -312,6 +329,10 @@ export class ClassChatService {
       mine: row.senderId.toHexString() === meId,
       body: row.deletedAt ? '' : row.body,
       deleted: Boolean(row.deletedAt),
+      image:
+        row.image && !row.deletedAt
+          ? { id: row.image.id.toHexString(), mime: row.image.mime, size: row.image.size }
+          : null,
       createdAt: row.createdAt,
     };
   }
@@ -340,6 +361,8 @@ export class ClassChatService {
       await this.db
         .chatThreads()
         .updateOne({ _id: thread._id }, { $set: { [this.fieldOf(thread, me.id)]: new Date() } });
+
+      this.realtime?.toUser(me.id, 'thread:read', { threadId: thread._id.toHexString() });
     }
 
     const otherId = thread.participants.find((p) => p.toHexString() !== me.id)!;
@@ -367,10 +390,18 @@ export class ClassChatService {
       .chatThreads()
       .updateOne({ _id: thread._id }, { $set: { [this.fieldOf(thread, me.id)]: new Date() } });
 
+    // The person's other devices update their unread badge.
+    this.realtime?.toUser(me.id, 'thread:read', { threadId: thread._id.toHexString() });
+
     return { success: true };
   }
 
-  private async post(me: ClassSessionUser, thread: ClassChatThread, body: string) {
+  private async post(
+    me: ClassSessionUser,
+    thread: ClassChatThread,
+    body: string,
+    image?: ClassChatMessage['image'],
+  ) {
     // Fast typists are fine; scripts are not.
     throttle(`chat:send:${me.id}`, 30, 60 * 1000);
 
@@ -385,7 +416,7 @@ export class ClassChatService {
         $set: {
           lastMessageAt: now,
           lastSenderId: meId,
-          lastPreview: chatPreview(body),
+          lastPreview: body ? chatPreview(body) : '📷 Photo',
           [this.fieldOf(thread, me.id)]: now,
         },
       },
@@ -400,11 +431,20 @@ export class ClassChatService {
       senderId: meId,
       body,
       createdAt: now,
+      ...(image ? { image } : {}),
     } as ClassChatMessage;
 
     const { insertedId } = await this.db.chatMessages().insertOne(message as any);
+    const saved = { ...message, _id: insertedId } as ClassChatMessage;
 
-    return this.shape({ ...message, _id: insertedId }, me.id);
+    // Instant delivery: the other person (and the sender's other devices).
+    this.tell(thread, 'message:new', (userId) => ({
+      threadId: thread._id.toHexString(),
+      message: this.shape(saved, userId),
+      from: { userId: me.id, fullName: me.fullName },
+    }));
+
+    return this.shape(saved, me.id);
   }
 
   // First message to a person (the conversation is reused when it exists).
@@ -485,14 +525,86 @@ export class ClassChatService {
     if (!message.deletedAt) {
       await this.db
         .chatMessages()
-        .updateOne({ _id: message._id }, { $set: { deletedAt: new Date(), body: '' } });
+        .updateOne({ _id: message._id }, { $set: { deletedAt: new Date(), body: '' }, $unset: { image: '' } });
+
+      if (message.image) await this.db.chatImages().deleteOne({ _id: message.image.id });
 
       // The list preview must not keep showing the text.
       await this.db
         .chatThreads()
         .updateOne({ _id: message.threadId, messageCount: message.seq }, { $set: { lastPreview: '' } });
+
+      const thread = await this.db.chatThreads().findOne({ _id: message.threadId });
+
+      if (thread) {
+        this.tell(thread, 'message:deleted', () => ({
+          threadId: thread._id.toHexString(),
+          messageId: message._id.toHexString(),
+          seq: message.seq,
+        }));
+      }
     }
 
     return { success: true };
+  }
+
+  /* ------------------------------------------------------------- pictures */
+
+  // A picture (with an optional text) in an existing conversation.
+  async sendImage(
+    me: ClassSessionUser,
+    id: string,
+    file: { size: number; buffer: Buffer } | undefined,
+    captionInput?: unknown,
+  ) {
+    throttle(`chat:image:${me.id}`, 10, 60 * 1000);
+
+    if (!file?.buffer?.length) throw new BadRequestException('Choose a picture to send.');
+
+    if (file.buffer.length > CHAT_IMAGE_MAX_BYTES) {
+      throw new PayloadTooLargeException('The picture is too big (2 MB at most).');
+    }
+
+    const mime = detectAvatar(file.buffer);
+
+    if (!mime) throw new BadRequestException('Only JPEG, PNG or WebP pictures can be sent.');
+
+    const caption = cleanChatBody(captionInput);
+
+    if (caption.length > CHAT_MAX_LENGTH) {
+      throw new BadRequestException(`A message can have at most ${CHAT_MAX_LENGTH} characters.`);
+    }
+
+    const thread = await this.mine(me, id);
+    const otherId = thread.participants.find((p) => p.toHexString() !== me.id)!;
+    const other = await this.loadPerson(otherId);
+
+    if (!other || !(await this.canWrite(me, other))) {
+      throw new ForbiddenException('You can no longer write to this person.');
+    }
+
+    const { insertedId } = await this.db.chatImages().insertOne({
+      threadId: thread._id,
+      senderId: new ObjectId(me.id),
+      mime,
+      data: new Binary(file.buffer),
+      size: file.buffer.length,
+      createdAt: new Date(),
+    } as any);
+
+    return { message: await this.post(me, thread, caption, { id: insertedId, mime, size: file.buffer.length }) };
+  }
+
+  // Only the two people of the conversation can open its pictures.
+  async openImage(me: ClassSessionUser, imageId: string) {
+    const image = await this.db.chatImages().findOne({ _id: toObjectId(imageId, 'Picture') });
+
+    if (!image) throw new NotFoundException('Picture not found.');
+
+    await this.mine(me, image.threadId.toHexString());
+
+    const raw: any = image.data;
+
+    return { mime: image.mime, bytes: Buffer.from(raw?.buffer ?? raw) };
   }
 }

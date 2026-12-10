@@ -63,3 +63,6 @@ export function avatarOf(user: PictureFields): AvatarInfo {
 
   return null;
 }
+
+// Chat pictures: the same types as profile pictures.
+export const CHAT_IMAGE_MAX_BYTES = 2 * 1024 * 1024;

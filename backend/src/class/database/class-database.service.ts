@@ -29,7 +29,7 @@ import {
 import { ClassAttendance, ClassNotice } from '../types/class-engage.types';
 import { ClassCertificate } from '../types/class-certificate.types';
 import { ClassFile } from '../types/class-file.types';
-import { ClassChatMessage, ClassChatThread } from '../types/class-chat.types';
+import { ClassChatImage, ClassChatMessage, ClassChatThread } from '../types/class-chat.types';
 import { ClassAvatar } from '../types/class-avatar.types';
 import { ClassLoginSession } from '../types/class-login-session.types';
 import {
@@ -210,6 +210,17 @@ export class ClassDatabaseService implements OnModuleInit {
     return this.batchDb
       .getDb()
       .collection<ClassChatThread>(CLASS_COLLECTIONS.chatThreads);
+  }
+
+  chatImages(): Collection<ClassChatImage> {
+    return this.batchDb
+      .getDb()
+      .collection<ClassChatImage>(CLASS_COLLECTIONS.chatImages);
+  }
+
+  // A stream of changes in the whole class database (needs a replica set).
+  watchChanges(pipeline: Record<string, unknown>[]) {
+    return this.batchDb.getDb().watch(pipeline);
   }
 
   avatars(): Collection<ClassAvatar> {
@@ -414,6 +425,8 @@ export class ClassDatabaseService implements OnModuleInit {
       { threadId: 1, seq: 1 },
       { unique: true, name: 'uniq_class_chat_message' },
     );
+
+    await this.chatImages().createIndex({ threadId: 1, createdAt: 1 });
 
     // One uploaded profile picture per user.
     await this.avatars().createIndex(
