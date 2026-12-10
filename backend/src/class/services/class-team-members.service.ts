@@ -4,10 +4,16 @@
 // the main website's backend. This service only READS it through its public
 // API, so an Admin / Teacher can be created from an existing team member.
 //
-//   RESEARCH_USTAD_API_URL   default https://api.researchustad.org
+//   RESEARCH_USTAD_API_URL   default https://api.researchustad.org/api/v1
 //   RESEARCH_USTAD_SITE_URL  default https://researchustad.org
 //
+// The main site's API lives under /api/v1. If the address in the .env has no
+// /api/v1, it is tried with /api/v1 added as well, so both forms work.
+//
 // The profile page of a member is  <site>/team-members/<member _id>.
+
+import * as http from 'http';
+import * as https from 'https';
 
 import {
   BadGatewayException,
@@ -29,7 +35,8 @@ export interface TeamMember {
 }
 
 const CACHE_MS = 5 * 60 * 1000;
-const TIMEOUT_MS = 8000;
+const TIMEOUT_MS = 10000;
+const MAX_BYTES = 20 * 1024 * 1024;
 
 const text = (value: unknown, max = 200): string =>
   typeof value === 'string' ? value.trim().slice(0, max) : '';
@@ -48,31 +55,98 @@ export class ClassTeamMembersService {
 
   constructor(private readonly db: ClassDatabaseService) {}
 
-  private apiUrl(): string {
-    return (process.env.RESEARCH_USTAD_API_URL || 'https://api.researchustad.org').replace(/\/$/, '');
+  // Which addresses to try, best first. The one that worked is remembered.
+  private working?: string;
+
+  private endpoints(): string[] {
+    const base = (process.env.RESEARCH_USTAD_API_URL || 'https://api.researchustad.org/api/v1')
+      .trim()
+      .replace(/\/+$/, '');
+
+    const list = [`${base}/users/research-members`];
+
+    if (!/\/api\/v1$/i.test(base)) list.push(`${base}/api/v1/users/research-members`);
+
+    if (this.working && list.includes(this.working)) {
+      return [this.working, ...list.filter((x) => x !== this.working)];
+    }
+
+    return list;
   }
 
   private siteUrl(): string {
     return (process.env.RESEARCH_USTAD_SITE_URL || 'https://researchustad.org').replace(/\/$/, '');
   }
 
-  // Overridden in tests.
-  protected async fetchJson(url: string): Promise<any> {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  // Overridden in tests. Uses the built-in http / https modules, so it works
+  // on every Node version (no dependency on a global fetch).
+  protected fetchJson(url: string, redirects = 3): Promise<any> {
+    return new Promise((resolve, reject) => {
+      let target: URL;
 
-    try {
-      const response = await fetch(url, {
-        headers: { Accept: 'application/json' },
-        signal: controller.signal,
-      });
+      try {
+        target = new URL(url);
+      } catch {
+        reject(new Error('Invalid address'));
+        return;
+      }
 
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const client = target.protocol === 'http:' ? http : https;
 
-      return await response.json();
-    } finally {
-      clearTimeout(timer);
-    }
+      const request = client.get(
+        target,
+        {
+          headers: {
+            Accept: 'application/json',
+            'User-Agent': 'ResearchUstad-LMS/1.0',
+          },
+          timeout: TIMEOUT_MS,
+        },
+        (response) => {
+          const status = response.statusCode ?? 0;
+
+          if (status >= 300 && status < 400 && response.headers.location && redirects > 0) {
+            response.resume();
+            this.fetchJson(new URL(response.headers.location, target).toString(), redirects - 1)
+              .then(resolve, reject);
+            return;
+          }
+
+          if (status < 200 || status >= 300) {
+            response.resume();
+            reject(new Error(`HTTP ${status}`));
+            return;
+          }
+
+          const chunks: Buffer[] = [];
+          let size = 0;
+
+          response.on('data', (chunk: Buffer) => {
+            size += chunk.length;
+
+            if (size > MAX_BYTES) {
+              request.destroy(new Error('Response too large'));
+              return;
+            }
+
+            chunks.push(chunk);
+          });
+
+          response.on('end', () => {
+            try {
+              resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')));
+            } catch {
+              reject(new Error('The answer was not JSON'));
+            }
+          });
+
+          response.on('error', reject);
+        },
+      );
+
+      request.on('timeout', () => request.destroy(new Error('Timed out')));
+      request.on('error', reject);
+    });
   }
 
   private async load(force: boolean): Promise<{ members: TeamMember[]; stale: boolean }> {
@@ -80,9 +154,31 @@ export class ClassTeamMembersService {
       return { members: this.cache.members, stale: false };
     }
 
+    const problems: string[] = [];
+
     try {
-      const body = await this.fetchJson(`${this.apiUrl()}/users/research-members`);
-      const rows: any[] = Array.isArray(body?.data) ? body.data : [];
+      let body: any;
+
+      for (const url of this.endpoints()) {
+        try {
+          body = await this.fetchJson(url);
+
+          // The right address answers with { success, data: [...] }.
+          if (!Array.isArray(body?.data)) {
+            throw new Error('Unexpected answer (no data list)');
+          }
+
+          this.working = url;
+          break;
+        } catch (error) {
+          body = undefined;
+          problems.push(`${url} -> ${error instanceof Error ? error.message : String(error)}`);
+        }
+      }
+
+      if (body === undefined) throw new Error(problems.join(' | '));
+
+      const rows: any[] = body.data;
       const site = this.siteUrl();
       const seen = new Set<string>();
       const members: TeamMember[] = [];
@@ -122,8 +218,11 @@ export class ClassTeamMembersService {
       // An older copy is better than nothing.
       if (this.cache) return { members: this.cache.members, stale: true };
 
+      // Short reason for the screen (no secrets: only the address and status).
+      const reason = problems.length ? ` (${problems[problems.length - 1]})` : '';
+
       throw new BadGatewayException(
-        'Could not load the team members right now. Try again, or use "Create new user".',
+        `Could not load the team members right now${reason}. Try again, or use "Create new user".`,
       );
     }
   }
