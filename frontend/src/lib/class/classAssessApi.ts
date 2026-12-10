@@ -82,6 +82,9 @@ export interface ManagedExam {
   shuffleQuestions: boolean;
   shuffleOptions: boolean;
   questionPoolSize: number;
+  // Record tab switches, copy and paste; submit after this many times away (0 = only record).
+  monitor: boolean;
+  violationLimit: number;
   questionCount: number;
   questions: ExamQuestion[];
   attemptCount: number;
@@ -99,6 +102,8 @@ export interface ExamBody {
   shuffleQuestions: boolean;
   shuffleOptions: boolean;
   questionPoolSize: number;
+  monitor: boolean;
+  violationLimit: number;
   status: PublishStatus;
   questions: {
     id?: string;
@@ -150,6 +155,10 @@ export interface ExamAttemptRow {
   passed: boolean | null;
   submittedAt: string | null;
   autoSubmitted: boolean;
+  // Closed by the monitor (the student left the exam too many times).
+  monitorSubmitted: boolean;
+  // null = nothing recorded.
+  monitor: { violations: number; awaySeconds: number; copyPaste: number; resumes: number } | null;
 }
 
 export interface ExamAttempts {
@@ -196,11 +205,34 @@ export interface AttemptQuestion {
   needsGrading: boolean;
 }
 
+export type MonitorEventType =
+  | 'tab_hidden'
+  | 'window_blur'
+  | 'fullscreen_exit'
+  | 'copy'
+  | 'paste'
+  | 'cut'
+  | 'context_menu'
+  | 'back'
+  | 'resume';
+
+export interface MonitorLog {
+  enabled: boolean;
+  limit: number;
+  violations: number;
+  awaySeconds: number;
+  counts: Partial<Record<MonitorEventType, number>>;
+  // Newest first (at most 100).
+  events: { at: string; type: MonitorEventType; seconds: number | null }[];
+}
+
 export interface AttemptDetail {
   exam: { id: string; title: string; totalMarks: number; passMarks: number; negativeMarking: number };
   student: { userId: string; fullName: string; studentId: string | null };
   submittedAt: string;
   autoSubmitted: boolean;
+  monitorSubmitted: boolean;
+  monitor: MonitorLog | null;
   evaluation: 'pending' | 'done';
   score: number;
   pendingCount: number;
@@ -357,7 +389,14 @@ export interface Gradebook {
     assignmentScores: (number | null)[];
     total: number;
     percent: number;
+    grade: LetterGrade | null;
   }[];
+}
+
+export interface LetterGrade {
+  letter: string;
+  point: number;
+  passed: boolean;
 }
 
 export async function getGradebook(batchId: string) {
@@ -413,7 +452,11 @@ export interface ExamStart {
     durationMinutes: number;
     totalMarks: number;
     negativeMarking: number;
+    monitor: boolean;
+    violationLimit: number;
   };
+  // Times the student has already left the exam page.
+  violations: number;
   questions: ExamPaperQuestion[];
   answers: Record<string, ExamAnswer>;
   // Name and size of uploaded answers, by file id.
@@ -436,6 +479,20 @@ export async function saveExamAnswers(id: string, answers: AnswerChanges) {
     `/learn/exams/${id}/answers`,
     { answers },
   );
+  return data;
+}
+
+export type ExamEvent = { type: Exclude<MonitorEventType, 'resume'>; seconds?: number };
+
+// Tells the server the student left the page, copied or pasted.
+export async function sendExamEvents(id: string, events: ExamEvent[]) {
+  const { data } = await classApi.post<{
+    recorded: boolean;
+    monitor: boolean;
+    finalized: boolean;
+    violations?: number;
+    limit?: number;
+  }>(`/learn/exams/${id}/events`, { events });
   return data;
 }
 
@@ -545,7 +602,7 @@ export interface MyResults {
     marks: number | null;
     feedback: string;
   }[];
-  summary: { earned: number; possible: number; percent: number | null };
+  summary: { earned: number; possible: number; percent: number | null; grade: LetterGrade | null };
 }
 
 export async function getMyResults(batchId: string) {

@@ -61,6 +61,8 @@ export default function ExamFormModal({
   const [shuffleQuestions, setShuffleQuestions] = useState(exam?.shuffleQuestions ?? false);
   const [shuffleOptions, setShuffleOptions] = useState(exam?.shuffleOptions ?? false);
   const [pool, setPool] = useState(String(exam?.questionPoolSize ?? 0));
+  const [monitor, setMonitor] = useState(exam?.monitor ?? false);
+  const [violationLimit, setViolationLimit] = useState(String(exam?.violationLimit ?? 0));
   const [questions, setQuestions] = useState<DraftQuestion[]>(
     exam?.questions.length ? exam.questions.map(fromQuestion) : [blankQuestion()],
   );
@@ -134,6 +136,8 @@ export default function ExamFormModal({
       showAnswers,
       shuffleQuestions,
       shuffleOptions,
+      monitor,
+      violationLimit: monitor ? Number(violationLimit) : 0,
       status,
     };
 
@@ -227,6 +231,29 @@ export default function ExamFormModal({
           <input type="checkbox" checked={shuffleOptions} onChange={(e) => setShuffleOptions(e.target.checked)} className="mt-1 h-4 w-4 accent-[#3A5A78]" />
           <span>Shuffle the options of choice questions for each student.</span>
         </label>
+
+        <div className="rounded-xl border border-sky-200 bg-sky-50/50 p-3 sm:col-span-2">
+          <label className="flex items-start gap-3 text-sm text-slate-700">
+            <input type="checkbox" checked={monitor} onChange={(e) => setMonitor(e.target.checked)} className="mt-1 h-4 w-4 accent-[#3A5A78]" />
+            <span>
+              <strong>Monitor this exam</strong>
+              <span className="block text-xs text-slate-500">Record when a student leaves the exam page, switches tab, copies or pastes. You can read the log when you check the answers. Students are told that the exam is monitored.</span>
+            </span>
+          </label>
+
+          {monitor && (
+            <div className="mt-3 sm:max-w-sm">
+              <label className="mb-1 block text-xs font-semibold text-slate-600" htmlFor="violation-limit">Submit automatically after</label>
+              <select id="violation-limit" value={violationLimit} onChange={(e) => setViolationLimit(e.target.value)} className={inputClass}>
+                <option value="0">Never (only record)</option>
+                {[2, 3, 5, 10].map((n) => (
+                  <option key={n} value={n}>{n} times away from the exam page</option>
+                ))}
+              </select>
+              <span className="mt-1 block text-xs text-slate-500">A browser cannot stop cheating. It only reports what it sees, so use the automatic submit with care (a weak connection can also look like leaving).</span>
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="border-t border-slate-100 pt-5">

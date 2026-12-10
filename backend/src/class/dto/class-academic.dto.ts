@@ -1,5 +1,6 @@
 // backend/src/class/dto/class-academic.dto.ts
 
+import { CLIENT_PROCTOR_TYPES } from '../utils/class-proctor-helpers';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -556,6 +557,19 @@ export class CreateExamDto {
   @Max(100)
   questionPoolSize?: number;
 
+  // Record tab switches, copy and paste during the exam.
+  @IsOptional()
+  @IsBoolean()
+  monitor?: boolean;
+
+  // Submit automatically after this many times away (0 = only record).
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(20)
+  violationLimit?: number;
+
   @IsOptional()
   @IsIn(['draft', 'published'])
   status?: 'draft' | 'published';
@@ -627,6 +641,19 @@ export class UpdateExamDto {
   @Max(100)
   questionPoolSize?: number;
 
+  // Record tab switches, copy and paste during the exam.
+  @IsOptional()
+  @IsBoolean()
+  monitor?: boolean;
+
+  // Submit automatically after this many times away (0 = only record).
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(20)
+  violationLimit?: number;
+
   @IsOptional()
   @IsIn(['draft', 'published'])
   status?: 'draft' | 'published';
@@ -645,6 +672,28 @@ export class ExamAnswersDto {
   @IsOptional()
   @IsObject()
   answers?: Record<string, unknown>;
+}
+
+export class ExamEventDto {
+  @IsIn(CLIENT_PROCTOR_TYPES as unknown as string[])
+  type!: string;
+
+  // Seconds away (only for "back").
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(3600)
+  seconds?: number;
+}
+
+export class ExamEventsDto {
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(20)
+  @ValidateNested({ each: true })
+  @Type(() => ExamEventDto)
+  events!: ExamEventDto[];
 }
 
 export class GradeExamQuestionDto {

@@ -74,6 +74,11 @@ export interface ClassExam {
   shuffleOptions?: boolean;
   // Every student gets this many questions picked at random from the pool.
   questionPoolSize?: number;
+  // Record when a student leaves the exam page, copies or pastes.
+  monitor?: boolean;
+  // The exam is submitted automatically when a student leaves this many
+  // times (0 = never, only record).
+  violationLimit?: number;
   createdBy?: string;
   createdAt: Date;
   updatedAt: Date;
@@ -110,6 +115,37 @@ export interface ClassExamAttempt {
   evaluation?: 'pending' | 'done';
   gradedBy?: string;
   gradedAt?: Date;
+  // Monitoring log (only when the exam has monitoring on).
+  proctor?: ProctorLog;
+  // Closed by the monitor because the student left too many times.
+  monitorSubmitted?: boolean;
+}
+
+export type ProctorEventType =
+  | 'tab_hidden'
+  | 'window_blur'
+  | 'fullscreen_exit'
+  | 'copy'
+  | 'paste'
+  | 'cut'
+  | 'context_menu'
+  | 'back'
+  | 'resume';
+
+export interface ProctorEvent {
+  at: Date;
+  type: ProctorEventType;
+  seconds?: number;
+}
+
+export interface ProctorLog {
+  counts: Partial<Record<ProctorEventType, number>>;
+  // Times the student left the exam (tab, window, full screen).
+  violations: number;
+  // Total time away, as reported by the browser.
+  awaySeconds: number;
+  // Newest 100.
+  events: ProctorEvent[];
 }
 
 // What a student has to hand in. Missing = any (text, link or file).

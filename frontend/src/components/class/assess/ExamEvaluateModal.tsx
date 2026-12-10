@@ -23,6 +23,7 @@ import { formatDhaka } from '@/lib/class/dhakaTime';
 import ClassFileImage from '../shared/ClassFileImage';
 import FileDownloadButton from '../shared/FileDownloadButton';
 import ModalFrame, { inputClass } from '../shared/ModalFrame';
+import MonitorLogPanel from './MonitorLogPanel';
 import { ErrorBox } from './AssessUi';
 
 const isLink = (value: string) => /^https?:\/\//i.test(value.trim());
@@ -221,6 +222,8 @@ export default function ExamEvaluateModal({
               </span>
             </p>
           </div>
+
+          <MonitorLogPanel monitor={detail.monitor} closedByMonitor={detail.monitorSubmitted} />
 
           <ol className="space-y-4">
             {detail.questions.map((q, index) => {

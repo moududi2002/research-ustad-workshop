@@ -5,11 +5,12 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { FiEdit3, FiEye, FiRefreshCw } from 'react-icons/fi';
+import { FiAlertTriangle, FiEdit3, FiEye, FiRefreshCw } from 'react-icons/fi';
 
 import { apiError } from '@/lib/class/classApi';
 import { getExamAttempts, type ExamAttempts } from '@/lib/class/classAssessApi';
 import { formatDhaka } from '@/lib/class/dhakaTime';
+import { awayText } from '@/lib/class/classPerformanceApi';
 import { useClassUser } from '../shared/ClassGuard';
 import ModalFrame from '../shared/ModalFrame';
 import ExamEvaluateModal from './ExamEvaluateModal';
@@ -89,28 +90,29 @@ export default function ExamAttemptsModal({
           </div>
 
           <div className="overflow-x-auto rounded-2xl border border-slate-200">
-            <table className="w-full min-w-[640px] text-left text-sm">
+            <table className="w-full min-w-[700px] text-left text-sm">
               <thead className="bg-[#F5F8FB] text-xs uppercase tracking-wider text-slate-500">
                 <tr>
-                  <th className="px-4 py-3">Student</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Score / {data.exam.totalMarks}</th>
-                  <th className="px-4 py-3">Submitted</th>
-                  <th className="px-4 py-3"><span className="sr-only">Actions</span></th>
+                  <th className="px-3 py-3">Student</th>
+                  <th className="px-3 py-3">Status</th>
+                  <th className="px-3 py-3">Score / {data.exam.totalMarks}</th>
+                  <th className="px-3 py-3">Submitted</th>
+                  <th className="px-3 py-3">Monitor</th>
+                  <th className="px-3 py-3"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {data.rows.map((row) => (
                   <tr key={row.userId}>
-                    <td className="px-4 py-3">
+                    <td className="px-3 py-3">
                       <p className="font-semibold text-slate-900">{row.fullName}</p>
                       <p className="text-xs text-slate-400">{row.studentId ?? ''}</p>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-3 py-3">
                       <Pill tone={row.state} />
-                      {row.autoSubmitted && <span className="ml-2 text-[11px] text-amber-700">auto (time over)</span>}
+                      {row.autoSubmitted && <span className="mt-1 block text-[11px] text-amber-700">{row.monitorSubmitted ? 'auto (left too often)' : 'auto (time over)'}</span>}
                     </td>
-                    <td className="px-4 py-3 font-bold text-slate-800">
+                    <td className="px-3 py-3 font-bold text-slate-800">
                       {row.score === null
                         ? row.provisionalScore !== null
                           ? <span className="text-xs font-semibold text-slate-400">{row.provisionalScore} so far · {row.pendingCount} to mark</span>
@@ -118,8 +120,21 @@ export default function ExamAttemptsModal({
                         : `${row.score} (${row.percent}%)`}
                       {row.passed !== null && <span className="ml-2"><Pill tone={row.passed ? 'passed' : 'failed'}>{row.passed ? 'Pass' : 'Fail'}</Pill></span>}
                     </td>
-                    <td className="px-4 py-3 text-xs text-slate-500">{formatDhaka(row.submittedAt)}</td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-3 py-3 text-xs text-slate-500">{formatDhaka(row.submittedAt)}</td>
+                    <td className="px-3 py-3 text-xs" data-testid="monitor-cell">
+                      {!row.monitor ? (
+                        <span className="text-slate-300">—</span>
+                      ) : (
+                        <span className={`inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 ${row.monitor.violations > 0 || row.monitorSubmitted ? 'font-semibold text-amber-700' : 'text-slate-500'}`}>
+                          {(row.monitor.violations > 0 || row.monitorSubmitted) && <FiAlertTriangle aria-hidden="true" />}
+                          <span>{row.monitor.violations} left</span>
+                          {row.monitor.awaySeconds > 0 && <span>{awayText(row.monitor.awaySeconds)} away</span>}
+                          {row.monitor.copyPaste > 0 && <span>{row.monitor.copyPaste} copy/paste</span>}
+                          {row.monitorSubmitted && <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold">auto-submitted</span>}
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-3 py-3 text-right">
                       {canEvaluate && (row.state === 'submitted' || row.state === 'needs_review') && (
                         <button type="button" onClick={() => setEvaluating({ userId: row.userId, name: row.fullName })} className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold ${row.state === 'needs_review' ? 'bg-[#3A5A78] text-white hover:bg-[#263D55]' : 'border border-slate-200 text-slate-700 hover:bg-slate-50'}`}>
                           {row.state === 'needs_review' ? <><FiEdit3 aria-hidden="true" /> Evaluate</> : <><FiEye aria-hidden="true" /> Answers</>}

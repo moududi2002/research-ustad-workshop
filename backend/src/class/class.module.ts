@@ -19,6 +19,10 @@ import {
 } from './controllers/class-certificates.controller';
 import { ClassReportsController } from './controllers/class-reports.controller';
 import {
+  ClassPerformanceController,
+  ClassPerformanceLearnController,
+} from './controllers/class-performance.controller';
+import {
   ClassPaymentsController,
   ClassPaymentsLearnController,
 } from './controllers/class-payments.controller';
@@ -41,6 +45,8 @@ import { ClassBatchAccessService } from './services/class-batch-access.service';
 import { ClassFilesService } from './services/class-files.service';
 import { ClassExamsService } from './services/class-exams.service';
 import { ClassResultsService } from './services/class-results.service';
+import { ClassPerformanceService } from './services/class-performance.service';
+import { ClassResultPdfService } from './services/class-result-pdf.service';
 import { ClassAttendanceService } from './services/class-attendance.service';
 import { ClassCertificatesService } from './services/class-certificates.service';
 import { ClassCertificateDeliveryService } from './services/class-certificate-delivery.service';
@@ -99,6 +105,8 @@ import { ClassUsersService } from './services/class-users.service';
     ClassFilesController,
     ClassAssessController,
     ClassAssessLearnController,
+    ClassPerformanceController,
+    ClassPerformanceLearnController,
     ClassEngageController,
     ClassEngageLearnController,
     ClassCertificatesController,
@@ -132,6 +140,8 @@ import { ClassUsersService } from './services/class-users.service';
     ClassExamsService,
     ClassAssignmentsService,
     ClassResultsService,
+    ClassPerformanceService,
+    ClassResultPdfService,
     ClassAttendanceService,
     ClassNoticesService,
     ClassCertificatesService,

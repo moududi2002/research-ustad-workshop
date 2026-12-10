@@ -16,7 +16,7 @@ import { Request } from 'express';
 
 import { ClassAuthGuard } from '../auth/class-auth.guard';
 import { ClassRoles } from '../auth/class-roles.decorator';
-import { ExamAnswersDto, SubmitAssignmentDto } from '../dto/class-academic.dto';
+import { ExamAnswersDto, ExamEventsDto, SubmitAssignmentDto } from '../dto/class-academic.dto';
 import { ClassAssignmentsService } from '../services/class-assignments.service';
 import { ClassExamsService } from '../services/class-exams.service';
 import { ClassResultsService } from '../services/class-results.service';
@@ -56,6 +56,16 @@ export class ClassAssessLearnController {
     @Req() req: Request,
   ) {
     return this.exams.saveAnswers(userOf(req), id, dto.answers);
+  }
+
+  // The browser reports leaving the page, copy and paste (exams with monitoring).
+  @Post('exams/:id/events')
+  events(
+    @Param('id') id: string,
+    @Body() dto: ExamEventsDto,
+    @Req() req: Request,
+  ) {
+    return this.exams.recordEvents(userOf(req), id, dto.events);
   }
 
   @Post('exams/:id/submit')

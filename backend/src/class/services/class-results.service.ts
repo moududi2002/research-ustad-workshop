@@ -7,6 +7,7 @@ import { ObjectId } from 'mongodb';
 
 import { ClassDatabaseService } from '../database/class-database.service';
 import { ClassSessionUser } from '../types/class.types';
+import { gradeOf } from '../utils/class-grade-helpers';
 import { ClassBatchAccessService } from './class-batch-access.service';
 import { ClassExamsService } from './class-exams.service';
 
@@ -68,6 +69,8 @@ export class ClassResultsService {
         assignmentScores,
         total,
         percent: maxTotal ? round1((total / maxTotal) * 100) : 0,
+        // Letter grade over everything published (nothing published = no grade).
+        grade: maxTotal ? gradeOf(round1((total / maxTotal) * 100)) : null,
       };
     });
 
@@ -92,8 +95,11 @@ export class ClassResultsService {
   async myResults(user: ClassSessionUser, batchId: ObjectId) {
     await this.access.studentEnrollment(user, batchId);
 
-    const userId = new ObjectId(user.id);
+    return this.resultsOf(batchId, new ObjectId(user.id));
+  }
 
+  // The same figures for any enrolled student (access is checked by the caller).
+  async resultsOf(batchId: ObjectId, userId: ObjectId) {
     const [exams, assignments] = await Promise.all([
       this.db.exams().find({ batchId, status: 'published' }).sort({ createdAt: 1 }).toArray(),
       this.db.assignments().find({ batchId, status: 'published' }).sort({ dueAt: 1 }).toArray(),
@@ -155,13 +161,16 @@ export class ClassResultsService {
       examRows.filter((r) => r.score !== null).reduce((s, r) => s + r.totalMarks, 0) +
       assignmentRows.filter((r) => r.marks !== null).reduce((s, r) => s + r.maxMarks, 0);
 
+    const percent = possible ? round1((earned / possible) * 100) : null;
+
     return {
       exams: examRows,
       assignments: assignmentRows,
       summary: {
         earned,
         possible,
-        percent: possible ? round1((earned / possible) * 100) : null,
+        percent,
+        grade: gradeOf(percent),
       },
     };
   }

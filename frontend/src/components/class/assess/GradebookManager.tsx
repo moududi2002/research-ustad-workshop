@@ -4,10 +4,12 @@
 
 'use client';
 
-import { FiDownload } from 'react-icons/fi';
+import { useState } from 'react';
+import { FiBarChart2, FiDownload } from 'react-icons/fi';
 
 import { getGradebook, type Gradebook } from '@/lib/class/classAssessApi';
-import { EmptyBox, ErrorBox, PageHeader, useBatchData } from './AssessUi';
+import { EmptyBox, ErrorBox, PageHeader, Pill, useBatchData } from './AssessUi';
+import StudentPerformanceModal from './StudentPerformanceModal';
 
 // Spreadsheet programs run text starting with = + - @ as a formula.
 const csvCell = (value: string | number | null) => {
@@ -26,6 +28,7 @@ function downloadCsv(book: Gradebook) {
     ...book.assignments.map((a) => `${a.title} (/${a.maxMarks})`),
     `Total (/${book.maxTotal})`,
     'Percent',
+    'Grade',
   ];
 
   const lines = book.rows.map((row) => [
@@ -35,6 +38,7 @@ function downloadCsv(book: Gradebook) {
     ...row.assignmentScores,
     row.total,
     row.percent,
+    row.grade?.letter ?? '',
   ]);
 
   // BOM so Excel reads Bangla names correctly.
@@ -51,6 +55,7 @@ function downloadCsv(book: Gradebook) {
 export default function GradebookManager() {
   const { batches, batchId, setBatchId, data, loading, error, load, noBatches, noBatchText } =
     useBatchData(getGradebook, 'results');
+  const [viewing, setViewing] = useState<{ userId: string; name: string } | null>(null);
 
   return (
     <div className="space-y-6">
@@ -94,6 +99,8 @@ export default function GradebookManager() {
                 ))}
                 <th className="px-4 py-3">Total /{data.maxTotal}</th>
                 <th className="px-4 py-3">%</th>
+                <th className="px-4 py-3">Grade</th>
+                <th className="relative px-4 py-3"><span className="sr-only">Details</span></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -108,11 +115,23 @@ export default function GradebookManager() {
                   ))}
                   <td className="px-4 py-3 font-bold text-[#263D55]">{row.total}</td>
                   <td className="px-4 py-3 font-bold text-[#263D55]">{row.percent}%</td>
+                  <td className="px-4 py-3" data-testid="grade-cell">
+                    {row.grade ? <Pill tone={row.grade.passed ? 'passed' : 'failed'}>{row.grade.letter}</Pill> : '—'}
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <button type="button" onClick={() => setViewing({ userId: row.userId, name: row.fullName })} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50">
+                      <FiBarChart2 aria-hidden="true" /> Progress
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+      )}
+
+      {viewing && data && (
+        <StudentPerformanceModal batchId={data.batch.id} userId={viewing.userId} name={viewing.name} onClose={() => setViewing(null)} />
       )}
     </div>
   );

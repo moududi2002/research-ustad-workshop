@@ -9,7 +9,7 @@ import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { FiClock, FiPlay, FiRefreshCw } from 'react-icons/fi';
+import { FiClock, FiEye, FiMaximize, FiPlay, FiRefreshCw } from 'react-icons/fi';
 
 import { apiError } from '@/lib/class/classApi';
 import {
@@ -22,6 +22,7 @@ import {
   type ExamResult,
   type ExamStart,
 } from '@/lib/class/classAssessApi';
+import { useExamMonitor } from '@/lib/class/useExamMonitor';
 import ClassShell from '../shared/ClassShell';
 import type { FileInfo } from '@/lib/class/classFilesApi';
 import ClassFileImage from '../shared/ClassFileImage';
@@ -92,6 +93,28 @@ function Taking({
     },
     [examId, onDone],
   );
+
+  // The server closed the exam because the student left it too many times.
+  const closedByMonitor = useCallback(async () => {
+    finished.current = true;
+    setSubmitting(true);
+    toast.error('You left the exam too many times, so it was submitted.');
+
+    try {
+      onDone(await getExamResult(examId));
+    } catch (err) {
+      finished.current = false;
+      setSubmitting(false);
+      toast.error(apiError(err, 'Unable to load the result.'));
+    }
+  }, [examId, onDone]);
+
+  const monitor = useExamMonitor({
+    examId,
+    enabled: exam.exam.monitor,
+    startViolations: exam.violations ?? 0,
+    onFinalized: closedByMonitor,
+  });
 
   // Save the changed answers shortly after each change.
   useEffect(() => {
@@ -178,6 +201,27 @@ function Taking({
           <FiClock aria-hidden="true" /> {clock(left)}
         </p>
       </div>
+
+      {exam.exam.monitor && (
+        <div role="status" data-testid="monitor-banner" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-200 bg-sky-50 p-4 text-sm leading-6 text-sky-900">
+          <p className="flex min-w-0 flex-1 items-start gap-2">
+            <FiEye aria-hidden="true" className="mt-1 shrink-0" />
+            <span>
+              This exam is monitored. Leaving this page, switching tabs, copying and pasting are recorded and your teacher can see them.
+              {exam.exam.violationLimit > 0 ? (
+                <> You have left <strong>{monitor.violations}</strong> of <strong>{exam.exam.violationLimit}</strong> times allowed. At {exam.exam.violationLimit} the exam is submitted automatically.</>
+              ) : (
+                <> Times you left: <strong>{monitor.violations}</strong>.</>
+              )}
+            </span>
+          </p>
+          {monitor.supportsFullscreen && !monitor.fullscreen && (
+            <button type="button" onClick={() => void monitor.enterFullscreen()} className="inline-flex items-center gap-2 rounded-xl border border-sky-300 bg-white px-4 py-2 text-xs font-bold text-sky-800 hover:bg-sky-100">
+              <FiMaximize aria-hidden="true" /> Full screen
+            </button>
+          )}
+        </div>
+      )}
 
       {negative > 0 && (
         <p className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-800">
@@ -287,6 +331,7 @@ export default function StudentExamRunner() {
             <li>• The timer starts when you press <strong>Start</strong> and cannot be paused.</li>
             <li>• Your answers are saved while you work. If you close the page, you can come back and continue until time is over.</li>
             <li>• You can take the exam only once. It is submitted automatically when time is over.</li>
+            <li>• Some exams are <strong>monitored</strong>: leaving the exam page, switching tabs, copying and pasting are recorded for your teacher. Stay on this page until you submit.</li>
           </ul>
 
           {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}

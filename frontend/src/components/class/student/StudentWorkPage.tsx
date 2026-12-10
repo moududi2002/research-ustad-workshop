@@ -7,7 +7,8 @@
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
-import { FiArrowLeft, FiClock, FiExternalLink, FiRefreshCw } from 'react-icons/fi';
+import toast from 'react-hot-toast';
+import { FiArrowLeft, FiClock, FiDownload, FiExternalLink, FiRefreshCw } from 'react-icons/fi';
 
 import { apiError } from '@/lib/class/classApi';
 import {
@@ -18,6 +19,7 @@ import {
   type StudentAssignment,
   type StudentExamRow,
 } from '@/lib/class/classAssessApi';
+import { downloadResultPdf } from '@/lib/class/classPerformanceApi';
 import { formatDhaka } from '@/lib/class/dhakaTime';
 import { EmptyBox, ErrorBox, Pill } from '../assess/AssessUi';
 import ClassShell from '../shared/ClassShell';
@@ -124,15 +126,38 @@ function AssignmentsTab({
   );
 }
 
-function ResultsTab({ data }: { data: MyResults }) {
+function ResultsTab({ data, batchId }: { data: MyResults; batchId: string }) {
   const { summary } = data;
+  const [pdfBusy, setPdfBusy] = useState(false);
+
+  async function pdf() {
+    if (pdfBusy) return;
+
+    setPdfBusy(true);
+
+    try {
+      await downloadResultPdf(batchId, 'Result.pdf');
+    } catch (err) {
+      toast.error(apiError(err, 'Unable to make the PDF. Please try again in a moment.'));
+    } finally {
+      setPdfBusy(false);
+    }
+  }
 
   return (
     <div className="space-y-5">
-      <section className="grid gap-3 sm:grid-cols-3">
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        <Link href="/class/student/performance" className="text-sm font-bold text-[#3A5A78] hover:underline">See my progress over time</Link>
+        <button type="button" onClick={() => void pdf()} disabled={pdfBusy} className="inline-flex items-center gap-2 rounded-xl bg-[#3A5A78] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#263D55] disabled:opacity-60">
+          <FiDownload aria-hidden="true" /> {pdfBusy ? 'Making PDF...' : 'Result PDF'}
+        </button>
+      </div>
+
+      <section className="grid gap-3 sm:grid-cols-4">
         {[
           ['Marks earned', `${summary.earned} / ${summary.possible}`],
           ['Percentage', summary.percent === null ? '—' : `${summary.percent}%`],
+          ['Grade', summary.grade ? summary.grade.letter : '—'],
           ['Graded items', String(data.exams.filter((e) => e.score !== null).length + data.assignments.filter((a) => a.status === 'graded').length)],
         ].map(([label, value]) => (
           <div key={label} className="rounded-2xl border border-slate-200 bg-white p-5 text-center shadow-soft">
@@ -250,7 +275,7 @@ export default function StudentWorkPage() {
 
       {!error && tab === 'exams' && (exams ? <ExamsTab rows={exams} /> : <p className="text-sm text-slate-500">Loading...</p>)}
       {!error && tab === 'assignments' && (assignments ? <AssignmentsTab rows={assignments} onOpen={setOpen} /> : <p className="text-sm text-slate-500">Loading...</p>)}
-      {!error && tab === 'results' && (results ? <ResultsTab data={results} /> : <p className="text-sm text-slate-500">Loading...</p>)}
+      {!error && tab === 'results' && (results ? <ResultsTab data={results} batchId={params.batchId} /> : <p className="text-sm text-slate-500">Loading...</p>)}
 
       {open && (
         <AssignmentSubmitModal

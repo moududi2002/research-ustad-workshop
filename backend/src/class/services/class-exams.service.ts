@@ -19,6 +19,7 @@ import { ObjectId } from 'mongodb';
 import { ClassDatabaseService } from '../database/class-database.service';
 import {
   CreateExamDto,
+  ExamEventDto,
   ExamQuestionDto,
   GradeExamAttemptDto,
   UpdateExamDto,
@@ -46,6 +47,8 @@ import { ClassAuditService } from './class-audit.service';
 import { ClassBatchAccessService } from './class-batch-access.service';
 import { ClassFilesService } from './class-files.service';
 import { parseFileRef } from '../utils/class-file-helpers';
+import { applyEvents, proctorSummary } from '../utils/class-proctor-helpers';
+import { throttle } from '../utils/rate-limit';
 
 // Answers are accepted a little after the deadline (network delay).
 const SAVE_GRACE_MS = 5 * 1000;
@@ -79,6 +82,8 @@ export class ClassExamsService {
       shuffleQuestions: exam.shuffleQuestions === true,
       shuffleOptions: exam.shuffleOptions === true,
       questionPoolSize: exam.questionPoolSize ?? 0,
+      monitor: exam.monitor === true,
+      violationLimit: exam.violationLimit ?? 0,
       questionCount: exam.questions.length,
       // Only the manage view carries the correct answers.
       questions: exam.questions.map((q) => ({ ...q, type: typeOf(q) })),
@@ -398,6 +403,8 @@ export class ClassExamsService {
       shuffleQuestions: dto.shuffleQuestions === true,
       shuffleOptions: dto.shuffleOptions === true,
       questionPoolSize: pool > 0 && pool < questions.length ? pool : 0,
+      monitor: dto.monitor === true,
+      violationLimit: dto.monitor === true ? dto.violationLimit ?? 0 : 0,
       createdBy: user.id,
       createdAt: now,
       updatedAt: now,
@@ -453,6 +460,12 @@ export class ClassExamsService {
 
     if (dto.shuffleQuestions !== undefined) set.shuffleQuestions = dto.shuffleQuestions;
     if (dto.shuffleOptions !== undefined) set.shuffleOptions = dto.shuffleOptions;
+
+    // Monitoring can be changed any time (the log of earlier attempts stays).
+    if (dto.monitor !== undefined) set.monitor = dto.monitor;
+    if (dto.violationLimit !== undefined) set.violationLimit = dto.violationLimit;
+
+    if (set.monitor === false) set.violationLimit = 0;
 
     let questions = exam.questions;
 
@@ -615,6 +628,9 @@ export class ClassExamsService {
           submitted && !pending && exam.passMarks > 0 ? score! >= exam.passMarks : null,
         submittedAt: attempt?.submittedAt ?? null,
         autoSubmitted: attempt?.autoSubmitted === true,
+        monitorSubmitted: attempt?.monitorSubmitted === true,
+        // Monitoring summary (null = nothing recorded).
+        monitor: proctorSummary(attempt?.proctor),
       };
     });
 
@@ -685,6 +701,8 @@ export class ClassExamsService {
       },
       submittedAt: attempt.submittedAt,
       autoSubmitted: attempt.autoSubmitted === true,
+      monitorSubmitted: attempt.monitorSubmitted === true,
+      monitor: this.proctorDetail(exam, attempt),
       evaluation: attempt.evaluation === 'pending' ? 'pending' : 'done',
       score: attempt.score ?? 0,
       pendingCount: marking.pendingCount,
@@ -799,6 +817,7 @@ export class ClassExamsService {
     exam: ClassExam,
     answers: Record<string, ExamAnswer>,
     auto: boolean,
+    byMonitor = false,
   ) {
     const marking = markAttempt(
       exam,
@@ -817,6 +836,7 @@ export class ClassExamsService {
           score: marking.score,
           totalMarks: marking.totalMarks,
           autoSubmitted: auto,
+          ...(byMonitor ? { monitorSubmitted: true } : {}),
           evaluation: marking.pending ? 'pending' : 'done',
         },
       },
@@ -922,6 +942,8 @@ export class ClassExamsService {
         durationMinutes: exam.durationMinutes,
         totalMarks: attempt.totalMarks ?? exam.totalMarks,
         negativeMarking: exam.negativeMarking ?? 0,
+        monitor: exam.monitor === true,
+        violationLimit: exam.violationLimit ?? 0,
       },
       // The correct answers are never sent.
       questions: attemptQuestions(exam, attempt.questionIds).map((q) => {
@@ -942,6 +964,8 @@ export class ClassExamsService {
         };
       }),
       answers: attempt.answers,
+      // Times away so far (the same number the student is warned with).
+      violations: attempt.proctor?.violations ?? 0,
       // Name and size of the uploaded answers, by file id.
       answerFiles: Object.fromEntries(answerFiles),
       startedAt: attempt.startedAt,
@@ -974,6 +998,17 @@ export class ClassExamsService {
           true,
         );
         throw new ConflictException('Your time is over. The exam was submitted automatically.');
+      }
+
+      // Opening the exam again (reload, another tab) is written to the log.
+      if (exam.monitor === true) {
+        const log = applyEvents(attempt.proctor, [{ type: 'resume' }], now);
+
+        await this.db
+          .examAttempts()
+          .updateOne({ _id: attempt._id, submittedAt: null }, { $set: { proctor: log } });
+
+        attempt.proctor = log;
       }
 
       return this.startPayload(exam, attempt);
@@ -1025,6 +1060,73 @@ export class ClassExamsService {
     }
 
     return this.startPayload(exam, attempt);
+  }
+
+  // The log a teacher reads: counts, total time away and the newest events.
+  private proctorDetail(exam: ClassExam, attempt: ClassExamAttempt) {
+    const log = attempt.proctor;
+
+    if (!exam.monitor && !log) return null;
+
+    return {
+      enabled: exam.monitor === true,
+      limit: exam.violationLimit ?? 0,
+      violations: log?.violations ?? 0,
+      awaySeconds: log?.awaySeconds ?? 0,
+      counts: log?.counts ?? {},
+      events: [...(log?.events ?? [])].reverse().map((e) => ({
+        at: e.at,
+        type: e.type,
+        seconds: e.seconds ?? null,
+      })),
+    };
+  }
+
+  // The browser reports that the student left the page, copied or pasted.
+  // Only the student's own running attempt can be written to.
+  async recordEvents(user: ClassSessionUser, id: string, events: ExamEventDto[]) {
+    const exam = await this.publishedExam(id);
+
+    if (exam.monitor !== true) return { recorded: false, monitor: false, finalized: false };
+
+    // A browser sends these in small groups, never hundreds a minute.
+    throttle(`exam-events:${user.id}`, 120, 60 * 1000);
+
+    const attempt = await this.myAttempt(user, exam);
+
+    if (attempt.submittedAt) {
+      return { recorded: false, monitor: true, finalized: true, violations: attempt.proctor?.violations ?? 0 };
+    }
+
+    const questions = attemptQuestions(exam, attempt.questionIds);
+
+    if (Date.now() > attempt.deadlineAt.getTime() + SAVE_GRACE_MS) {
+      await this.finalize(attempt, exam, cleanAnswers(questions, attempt.answers), true);
+
+      return { recorded: false, monitor: true, finalized: true, violations: attempt.proctor?.violations ?? 0 };
+    }
+
+    const log = applyEvents(attempt.proctor, events, new Date());
+
+    const written = await this.db
+      .examAttempts()
+      .updateOne({ _id: attempt._id, submittedAt: null }, { $set: { proctor: log } });
+
+    if ((written as { matchedCount?: number }).matchedCount === 0) {
+      return { recorded: false, monitor: true, finalized: true, violations: log.violations };
+    }
+
+    const limit = exam.violationLimit ?? 0;
+
+    // Too many times away: the exam is submitted with what was saved.
+    if (limit > 0 && log.violations >= limit) {
+      attempt.proctor = log;
+      await this.finalize(attempt, exam, cleanAnswers(questions, attempt.answers), true, true);
+
+      return { recorded: true, monitor: true, finalized: true, violations: log.violations, limit };
+    }
+
+    return { recorded: true, monitor: true, finalized: false, violations: log.violations, limit };
   }
 
   private async myAttempt(user: ClassSessionUser, exam: ClassExam) {
