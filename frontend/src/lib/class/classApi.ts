@@ -156,6 +156,9 @@ export interface ClassUserRecord {
   fullName: string;
   email: string;
   phone: string | null;
+  // Public profile page (clickable teacher name for students).
+  profileUrl: string | null;
+  teamMemberId: string | null;
   studentId: string | null;
   status: 'active' | 'disabled';
   permissions: string[];
@@ -219,10 +222,50 @@ export async function createClassUser(body: {
   phone?: string;
   role: 'admin' | 'teacher';
   permissions?: string[];
+  profileUrl?: string;
 }) {
   const { data } = await classApi.post<
     TemporaryCredentials & { user: ClassUserRecord }
   >('/admin/users', body);
+
+  return data;
+}
+
+/* ---- members of the Research Ustad team page (researchustad.org/team-members) */
+
+export interface TeamMemberOption {
+  id: string;
+  fullName: string;
+  email: string;
+  designation: string;
+  image: string | null;
+  phone: string | null;
+  profileUrl: string;
+  // Already has an LMS account (so it cannot be added again).
+  existingRole: ClassRole | null;
+}
+
+export async function listTeamMembers(search = '', refresh = false) {
+  const { data } = await classApi.get<{
+    rows: TeamMemberOption[];
+    total: number;
+    stale: boolean;
+  }>('/admin/team-members', {
+    params: { ...(search ? { search } : {}), ...(refresh ? { refresh: '1' } : {}) },
+  });
+
+  return data;
+}
+
+export async function createClassUserFromTeamMember(body: {
+  memberId: string;
+  role: 'admin' | 'teacher';
+  permissions?: string[];
+  profileUrl?: string;
+}) {
+  const { data } = await classApi.post<
+    TemporaryCredentials & { user: ClassUserRecord }
+  >('/admin/users/from-team-member', body);
 
   return data;
 }
@@ -235,6 +278,8 @@ export async function updateClassUser(
     role?: 'admin' | 'teacher';
     permissions?: string[];
     status?: 'active' | 'disabled';
+    // Empty text removes the link.
+    profileUrl?: string;
   },
 ) {
   const { data } = await classApi.patch<{ user: ClassUserRecord }>(
