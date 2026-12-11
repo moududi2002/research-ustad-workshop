@@ -18,12 +18,20 @@ export interface PurposeRule {
   label: string;
   kinds: FileKind[];
   maxBytes: number;
+  // When set, only these extensions are accepted.
+  onlyExt?: string[];
 }
 
 const ALL_KINDS: FileKind[] = ['image', 'pdf', 'office', 'archive', 'text'];
 
 export const FILE_PURPOSES: Record<FilePurpose, PurposeRule> = {
   resource: { label: 'Resource file', kinds: ALL_KINDS, maxBytes: 20 * MB },
+  resource_instruction: {
+    label: 'Teacher instruction',
+    kinds: ['pdf', 'text'],
+    maxBytes: 5 * MB,
+    onlyExt: ['md', 'pdf'],
+  },
   exam_question_image: { label: 'Question image', kinds: ['image'], maxBytes: 5 * MB },
   exam_answer: { label: 'Exam answer file', kinds: ALL_KINDS, maxBytes: 10 * MB },
   assignment_submission: { label: 'Assignment file', kinds: ALL_KINDS, maxBytes: 10 * MB },
@@ -168,6 +176,13 @@ export function detectFile(
     return {
       ok: false,
       message: `This file type is not allowed. Allowed: ${allowedLabel(rule.kinds)}.`,
+    };
+  }
+
+  if (rule.onlyExt && !rule.onlyExt.includes(ext)) {
+    return {
+      ok: false,
+      message: `${rule.label} must be a .${rule.onlyExt.join(' or .')} file.`,
     };
   }
 

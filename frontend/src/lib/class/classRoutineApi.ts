@@ -137,6 +137,10 @@ export interface ManagedResource {
   file: FileInfo | null;
   mux: MuxInfo | null;
   sessionId: string | null;
+  // A note (.md / .pdf) for the teachers of this class. Students never get it.
+  instruction: FileInfo | null;
+  // A teacher can change only the resources of his own classes.
+  canEdit: boolean;
   status: ResourceStatus;
   releaseAt: string | null;
   createdAt: string;
@@ -145,6 +149,8 @@ export interface ManagedResource {
 export interface ManageResourcesData {
   batch: { id: string; code: string; name: string };
   sessions: { id: string; title: string }[];
+  // 'own': a teacher sees the course resources and those of his own classes.
+  scope: 'all' | 'own';
   rows: ManagedResource[];
 }
 
@@ -166,6 +172,8 @@ export interface ResourceInput {
   body?: string;
   // type file: id of the uploaded file
   fileId?: string;
+  // Admin only. null removes the instruction.
+  instructionFileId?: string | null;
   sessionId?: string | null;
   status?: ResourceStatus;
   releaseAt?: string | null;

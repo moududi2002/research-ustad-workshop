@@ -16,6 +16,7 @@ import {
   type ResourceStatus,
   type ResourceType,
 } from '@/lib/class/classRoutineApi';
+import { useClassUser } from '../shared/ClassGuard';
 import FileUploader from '../shared/FileUploader';
 import type { FileInfo } from '@/lib/class/classFilesApi';
 import ModalFrame, { Field, FormButtons, FormError, inputClass } from '../shared/ModalFrame';
@@ -34,6 +35,9 @@ export default function ResourceFormModal({
   onSaved: () => void;
 }) {
   const editing = resource !== null;
+  const user = useClassUser();
+  // Admin / Super Admin: may add a note for the teachers; a teacher must pick one of his classes.
+  const isAdmin = user.role === 'admin' || user.role === 'super_admin';
 
   const [type, setType] = useState<ResourceType>(resource?.type ?? 'youtube');
   const [title, setTitle] = useState(resource?.title ?? '');
@@ -46,7 +50,8 @@ export default function ResourceFormModal({
   const [body, setBody] = useState(resource?.body ?? '');
   // The file of this resource; a new upload replaces it when saved.
   const [file, setFile] = useState<FileInfo | null>(resource?.file ?? null);
-  const [sessionId, setSessionId] = useState(resource?.sessionId ?? '');
+  const [sessionId, setSessionId] = useState(resource?.sessionId ?? (isAdmin ? '' : sessions[0]?.id ?? ''));
+  const [instruction, setInstruction] = useState<FileInfo | null>(resource?.instruction ?? null);
   const [status, setStatus] = useState<ResourceStatus>(resource?.status ?? 'draft');
   const [releaseAt, setReleaseAt] = useState(toDhakaInput(resource?.releaseAt));
   const [saving, setSaving] = useState(false);
@@ -59,6 +64,16 @@ export default function ResourceFormModal({
 
     if (type === 'file' && !file) {
       setError('Upload the file first.');
+      return;
+    }
+
+    if (!isAdmin && !sessionId) {
+      setError('Select the class this resource is for.');
+      return;
+    }
+
+    if (instruction && !sessionId) {
+      setError('Select a class first: the teacher instruction belongs to one class.');
       return;
     }
 
@@ -81,6 +96,10 @@ export default function ResourceFormModal({
               ? {}
               : { url: url.trim() }),
         sessionId: sessionId || null,
+        // Only an Admin sends this; only a change is sent.
+        ...(isAdmin && (instruction?.id ?? null) !== (resource?.instruction?.id ?? null)
+          ? { instructionFileId: instruction?.id ?? null }
+          : {}),
         status,
         releaseAt: fromDhakaInput(releaseAt),
       });
@@ -114,9 +133,10 @@ export default function ResourceFormModal({
           </select>
         </Field>
 
-        <Field label="Attach to a class (optional)">
-          <select value={sessionId} onChange={(e) => setSessionId(e.target.value)} className={inputClass}>
-            <option value="">Whole course (not a class)</option>
+        <Field label={isAdmin ? 'Attach to a class (optional)' : 'Your class *'}>
+          <select required={!isAdmin} value={sessionId} onChange={(e) => setSessionId(e.target.value)} className={inputClass}>
+            {isAdmin && <option value="">Whole course (not a class)</option>}
+            {!isAdmin && sessions.length === 0 && <option value="">You teach no class in this batch</option>}
             {sessions.map((session) => (
               <option key={session.id} value={session.id}>{session.title}</option>
             ))}
@@ -173,6 +193,27 @@ export default function ResourceFormModal({
         <Field label="Note *">
           <textarea required rows={6} maxLength={5000} value={body} onChange={(e) => setBody(e.target.value)} className={inputClass} />
         </Field>
+      )}
+
+      {isAdmin && (
+        <div data-testid="instruction-box" className="rounded-xl border border-[#D79A89]/50 bg-[#FBF3F0] p-4">
+          <span className="mb-1 block text-sm font-bold text-[#263D55]">Teacher instruction (optional)</span>
+          <p className="mb-3 text-xs leading-5 text-slate-600">
+            A .md or .pdf note for the teachers of the selected class only (how to use this resource, what
+            to say). <strong>Students never see it.</strong> Teachers of other classes do not see it either.
+          </p>
+          {sessionId ? (
+            <FileUploader
+              purpose="resource_instruction"
+              context={{ batchId }}
+              value={instruction}
+              onChange={setInstruction}
+              label="Choose a .md or .pdf file"
+            />
+          ) : (
+            <p className="text-xs font-semibold text-slate-500">Select a class above to add an instruction.</p>
+          )}
+        </div>
       )}
 
       <div className="grid gap-4 sm:grid-cols-2">

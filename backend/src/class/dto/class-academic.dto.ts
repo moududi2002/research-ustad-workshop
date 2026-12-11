@@ -348,6 +348,12 @@ export class CreateResourceDto {
   @IsMongoId()
   fileId?: string;
 
+  // Admin only: a .md / .pdf note for the teachers of the class (purpose
+  // "resource_instruction"). null removes it.
+  @IsOptional()
+  @IsMongoId()
+  instructionFileId?: string | null;
+
   @IsOptional()
   @IsMongoId()
   sessionId?: string | null;
@@ -412,6 +418,12 @@ export class UpdateResourceDto {
   @IsOptional()
   @IsMongoId()
   fileId?: string;
+
+  // Admin only: a .md / .pdf note for the teachers of the class (purpose
+  // "resource_instruction"). null removes it.
+  @IsOptional()
+  @IsMongoId()
+  instructionFileId?: string | null;
 
   @IsOptional()
   @IsMongoId()
@@ -886,6 +898,7 @@ export class GradeSubmissionDto {
 
 export const FILE_UPLOAD_PURPOSES = [
   'resource',
+  'resource_instruction',
   'exam_question_image',
   'exam_answer',
   'assignment_submission',

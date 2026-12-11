@@ -7,6 +7,8 @@ import { classApi } from './classApi';
 
 export type FilePurpose =
   | 'resource'
+  // A note (.md or .pdf) from an Admin for the teachers of one class.
+  | 'resource_instruction'
   | 'exam_question_image'
   | 'exam_answer'
   | 'assignment_submission';
@@ -44,6 +46,11 @@ export const PURPOSE_RULES: Record<
     extensions: [...IMAGES, ...DOCS, ...TEXTS],
     maxBytes: 20 * MB,
     hint: 'PDF, Word, Excel, PowerPoint, images, zip or text files. Up to 20 MB.',
+  },
+  resource_instruction: {
+    extensions: ['md', 'pdf'],
+    maxBytes: 5 * MB,
+    hint: 'A .md or .pdf file. Up to 5 MB.',
   },
   exam_question_image: {
     extensions: IMAGES,
@@ -138,7 +145,7 @@ export async function fetchClassFileBlob(id: string) {
   return fetchBlob(id, false);
 }
 
-export type PreviewKind = 'image' | 'pdf' | 'docx' | 'text';
+export type PreviewKind = 'image' | 'pdf' | 'docx' | 'markdown' | 'text';
 
 const TEXT_PREVIEW = [
   'txt', 'md', 'csv', 'json', 'py', 'js', 'ts', 'java', 'c', 'cpp', 'h', 'cs', 'go',
@@ -152,6 +159,7 @@ export function previewKindOf(name: string): PreviewKind | null {
   if (['png', 'jpg', 'jpeg', 'gif', 'webp'].includes(ext)) return 'image';
   if (ext === 'pdf') return 'pdf';
   if (ext === 'docx') return 'docx';
+  if (ext === 'md') return 'markdown';
   if (TEXT_PREVIEW.includes(ext)) return 'text';
 
   return null;

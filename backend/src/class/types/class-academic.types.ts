@@ -115,6 +115,9 @@ export interface ClassResource {
   body?: string;
   // file: an uploaded file (see class_files)
   fileId?: ObjectId;
+  // An Admin's note (.md or .pdf) for the teachers of this class only.
+  // Never sent to students.
+  instructionFileId?: ObjectId;
   // mux: a private video stored at Mux (signed playback only)
   muxUploadId?: string;
   muxAssetId?: string;

@@ -123,7 +123,11 @@ export class ClassResourcesService {
 
   /* ------------------------------------------------------------ shape */
 
-  private toManage(resource: ClassResource, file: ClassFileInfo | null = null) {
+  private toManage(
+    resource: ClassResource,
+    file: ClassFileInfo | null = null,
+    extra: { canEdit: boolean; instruction: ClassFileInfo | null } = { canEdit: true, instruction: null },
+  ) {
     return {
       id: resource._id.toHexString(),
       title: resource.title,
@@ -142,10 +146,42 @@ export class ClassResourcesService {
             }
           : null,
       sessionId: resource.sessionId ? resource.sessionId.toHexString() : null,
+      // Admin / Super Admin note for the teachers of the class (never for students).
+      instruction: extra.instruction,
+      // A teacher can change only the resources of his own classes.
+      canEdit: extra.canEdit,
       status: resource.status,
       releaseAt: resource.releaseAt ?? null,
       createdAt: resource.createdAt,
     };
+  }
+
+  /* ------------------------------------------------- who sees what */
+
+  // The classes of this batch that the user teaches ('all' for an Admin).
+  private async myClasses(user: ClassSessionUser, batch: ClassBatch): Promise<Set<string> | 'all'> {
+    if (this.isStaffAdmin(user)) return 'all';
+
+    const rows = await this.db
+      .sessions()
+      .find({ batchId: batch._id, teacherIds: new ObjectId(user.id) }, { projection: { _id: 1 } })
+      .toArray();
+
+    return new Set(rows.map((r) => r._id.toHexString()));
+  }
+
+  // Course resources (no class) are open to every teacher of the batch.
+  // Class resources and recordings only to the teachers of that class.
+  private canSee(mine: Set<string> | 'all', resource: ClassResource) {
+    if (mine === 'all') return true;
+
+    return !resource.sessionId || mine.has(resource.sessionId.toHexString());
+  }
+
+  private canEditResource(mine: Set<string> | 'all', resource: ClassResource) {
+    if (mine === 'all') return true;
+
+    return !!resource.sessionId && mine.has(resource.sessionId.toHexString());
   }
 
   /* ----------------------------------------------------------- manage */
@@ -168,18 +204,44 @@ export class ClassResourcesService {
       }
     }
 
-    const [resources, sessions] = await Promise.all([
+    const mine = await this.myClasses(user, batch);
+
+    const [all, sessions] = await Promise.all([
       this.db.resources().find({ batchId: batch._id }).sort({ createdAt: -1 }).toArray(),
       this.db.sessions().find({ batchId: batch._id }).sort({ order: 1 }).toArray(),
     ]);
 
-    const infos = await this.files.infoMap(resources.map((r) => r.fileId));
+    // A teacher gets the course resources and those of his own classes only.
+    const resources = all.filter((r) => this.canSee(mine, r));
+
+    const infos = await this.files.infoMap(
+      resources.flatMap((r) => [r.fileId, r.instructionFileId]),
+    );
 
     return {
       batch: { id: batch._id.toHexString(), code: batch.code, name: batch.name },
-      sessions: sessions.map((s) => ({ id: s._id.toHexString(), title: s.title })),
-      rows: resources.map((r) => this.toManage(r, infos.get(r.fileId?.toHexString() ?? '') ?? null)),
+      // Only the classes he can add to.
+      sessions: sessions
+        .filter((s) => mine === 'all' || mine.has(s._id.toHexString()))
+        .map((s) => ({ id: s._id.toHexString(), title: s.title })),
+      scope: mine === 'all' ? 'all' : 'own',
+      rows: resources.map((r) => this.shape(r, infos, mine)),
     };
+  }
+
+  private shape(
+    resource: ClassResource,
+    infos: Map<string, ClassFileInfo>,
+    mine: Set<string> | 'all',
+  ) {
+    return this.toManage(resource, infos.get(resource.fileId?.toHexString() ?? '') ?? null, {
+      canEdit: this.canEditResource(mine, resource),
+      // The instruction is only for the teachers of the class (and Admins):
+      // canSee already limited the teacher to his own classes.
+      instruction: resource.sessionId
+        ? infos.get(resource.instructionFileId?.toHexString() ?? '') ?? null
+        : null,
+    });
   }
 
   // Validates the type specific field and returns what to store.
@@ -236,9 +298,30 @@ export class ClassResourcesService {
     ip: string,
   ) {
     const batch = await this.manageableBatch(user, batchId);
+    const mine = await this.myClasses(user, batch);
 
     if ((dto.type as string) === 'mux') {
       throw new BadRequestException('Videos are added with the video upload.');
+    }
+
+    // A teacher adds resources only to the classes he teaches.
+    if (mine !== 'all' && !(dto.sessionId && mine.has(dto.sessionId))) {
+      throw new ForbiddenException('You can add resources only to the classes you teach. Select your class.');
+    }
+
+    let instruction: ClassFile | null = null;
+
+    if (dto.instructionFileId) {
+      this.assertCanInstruct(user);
+
+      if (!dto.sessionId) {
+        throw new BadRequestException('Select the class first: instructions belong to one class.');
+      }
+
+      instruction = await this.files.check(dto.instructionFileId, {
+        purpose: 'resource_instruction',
+        batchId: batch._id,
+      });
     }
 
     const now = new Date();
@@ -262,6 +345,7 @@ export class ClassResourcesService {
       type: dto.type,
       ...this.contentFields(dto.type, dto),
       ...(uploaded ? { fileId: uploaded._id } : {}),
+      ...(instruction ? { instructionFileId: instruction._id } : {}),
       status: dto.status ?? 'draft',
       createdBy: user.id,
       createdAt: now,
@@ -277,6 +361,7 @@ export class ClassResourcesService {
     doc._id = result.insertedId;
 
     if (uploaded) await this.files.bind(uploaded._id, { type: 'resource', id: doc._id });
+    if (instruction) await this.files.bind(instruction._id, { type: 'resource', id: doc._id });
 
     await this.audit.record({
       action: 'resource.created',
@@ -288,12 +373,19 @@ export class ClassResourcesService {
       ip,
     });
 
-    const infos = await this.files.infoMap([doc.fileId]);
+    const infos = await this.files.infoMap([doc.fileId, doc.instructionFileId]);
 
-    return { resource: this.toManage(doc, infos.get(doc.fileId?.toHexString() ?? '') ?? null) };
+    return { resource: this.shape(doc, infos, mine) };
   }
 
-  private async findForManage(user: ClassSessionUser, id: string) {
+  private assertCanInstruct(user: ClassSessionUser) {
+    if (!this.isStaffAdmin(user)) {
+      throw new ForbiddenException('Only an Admin or Super Admin can add teacher instructions.');
+    }
+  }
+
+  // A teacher does not even learn that another class's resource exists.
+  private async findForManage(user: ClassSessionUser, id: string, edit = false) {
     const resource = await this.db
       .resources()
       .findOne({ _id: toObjectId(id, 'Resource') });
@@ -301,8 +393,15 @@ export class ClassResourcesService {
     if (!resource) throw new NotFoundException('Resource not found');
 
     const batch = await this.manageableBatch(user, resource.batchId.toHexString());
+    const mine = await this.myClasses(user, batch);
 
-    return { resource, batch };
+    if (!this.canSee(mine, resource)) throw new NotFoundException('Resource not found');
+
+    if (edit && !this.canEditResource(mine, resource)) {
+      throw new ForbiddenException('You can change only the resources of the classes you teach.');
+    }
+
+    return { resource, batch, mine };
   }
 
   async update(
@@ -311,7 +410,7 @@ export class ClassResourcesService {
     dto: UpdateResourceDto,
     ip: string,
   ) {
-    const { resource, batch } = await this.findForManage(user, id);
+    const { resource, batch, mine } = await this.findForManage(user, id, true);
 
     const set: Record<string, any> = { updatedAt: new Date() };
     const unset: Record<string, ''> = {};
@@ -348,8 +447,41 @@ export class ClassResourcesService {
     }
 
     if (dto.sessionId !== undefined) {
+      // A teacher can move a resource only between his own classes.
+      if (mine !== 'all' && !(dto.sessionId && mine.has(dto.sessionId))) {
+        throw new ForbiddenException('A resource must stay in one of the classes you teach.');
+      }
+
       if (dto.sessionId === null) unset.sessionId = '';
       else set.sessionId = await this.sessionOfBatch(batch, dto.sessionId);
+    }
+
+    // The note for the teachers of the class (Admin only).
+    let newInstruction: ClassFile | null = null;
+    let dropInstruction = false;
+
+    if (dto.instructionFileId !== undefined) {
+      this.assertCanInstruct(user);
+
+      if (dto.instructionFileId === null) {
+        dropInstruction = !!resource.instructionFileId;
+        if (dropInstruction) unset.instructionFileId = '';
+      } else if (!resource.instructionFileId?.equals(new ObjectId(dto.instructionFileId))) {
+        newInstruction = await this.files.check(
+          dto.instructionFileId,
+          { purpose: 'resource_instruction', batchId: batch._id },
+          { type: 'resource', id: resource._id },
+        );
+        set.instructionFileId = newInstruction._id;
+        dropInstruction = !!resource.instructionFileId;
+      }
+    }
+
+    const finalHasClass = 'sessionId' in unset ? false : !!(set.sessionId ?? resource.sessionId);
+    const finalHasInstruction = !!newInstruction || (!!resource.instructionFileId && !('instructionFileId' in unset));
+
+    if (finalHasInstruction && !finalHasClass) {
+      throw new BadRequestException('Instructions belong to a class. Remove the instruction first, or keep a class selected.');
     }
 
     const releaseAt = parseDate(dto.releaseAt);
@@ -377,16 +509,17 @@ export class ClassResourcesService {
       await this.files.discard(resource.fileId);
     }
 
-    const fresh = await this.db.resources().findOne({ _id: resource._id });
-    const infos = await this.files.infoMap([fresh!.fileId]);
+    if (newInstruction) await this.files.bind(newInstruction._id, { type: 'resource', id: resource._id });
+    if (dropInstruction) await this.files.discard(resource.instructionFileId);
 
-    return {
-      resource: this.toManage(fresh!, infos.get(fresh!.fileId?.toHexString() ?? '') ?? null),
-    };
+    const fresh = await this.db.resources().findOne({ _id: resource._id });
+    const infos = await this.files.infoMap([fresh!.fileId, fresh!.instructionFileId]);
+
+    return { resource: this.shape(fresh!, infos, mine) };
   }
 
   async remove(user: ClassSessionUser, id: string, ip: string) {
-    const { resource, batch } = await this.findForManage(user, id);
+    const { resource, batch } = await this.findForManage(user, id, true);
 
     // Frees the stored video at Mux too (the free plan keeps only 10).
     let muxDeleted: boolean | undefined;
@@ -397,6 +530,7 @@ export class ClassResourcesService {
 
     await this.db.resources().deleteOne({ _id: resource._id });
     await this.files.discard(resource.fileId);
+    await this.files.discard(resource.instructionFileId);
 
     await this.audit.record({
       action: 'resource.deleted',
@@ -663,13 +797,14 @@ export class ClassResourcesService {
 
   // The page calls this while a video uploads / is prepared.
   async syncMux(user: ClassSessionUser, id: string) {
-    const { resource } = await this.findForManage(user, id);
+    const { resource, mine } = await this.findForManage(user, id);
 
     if (resource.type !== 'mux') throw new BadRequestException('This is not a video.');
 
     const fresh = await this.refreshMux(resource);
+    const infos = await this.files.infoMap([fresh.instructionFileId]);
 
-    return { resource: this.toManage(fresh) };
+    return { resource: this.shape(fresh, infos, mine) };
   }
 
   // Staff watch a video before publishing (same token, shown as "preview").

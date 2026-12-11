@@ -4,6 +4,8 @@ import { ObjectId } from 'mongodb';
 
 export type FilePurpose =
   | 'resource'
+  // Notes for the teachers of one class, added by an Admin. Never for students.
+  | 'resource_instruction'
   | 'exam_question_image'
   | 'exam_answer'
   | 'assignment_submission';

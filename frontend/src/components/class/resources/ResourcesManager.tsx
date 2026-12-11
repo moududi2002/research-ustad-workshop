@@ -12,6 +12,7 @@ import {
   FiEye,
   FiFileText,
   FiLink,
+  FiLock,
   FiPaperclip,
   FiPlayCircle,
   FiPlus,
@@ -184,7 +185,7 @@ export default function ResourcesManager() {
               <FiUploadCloud aria-hidden="true" /> Upload video
             </button>
           )}
-          <button type="button" disabled={!batchId} onClick={() => setForm({ resource: null })} className="inline-flex items-center gap-2 rounded-xl bg-[#3A5A78] px-5 py-3 text-sm font-bold text-white hover:bg-[#263D55] disabled:opacity-50">
+          <button type="button" disabled={!batchId || (data?.scope === 'own' && data.sessions.length === 0)} onClick={() => setForm({ resource: null })} className="inline-flex items-center gap-2 rounded-xl bg-[#3A5A78] px-5 py-3 text-sm font-bold text-white hover:bg-[#263D55] disabled:opacity-50">
             <FiPlus aria-hidden="true" /> Add resource
           </button>
         </div>
@@ -192,6 +193,13 @@ export default function ResourcesManager() {
 
       {error && (
         <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>
+      )}
+
+      {data?.scope === 'own' && (
+        <p data-testid="own-scope-note" className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm leading-6 text-sky-900">
+          You see the course resources of this batch (read only) and the resources and recordings of the
+          classes you teach. Resources of other classes are not shown.
+        </p>
       )}
 
       {setup?.canUpload && (!setup.api || !setup.signing) && (
@@ -259,6 +267,14 @@ export default function ResourcesManager() {
                         {resource.mux.error && <span className="text-red-600">{resource.mux.error}</span>}
                       </p>
                     )}
+                    {resource.instruction && (
+                      <div data-testid="instruction-row" className="mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-[#D79A89]/50 bg-[#FBF3F0] px-3 py-2">
+                        <span className="text-xs font-bold text-[#263D55]">Teacher instruction</span>
+                        <span className="min-w-0 truncate text-xs text-slate-600">{resource.instruction.name}</span>
+                        <FileDownloadButton file={resource.instruction} />
+                        <span className="text-[11px] text-slate-500">Not shown to students</span>
+                      </div>
+                    )}
                     <p className="mt-2 flex flex-wrap items-center gap-2 text-xs">
                       <span className={`rounded-full px-3 py-1 font-bold ${resource.status === 'published' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
                         {resource.status === 'published' ? 'Published' : 'Draft'}
@@ -287,12 +303,20 @@ export default function ResourcesManager() {
                       <FiEye aria-hidden="true" /> Preview
                     </button>
                   )}
-                  <button type="button" onClick={() => setForm({ resource })} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">
-                    <FiEdit2 aria-hidden="true" /> Edit
-                  </button>
-                  <button type="button" onClick={() => void remove(resource)} className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-600 hover:bg-red-50">
-                    <FiTrash2 aria-hidden="true" /> Delete
-                  </button>
+                  {resource.canEdit ? (
+                    <>
+                      <button type="button" onClick={() => setForm({ resource })} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">
+                        <FiEdit2 aria-hidden="true" /> Edit
+                      </button>
+                      <button type="button" onClick={() => void remove(resource)} className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-600 hover:bg-red-50">
+                        <FiTrash2 aria-hidden="true" /> Delete
+                      </button>
+                    </>
+                  ) : (
+                    <span data-testid="read-only" className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-3 py-2 text-xs font-bold text-slate-500">
+                      <FiLock aria-hidden="true" /> Course resource (read only)
+                    </span>
+                  )}
                 </div>
               </li>
             );

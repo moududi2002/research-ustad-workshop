@@ -140,8 +140,13 @@ export class ClassFilesService {
   private async uploadScope(user: ClassSessionUser, input: UploadInput) {
     const { purpose } = input;
 
-    if (purpose === 'resource' || purpose === 'exam_question_image') {
-      const permission = purpose === 'resource' ? 'resources.manage' : 'exams.manage';
+    if (purpose === 'resource' || purpose === 'resource_instruction' || purpose === 'exam_question_image') {
+      const permission = purpose === 'exam_question_image' ? 'exams.manage' : 'resources.manage';
+
+      // Notes for teachers are written by Admin / Super Admin only.
+      if (purpose === 'resource_instruction' && user.role !== 'admin' && user.role !== 'super_admin') {
+        throw new ForbiddenException('Only an Admin or Super Admin can add teacher instructions.');
+      }
 
       if (!this.isStaff(user) || !this.mayPermission(user, [permission])) {
         throw new ForbiddenException('You do not have permission to upload this file.');
@@ -297,15 +302,24 @@ export class ClassFilesService {
     if (user.role === 'admin' || user.role === 'teacher') {
       const keys: Record<FilePurpose, string[]> = {
         resource: ['resources.manage'],
+        resource_instruction: ['resources.manage'],
         exam_question_image: ['exams.manage'],
         exam_answer: ['evaluation.manage', 'exams.manage'],
         assignment_submission: ['evaluation.manage', 'assignments.manage'],
       };
 
-      return (
-        this.mayPermission(user, keys[file.purpose]) &&
-        (await this.manageable(user, file.batchId))
-      );
+      if (!this.mayPermission(user, keys[file.purpose])) return false;
+      if (!(await this.manageable(user, file.batchId))) return false;
+
+      if (user.role === 'teacher') {
+        // A teacher sees the files of what he may see (not of other classes).
+        if (file.purpose === 'resource' || file.purpose === 'resource_instruction') {
+          return this.teacherReadsResourceFile(user, file);
+        }
+      }
+
+      // An Admin may read every file; only Admin / Super Admin handle instructions.
+      return file.purpose !== 'resource_instruction' || user.role === 'admin';
     }
 
     if (user.role !== 'student' || !file.refType || !file.refId) return false;
@@ -347,6 +361,30 @@ export class ClassFilesService {
     }
 
     return false;
+  }
+
+  // Teacher: course resources of his batches, and the resources + instruction
+  // of the classes he teaches. Nothing of the other classes.
+  private async teacherReadsResourceFile(user: ClassSessionUser, file: ClassFile) {
+    if (file.refType !== 'resource' || !file.refId) return false;
+
+    const resource = await this.db.resources().findOne({ _id: file.refId, batchId: file.batchId });
+
+    if (!resource) return false;
+
+    if (file.purpose === 'resource_instruction') {
+      if (!resource.instructionFileId?.equals(file._id)) return false;
+    } else if (!resource.fileId?.equals(file._id)) {
+      return false;
+    }
+
+    if (!resource.sessionId) return file.purpose === 'resource';
+
+    return (
+      (await this.db
+        .sessions()
+        .countDocuments({ _id: resource.sessionId, teacherIds: new ObjectId(user.id) })) > 0
+    );
   }
 
   // Checks the access and returns what the controller needs to send it.

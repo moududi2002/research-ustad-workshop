@@ -19,6 +19,7 @@ import {
   previewKindOf,
   type PreviewKind,
 } from '@/lib/class/classFilesApi';
+import MarkdownView from './MarkdownView';
 
 const TEXT_LIMIT = 300_000;
 
@@ -52,6 +53,8 @@ export default function FilePreviewModal({
   const kind = previewKindOf(file.name) as PreviewKind;
   const [url, setUrl] = useState('');
   const [text, setText] = useState('');
+  // A .md file is shown as formatted text; the source can be shown too.
+  const [source, setSource] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const docRoot = useRef<HTMLDivElement>(null);
@@ -76,7 +79,7 @@ export default function FilePreviewModal({
 
           made = URL.createObjectURL(typed);
           setUrl(made);
-        } else if (kind === 'text') {
+        } else if (kind === 'text' || kind === 'markdown') {
           const content = await blob.slice(0, TEXT_LIMIT).text();
 
           if (active) setText(blob.size > TEXT_LIMIT ? `${content}\n\n... (only the first part is shown, download to see all)` : content);
@@ -188,6 +191,34 @@ export default function FilePreviewModal({
 
           {!error && kind === 'pdf' && url && (
             <iframe src={url} title={file.name} data-testid="preview-pdf" className="h-full min-h-[70vh] w-full border-0 bg-white" />
+          )}
+
+          {!error && kind === 'markdown' && !loading && (
+            <div className="min-h-full bg-white">
+              <div className="flex justify-end gap-1 border-b border-slate-100 bg-white px-4 py-2">
+                <button
+                  type="button"
+                  aria-pressed={!source}
+                  onClick={() => setSource(false)}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-bold ${!source ? 'bg-[#3A5A78] text-white' : 'text-slate-600 hover:bg-slate-50'}`}
+                >
+                  Formatted
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={source}
+                  onClick={() => setSource(true)}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-bold ${source ? 'bg-[#3A5A78] text-white' : 'text-slate-600 hover:bg-slate-50'}`}
+                >
+                  Source
+                </button>
+              </div>
+              {source ? (
+                <pre data-testid="preview-text" className="m-0 whitespace-pre-wrap break-words p-4 font-mono text-[13px] leading-6 text-slate-800">{text}</pre>
+              ) : (
+                <MarkdownView text={text} />
+              )}
+            </div>
           )}
 
           {!error && kind === 'text' && !loading && (
