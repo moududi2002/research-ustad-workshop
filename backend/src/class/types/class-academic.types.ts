@@ -94,7 +94,8 @@ export interface ClassEnrollment {
   updatedAt: Date;
 }
 
-export type ResourceType = 'youtube' | 'link' | 'note' | 'file';
+export type ResourceType = 'youtube' | 'link' | 'note' | 'file' | 'mux';
+export type MuxState = 'uploading' | 'processing' | 'ready' | 'errored';
 export type ResourceStatus = 'draft' | 'published';
 
 export interface ClassResource {
@@ -114,6 +115,13 @@ export interface ClassResource {
   body?: string;
   // file: an uploaded file (see class_files)
   fileId?: ObjectId;
+  // mux: a private video stored at Mux (signed playback only)
+  muxUploadId?: string;
+  muxAssetId?: string;
+  muxPlaybackId?: string;
+  muxStatus?: MuxState;
+  muxDuration?: number;
+  muxError?: string;
   status: ResourceStatus;
   // Students see it only from this time (optional).
   releaseAt?: Date;

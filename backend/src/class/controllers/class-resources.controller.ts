@@ -8,6 +8,7 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   Param,
   Patch,
   Post,
@@ -19,6 +20,7 @@ import { Request } from 'express';
 import { ClassAuthGuard } from '../auth/class-auth.guard';
 import { ClassPermissions, ClassRoles } from '../auth/class-roles.decorator';
 import {
+  CreateMuxUploadDto,
   CreateResourceDto,
   UpdateResourceDto,
 } from '../dto/class-academic.dto';
@@ -62,6 +64,54 @@ export class ClassResourcesController {
     return this.resources.create(userOf(req), batchId, dto, ipOf(req));
   }
 
+  /* ------------------------------------- Mux videos (Admin / Super Admin) */
+
+  @Get('mux/status')
+  @ClassRoles('admin', 'super_admin', 'teacher')
+  @ClassPermissions('resources.manage')
+  muxStatus(@Req() req: Request) {
+    return this.resources.muxStatus(userOf(req));
+  }
+
+  @Post('mux/domain-lock')
+  @ClassRoles('admin', 'super_admin')
+  @ClassPermissions('resources.manage')
+  domainLock(@Req() req: Request) {
+    return this.resources.createDomainLock(userOf(req), ipOf(req));
+  }
+
+  @Post('batches/:batchId/mux')
+  @ClassRoles('admin', 'super_admin')
+  @ClassPermissions('resources.manage')
+  startVideo(
+    @Param('batchId') batchId: string,
+    @Body() dto: CreateMuxUploadDto,
+    @Req() req: Request,
+  ) {
+    return this.resources.createMuxUpload(
+      userOf(req),
+      batchId,
+      dto,
+      req.headers.origin as string | undefined,
+      ipOf(req),
+    );
+  }
+
+  @Post(':id/mux-sync')
+  @ClassRoles('admin', 'super_admin', 'teacher')
+  @ClassPermissions('resources.manage')
+  syncVideo(@Param('id') id: string, @Req() req: Request) {
+    return this.resources.syncMux(userOf(req), id);
+  }
+
+  @Get(':id/mux-preview')
+  @Header('Cache-Control', 'no-store')
+  @ClassRoles('admin', 'super_admin', 'teacher')
+  @ClassPermissions('resources.manage')
+  previewVideo(@Param('id') id: string, @Req() req: Request) {
+    return this.resources.previewMux(userOf(req), id);
+  }
+
   @Patch(':id')
   @ClassRoles('admin', 'super_admin', 'teacher')
   @ClassPermissions('resources.manage')
@@ -82,7 +132,9 @@ export class ClassResourcesController {
 
   /* --------------------------------------------------------- student */
 
+  // The playback token must never be cached or stored.
   @Get('my/watch/:id')
+  @Header('Cache-Control', 'no-store')
   @ClassRoles('student')
   watch(@Param('id') id: string, @Req() req: Request) {
     return this.resources.studentWatch(userOf(req), id);

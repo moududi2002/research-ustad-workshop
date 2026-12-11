@@ -361,6 +361,31 @@ export class CreateResourceDto {
   releaseAt?: string | null;
 }
 
+// Admin / Super Admin: a video that will be uploaded to Mux.
+export class CreateMuxUploadDto {
+  @IsString()
+  @MinLength(3)
+  @MaxLength(150)
+  title!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  description?: string;
+
+  @IsOptional()
+  @IsMongoId()
+  sessionId?: string | null;
+
+  @IsOptional()
+  @IsIn(['draft', 'published'])
+  status?: 'draft' | 'published';
+
+  @IsOptional()
+  @IsDateString()
+  releaseAt?: string | null;
+}
+
 export class UpdateResourceDto {
   @IsOptional()
   @IsString()

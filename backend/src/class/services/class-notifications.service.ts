@@ -181,7 +181,7 @@ export class ClassNotificationsService {
           key: `resource:${r._id.toHexString()}`,
           type: 'resource',
           title: r.title,
-          text: `New ${r.type === 'youtube' ? 'recording' : 'resource'} · ${code.get(r.batchId.toHexString()) ?? ''}`,
+          text: `New ${r.type === 'youtube' || r.type === 'mux' ? 'recording' : 'resource'} · ${code.get(r.batchId.toHexString()) ?? ''}`,
           at,
           href: `/class/student/watch/${r._id.toHexString()}`,
         });

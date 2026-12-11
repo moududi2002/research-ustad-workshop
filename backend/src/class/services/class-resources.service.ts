@@ -8,12 +8,16 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { ObjectId } from 'mongodb';
 
 import { ClassDatabaseService } from '../database/class-database.service';
+import { CLASS_ALLOWED_ORIGINS } from '../config/class.constants';
 import {
+  CreateMuxUploadDto,
   CreateResourceDto,
   UpdateResourceDto,
 } from '../dto/class-academic.dto';
@@ -30,15 +34,20 @@ import {
 import { ClassAuditService } from './class-audit.service';
 import { ClassCoursesService } from './class-courses.service';
 import { ClassFilesService } from './class-files.service';
+import { ClassMuxService } from './class-mux.service';
+import { throttle } from '../utils/rate-limit';
 import { ClassFile, ClassFileInfo } from '../types/class-file.types';
 
 @Injectable()
 export class ClassResourcesService {
+  private readonly logger = new Logger(ClassResourcesService.name);
+
   constructor(
     private readonly db: ClassDatabaseService,
     private readonly audit: ClassAuditService,
     private readonly courses: ClassCoursesService,
     private readonly files: ClassFilesService,
+    @Optional() private readonly mux?: ClassMuxService,
   ) {}
 
   /* ------------------------------------------------------------ scope */
@@ -124,6 +133,14 @@ export class ClassResourcesService {
       url: resource.url ?? null,
       body: resource.body ?? null,
       file,
+      mux:
+        resource.type === 'mux'
+          ? {
+              status: resource.muxStatus ?? 'uploading',
+              duration: resource.muxDuration ?? null,
+              error: resource.muxError ?? null,
+            }
+          : null,
       sessionId: resource.sessionId ? resource.sessionId.toHexString() : null,
       status: resource.status,
       releaseAt: resource.releaseAt ?? null,
@@ -135,6 +152,21 @@ export class ClassResourcesService {
 
   async listForManage(user: ClassSessionUser, batchId: string) {
     const batch = await this.manageableBatch(user, batchId);
+
+    // Videos that are still on their way get their state refreshed.
+    const waiting = await this.db
+      .resources()
+      .find({ batchId: batch._id, type: 'mux', muxStatus: { $in: ['uploading', 'processing'] } })
+      .limit(5)
+      .toArray();
+
+    for (const item of waiting) {
+      try {
+        await this.refreshMux(item);
+      } catch {
+        // Mux not reachable now: the old state stays.
+      }
+    }
 
     const [resources, sessions] = await Promise.all([
       this.db.resources().find({ batchId: batch._id }).sort({ createdAt: -1 }).toArray(),
@@ -168,7 +200,7 @@ export class ClassResourcesService {
     }
 
     // An uploaded file is checked and attached by the caller.
-    if (type === 'file') return {};
+    if (type === 'file' || type === 'mux') return {};
 
     if (type === 'link') {
       const url = normalizeHttpsUrl(input.url);
@@ -204,6 +236,10 @@ export class ClassResourcesService {
     ip: string,
   ) {
     const batch = await this.manageableBatch(user, batchId);
+
+    if ((dto.type as string) === 'mux') {
+      throw new BadRequestException('Videos are added with the video upload.');
+    }
 
     const now = new Date();
 
@@ -301,7 +337,7 @@ export class ClassResourcesService {
     }
 
     // The type cannot change, only its content.
-    if (resource.type !== 'file' && (dto.url !== undefined || dto.body !== undefined)) {
+    if (resource.type !== 'file' && resource.type !== 'mux' && (dto.url !== undefined || dto.body !== undefined)) {
       Object.assign(
         set,
         this.contentFields(resource.type, {
@@ -352,6 +388,13 @@ export class ClassResourcesService {
   async remove(user: ClassSessionUser, id: string, ip: string) {
     const { resource, batch } = await this.findForManage(user, id);
 
+    // Frees the stored video at Mux too (the free plan keeps only 10).
+    let muxDeleted: boolean | undefined;
+
+    if (resource.type === 'mux') {
+      muxDeleted = await this.dropMuxAsset(resource);
+    }
+
     await this.db.resources().deleteOne({ _id: resource._id });
     await this.files.discard(resource.fileId);
 
@@ -361,10 +404,11 @@ export class ClassResourcesService {
       targetType: 'resource',
       targetId: resource._id.toHexString(),
       targetLabel: `${resource.title} (${batch.code})`,
+      meta: muxDeleted === undefined ? undefined : { muxDeleted },
       ip,
     });
 
-    return { success: true };
+    return { success: true, muxDeleted: muxDeleted ?? null };
   }
 
   /* ---------------------------------------------------------- student */
@@ -398,7 +442,11 @@ export class ClassResourcesService {
       .sort({ createdAt: -1 })
       .toArray();
 
-    const visible = resources.filter((r) => !r.releaseAt || r.releaseAt.getTime() <= now.getTime());
+    const visible = resources.filter(
+      (r) =>
+        (!r.releaseAt || r.releaseAt.getTime() <= now.getTime()) &&
+        (r.type !== 'mux' || r.muxStatus === 'ready'),
+    );
     const infos = await this.files.infoMap(visible.map((r) => r.fileId));
 
     return {
@@ -413,6 +461,7 @@ export class ClassResourcesService {
           // The video id is only sent from the watch endpoint.
           url: r.type === 'link' ? r.url ?? null : null,
           hasBody: r.type === 'note',
+          duration: r.type === 'mux' ? r.muxDuration ?? null : null,
           file: infos.get(r.fileId?.toHexString() ?? '') ?? null,
         })),
     };
@@ -433,7 +482,29 @@ export class ClassResourcesService {
 
     await this.assertStudentAccess(user, resource.batchId);
 
+    if (resource.type === 'mux' && (resource.muxStatus !== 'ready' || !resource.muxPlaybackId)) {
+      throw new NotFoundException('Resource not found');
+    }
+
     const infos = await this.files.infoMap([resource.fileId]);
+
+    // A short lived token, made for this one request. Long enough for the
+    // whole video, never longer than 6 hours.
+    let mux: { playbackId: string; token: string; expiresAt: number; duration: number | null } | null = null;
+
+    if (resource.type === 'mux') {
+      if (!this.mux) throw new NotFoundException('Resource not found');
+
+      const ttl = Math.min(6 * 3600, Math.max(1800, (resource.muxDuration ?? 0) * 2 + 900));
+      const signed = this.mux.signPlayback(resource.muxPlaybackId!, ttl);
+
+      mux = {
+        playbackId: resource.muxPlaybackId!,
+        token: signed.token,
+        expiresAt: signed.expiresAt,
+        duration: resource.muxDuration ?? null,
+      };
+    }
 
     return {
       resource: {
@@ -447,8 +518,219 @@ export class ClassResourcesService {
         file: infos.get(resource.fileId?.toHexString() ?? '') ?? null,
         batchId: resource.batchId.toHexString(),
       },
+      mux,
       // Shown on top of the video so a leaked recording points back to the account.
       viewer: { name: user.fullName, studentId: user.studentId ?? user.email },
     };
+  }
+
+  /* -------------------------------------------------------------- mux */
+
+  private requireMux(): ClassMuxService {
+    if (!this.mux) throw new BadRequestException('Video upload is not available.');
+
+    return this.mux;
+  }
+
+  // Which settings of Mux are ready (for the page).
+  muxStatus(user: ClassSessionUser) {
+    if (!this.isStaffAdmin(user)) {
+      return { canUpload: false, api: false, signing: false, domainLock: false, quality: 'basic' };
+    }
+
+    return { canUpload: true, ...(this.mux?.status() ?? { api: false, signing: false, domainLock: false, quality: 'basic' }) };
+  }
+
+  // Only Admin and Super Admin can upload videos.
+  async createMuxUpload(
+    user: ClassSessionUser,
+    batchId: string,
+    dto: CreateMuxUploadDto,
+    origin: string | undefined,
+    ip: string,
+  ) {
+    if (!this.isStaffAdmin(user)) {
+      throw new ForbiddenException('Only an Admin or Super Admin can upload videos.');
+    }
+
+    const mux = this.requireMux();
+    const batch = await this.manageableBatch(user, batchId);
+
+    if (!origin || !CLASS_ALLOWED_ORIGINS.includes(origin)) {
+      throw new BadRequestException('The upload must start from the class site.');
+    }
+
+    throttle(`mux-upload:${user.id}`, 20, 60 * 60 * 1000);
+
+    mux.assertReady();
+
+    const now = new Date();
+
+    const doc = {
+      courseId: batch.courseId,
+      batchId: batch._id,
+      title: dto.title.trim(),
+      description: (dto.description ?? '').trim(),
+      type: 'mux',
+      muxStatus: 'uploading',
+      status: dto.status ?? 'draft',
+      createdBy: user.id,
+      createdAt: now,
+      updatedAt: now,
+    } as ClassResource;
+
+    if (dto.sessionId) doc.sessionId = await this.sessionOfBatch(batch, dto.sessionId);
+
+    const releaseAt = parseDate(dto.releaseAt);
+    if (releaseAt) doc.releaseAt = releaseAt;
+
+    const upload = await mux.createUpload(origin);
+
+    doc.muxUploadId = upload.id;
+
+    const result = await this.db.resources().insertOne(doc);
+    doc._id = result.insertedId;
+
+    await this.audit.record({
+      action: 'resource.created',
+      ...this.audit.actor(user),
+      targetType: 'resource',
+      targetId: doc._id.toHexString(),
+      targetLabel: `${doc.title} (${batch.code})`,
+      meta: { type: 'mux', status: doc.status },
+      ip,
+    });
+
+    // The one time upload address goes to the browser only now.
+    return { resource: this.toManage(doc), upload: { url: upload.url } };
+  }
+
+  // Asks Mux how far the video is and stores it.
+  private async refreshMux(resource: ClassResource): Promise<ClassResource> {
+    const mux = this.requireMux();
+
+    if (resource.type !== 'mux' || resource.muxStatus === 'ready' || resource.muxStatus === 'errored') {
+      return resource;
+    }
+
+    const set: Record<string, unknown> = {};
+
+    let assetId = resource.muxAssetId;
+
+    if (!assetId) {
+      if (!resource.muxUploadId) {
+        set.muxStatus = 'errored';
+        set.muxError = 'The upload was not started.';
+      } else {
+        const upload = await mux.getUpload(resource.muxUploadId);
+
+        if (upload.assetId) {
+          assetId = upload.assetId;
+          set.muxAssetId = assetId;
+          set.muxStatus = 'processing';
+        } else if (['errored', 'cancelled', 'timed_out'].includes(upload.status)) {
+          set.muxStatus = 'errored';
+          set.muxError =
+            upload.error ||
+            (upload.status === 'timed_out' ? 'The upload took too long.' : 'The upload failed.');
+        }
+      }
+    }
+
+    if (assetId) {
+      const asset = await mux.getAsset(assetId);
+
+      if (asset.status === 'ready' && asset.signedPlaybackId) {
+        set.muxStatus = 'ready';
+        set.muxPlaybackId = asset.signedPlaybackId;
+        if (asset.duration !== null) set.muxDuration = asset.duration;
+      } else if (asset.status === 'errored') {
+        set.muxStatus = 'errored';
+        set.muxError = asset.error || 'Mux could not process this video.';
+      } else {
+        set.muxStatus = 'processing';
+      }
+    }
+
+    if (!Object.keys(set).length) return resource;
+
+    set.updatedAt = new Date();
+
+    await this.db.resources().updateOne({ _id: resource._id }, { $set: set });
+
+    return { ...resource, ...set } as ClassResource;
+  }
+
+  // The page calls this while a video uploads / is prepared.
+  async syncMux(user: ClassSessionUser, id: string) {
+    const { resource } = await this.findForManage(user, id);
+
+    if (resource.type !== 'mux') throw new BadRequestException('This is not a video.');
+
+    const fresh = await this.refreshMux(resource);
+
+    return { resource: this.toManage(fresh) };
+  }
+
+  // Staff watch a video before publishing (same token, shown as "preview").
+  async previewMux(user: ClassSessionUser, id: string) {
+    const { resource } = await this.findForManage(user, id);
+
+    if (resource.type !== 'mux' || resource.muxStatus !== 'ready' || !resource.muxPlaybackId) {
+      throw new BadRequestException('This video is not ready yet.');
+    }
+
+    const signed = this.requireMux().signPlayback(resource.muxPlaybackId, 2 * 3600);
+
+    return {
+      mux: { playbackId: resource.muxPlaybackId, token: signed.token, expiresAt: signed.expiresAt, duration: resource.muxDuration ?? null },
+      viewer: { name: user.fullName, studentId: 'preview' },
+    };
+  }
+
+  // Best effort. Returns whether the video is gone at Mux.
+  private async dropMuxAsset(resource: ClassResource): Promise<boolean> {
+    if (!this.mux || !this.mux.hasApi()) return false;
+
+    try {
+      let assetId = resource.muxAssetId;
+
+      // Uploaded, but not looked at yet: find the video through the upload.
+      if (!assetId && resource.muxUploadId) {
+        assetId = (await this.mux.getUpload(resource.muxUploadId)).assetId ?? undefined;
+      }
+
+      if (assetId) await this.mux.deleteAsset(assetId);
+
+      return true;
+    } catch (error: any) {
+      this.logger.warn(`Mux video of "${resource.title}" was not deleted: ${error?.message ?? error}`);
+
+      return false;
+    }
+  }
+
+  // Creates the domain lock (once). Admin / Super Admin only.
+  async createDomainLock(user: ClassSessionUser, ip: string) {
+    if (!this.isStaffAdmin(user)) {
+      throw new ForbiddenException('Only an Admin or Super Admin can do this.');
+    }
+
+    const mux = this.requireMux();
+
+    throttle(`mux-lock:${user.id}`, 5, 60 * 60 * 1000);
+
+    const lock = await mux.createRestriction();
+
+    await this.audit.record({
+      action: 'resource.mux_domain_lock',
+      ...this.audit.actor(user),
+      targetType: 'resource',
+      targetId: lock.id,
+      targetLabel: `Mux domain lock: ${lock.domains.join(', ')}`,
+      ip,
+    });
+
+    return lock;
   }
 }

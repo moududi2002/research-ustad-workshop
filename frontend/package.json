@@ -11,6 +11,8 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.0",
+    "@mux/mux-player-react": "^3.14.1",
+    "@mux/upchunk": "^3.5.0",
     "axios": "^1.7.2",
     "date-fns": "^3.6.0",
     "docx-preview": "^0.4.1",

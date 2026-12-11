@@ -82,6 +82,7 @@ import { ClassCoursesService } from './services/class-courses.service';
 import { ClassCurriculumService } from './services/class-curriculum.service';
 import { ClassEnrollmentsService } from './services/class-enrollments.service';
 import { ClassLearningService } from './services/class-learning.service';
+import { ClassMuxService } from './services/class-mux.service';
 import { ClassResourcesService } from './services/class-resources.service';
 import { ClassScheduleService } from './services/class-schedule.service';
 import { ClassMailService } from './services/class-mail.service';
@@ -152,6 +153,7 @@ import { ClassUsersService } from './services/class-users.service';
     ClassEnrollmentsService,
     ClassLearningService,
     ClassScheduleService,
+    ClassMuxService,
     ClassResourcesService,
     ClassFilesService,
     ClassBatchAccessService,
