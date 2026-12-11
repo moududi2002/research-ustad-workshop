@@ -33,6 +33,7 @@ import {
   FileRefType,
 } from '../types/class-file.types';
 import { ClassSessionUser } from '../types/class.types';
+import { resourceAccess, studentMaySee } from '../utils/class-resource-access';
 import { toObjectId } from '../utils/class-academic-helpers';
 import {
   FILE_PURPOSES,
@@ -311,15 +312,12 @@ export class ClassFilesService {
       if (!this.mayPermission(user, keys[file.purpose])) return false;
       if (!(await this.manageable(user, file.batchId))) return false;
 
-      if (user.role === 'teacher') {
-        // A teacher sees the files of what he may see (not of other classes).
-        if (file.purpose === 'resource' || file.purpose === 'resource_instruction') {
-          return this.teacherReadsResourceFile(user, file);
-        }
+      // Resource files: the same who-sees-what rules as the resource list.
+      if (file.purpose === 'resource' || file.purpose === 'resource_instruction') {
+        return this.staffReadsResourceFile(user, file);
       }
 
-      // An Admin may read every file; only Admin / Super Admin handle instructions.
-      return file.purpose !== 'resource_instruction' || user.role === 'admin';
+      return true;
     }
 
     if (user.role !== 'student' || !file.refType || !file.refId) return false;
@@ -332,7 +330,7 @@ export class ClassFilesService {
           status: 'published',
         });
 
-        if (!resource) return false;
+        if (!resource || !studentMaySee(resource)) return false;
         if (resource.releaseAt && resource.releaseAt.getTime() > Date.now()) return false;
 
         await this.access.studentEnrollment(user, file.batchId);
@@ -363,9 +361,10 @@ export class ClassFilesService {
     return false;
   }
 
-  // Teacher: course resources of his batches, and the resources + instruction
-  // of the classes he teaches. Nothing of the other classes.
-  private async teacherReadsResourceFile(user: ClassSessionUser, file: ClassFile) {
+  // The file of a resource is readable by whoever may see that resource
+  // (drafts of others, other teachers' classes and Admin-only items stay closed).
+  // Only an Admin / Super Admin may read a teacher instruction.
+  private async staffReadsResourceFile(user: ClassSessionUser, file: ClassFile) {
     if (file.refType !== 'resource' || !file.refId) return false;
 
     const resource = await this.db.resources().findOne({ _id: file.refId, batchId: file.batchId });
@@ -378,13 +377,35 @@ export class ClassFilesService {
       return false;
     }
 
-    if (!resource.sessionId) return file.purpose === 'resource';
+    const admin = user.role === 'admin' || user.role === 'super_admin';
 
-    return (
-      (await this.db
+    if (file.purpose === 'resource_instruction' && !admin) {
+      // The teacher of the class may read it, only where he may see the resource.
+      if (!resource.sessionId) return false;
+    }
+
+    let mine: Set<string> | 'all' = 'all';
+
+    if (!admin) {
+      const rows = await this.db
         .sessions()
-        .countDocuments({ _id: resource.sessionId, teacherIds: new ObjectId(user.id) })) > 0
-    );
+        .find({ batchId: file.batchId, teacherIds: new ObjectId(user.id) }, { projection: { _id: 1 } })
+        .toArray();
+
+      mine = new Set(rows.map((r) => r._id.toHexString()));
+    }
+
+    const maker =
+      resource.createdBy && ObjectId.isValid(resource.createdBy)
+        ? await this.db.users().findOne({ _id: new ObjectId(resource.createdBy) })
+        : null;
+
+    // The instruction is for the teachers of the class the resource is in now.
+    if (file.purpose === 'resource_instruction' && !admin) {
+      if (mine === 'all' || !mine.has(resource.sessionId!.toHexString())) return false;
+    }
+
+    return resourceAccess(user, mine, resource, maker?.role === 'teacher' ? 'teacher' : 'admin').see;
   }
 
   // Checks the access and returns what the controller needs to send it.

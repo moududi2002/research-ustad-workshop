@@ -173,6 +173,9 @@ export class ClassNotificationsService {
         .toArray();
 
       for (const r of resources) {
+        // Teachers-only resources (and the class presentation) are not for students.
+        if ((r.audience ?? 'all') === 'teachers' || r.isPresentation) continue;
+
         const at = r.releaseAt ?? r.createdAt;
 
         if (at > now) continue;

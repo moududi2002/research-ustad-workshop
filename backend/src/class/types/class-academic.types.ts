@@ -98,6 +98,18 @@ export type ResourceType = 'youtube' | 'link' | 'note' | 'file' | 'mux';
 export type MuxState = 'uploading' | 'processing' | 'ready' | 'errored';
 export type ResourceStatus = 'draft' | 'published';
 
+// Who may see a published resource. Missing = everybody.
+export type ResourceAudience = 'all' | 'students' | 'teachers';
+
+export interface ResourceComment {
+  id: string;
+  userId: string;
+  name: string;
+  role: 'admin' | 'super_admin' | 'teacher';
+  text: string;
+  at: Date;
+}
+
 export interface ClassResource {
   _id: ObjectId;
   courseId: ObjectId;
@@ -118,6 +130,13 @@ export interface ClassResource {
   // An Admin's note (.md or .pdf) for the teachers of this class only.
   // Never sent to students.
   instructionFileId?: ObjectId;
+  // Published resources only: students, teachers or both (missing = both).
+  audience?: ResourceAudience;
+  // The class presentation (link or file) an Admin sets for the teachers of
+  // one class. Always for teachers only; the teacher cannot change it.
+  isPresentation?: boolean;
+  // A teacher's remarks on an Admin's resource (never shown to students).
+  comments?: ResourceComment[];
   // mux: a private video stored at Mux (signed playback only)
   muxUploadId?: string;
   muxAssetId?: string;

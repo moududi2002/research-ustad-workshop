@@ -19,12 +19,21 @@ import { CLASS_ALLOWED_ORIGINS } from '../config/class.constants';
 import {
   CreateMuxUploadDto,
   CreateResourceDto,
+  ResourceCommentDto,
   UpdateResourceDto,
 } from '../dto/class-academic.dto';
 import {
   ClassBatch,
   ClassResource,
+  ResourceAudience,
+  ResourceComment,
 } from '../types/class-academic.types';
+import {
+  CreatorRole,
+  ResourceAccess,
+  resourceAccess,
+  studentMaySee,
+} from '../utils/class-resource-access';
 import { ClassSessionUser } from '../types/class.types';
 import { parseDate, toObjectId } from '../utils/class-academic-helpers';
 import {
@@ -37,6 +46,17 @@ import { ClassFilesService } from './class-files.service';
 import { ClassMuxService } from './class-mux.service';
 import { throttle } from '../utils/rate-limit';
 import { ClassFile, ClassFileInfo } from '../types/class-file.types';
+
+interface ManageExtra {
+  canEdit: boolean;
+  canComment: boolean;
+  instruction: ClassFileInfo | null;
+  origin: 'me' | 'admin' | 'teacher';
+  creator: { name: string; role: string } | null;
+  comments: Array<{ id: string; name: string; role: string; text: string; at: Date; mine: boolean }>;
+}
+
+type Creators = Map<string, { role: CreatorRole; name: string; userRole: string }>;
 
 @Injectable()
 export class ClassResourcesService {
@@ -126,7 +146,14 @@ export class ClassResourcesService {
   private toManage(
     resource: ClassResource,
     file: ClassFileInfo | null = null,
-    extra: { canEdit: boolean; instruction: ClassFileInfo | null } = { canEdit: true, instruction: null },
+    extra: ManageExtra = {
+      canEdit: true,
+      canComment: false,
+      instruction: null,
+      origin: 'admin',
+      creator: null,
+      comments: [],
+    },
   ) {
     return {
       id: resource._id.toHexString(),
@@ -148,8 +175,17 @@ export class ClassResourcesService {
       sessionId: resource.sessionId ? resource.sessionId.toHexString() : null,
       // Admin / Super Admin note for the teachers of the class (never for students).
       instruction: extra.instruction,
-      // A teacher can change only the resources of his own classes.
+      // A teacher changes only what he made himself; nobody but an Admin
+      // changes an Admin's resource.
       canEdit: extra.canEdit,
+      canComment: extra.canComment,
+      // 'me' | 'admin' | 'teacher' (for a teacher: who made it).
+      origin: extra.origin,
+      // Only an Admin / Super Admin sees which teacher made a resource.
+      creator: extra.creator,
+      audience: resource.audience ?? 'all',
+      isPresentation: !!resource.isPresentation,
+      comments: extra.comments,
       status: resource.status,
       releaseAt: resource.releaseAt ?? null,
       createdAt: resource.createdAt,
@@ -170,18 +206,37 @@ export class ClassResourcesService {
     return new Set(rows.map((r) => r._id.toHexString()));
   }
 
-  // Course resources (no class) are open to every teacher of the batch.
-  // Class resources and recordings only to the teachers of that class.
-  private canSee(mine: Set<string> | 'all', resource: ClassResource) {
-    if (mine === 'all') return true;
+  // Who made each resource (a teacher or the Admin side).
+  private async creatorsOf(resources: ClassResource[]): Promise<Creators> {
+    const ids = [
+      ...new Set(
+        resources
+          .map((r) => r.createdBy)
+          .filter((id): id is string => !!id && ObjectId.isValid(id)),
+      ),
+    ];
 
-    return !resource.sessionId || mine.has(resource.sessionId.toHexString());
+    const users = ids.length
+      ? await this.db.users().find({ _id: { $in: ids.map((id) => new ObjectId(id)) } }).toArray()
+      : [];
+
+    return new Map(
+      users.map((u) => [
+        u._id.toHexString(),
+        { role: (u.role === 'teacher' ? 'teacher' : 'admin') as CreatorRole, name: u.fullName, userRole: u.role },
+      ]),
+    );
   }
 
-  private canEditResource(mine: Set<string> | 'all', resource: ClassResource) {
-    if (mine === 'all') return true;
+  private accessOf(
+    user: ClassSessionUser,
+    mine: Set<string> | 'all',
+    resource: ClassResource,
+    creators: Creators,
+  ): ResourceAccess {
+    const role = creators.get(resource.createdBy ?? '')?.role ?? 'admin';
 
-    return !!resource.sessionId && mine.has(resource.sessionId.toHexString());
+    return resourceAccess(user, mine, resource, role);
   }
 
   /* ----------------------------------------------------------- manage */
@@ -211,8 +266,9 @@ export class ClassResourcesService {
       this.db.sessions().find({ batchId: batch._id }).sort({ order: 1 }).toArray(),
     ]);
 
-    // A teacher gets the course resources and those of his own classes only.
-    const resources = all.filter((r) => this.canSee(mine, r));
+    // What this person may see (drafts of others and other classes stay hidden).
+    const creators = await this.creatorsOf(all);
+    const resources = all.filter((r) => this.accessOf(user, mine, r, creators).see);
 
     const infos = await this.files.infoMap(
       resources.flatMap((r) => [r.fileId, r.instructionFileId]),
@@ -225,22 +281,43 @@ export class ClassResourcesService {
         .filter((s) => mine === 'all' || mine.has(s._id.toHexString()))
         .map((s) => ({ id: s._id.toHexString(), title: s.title })),
       scope: mine === 'all' ? 'all' : 'own',
-      rows: resources.map((r) => this.shape(r, infos, mine)),
+      rows: resources.map((r) => this.shape(r, infos, { user, mine, creators })),
     };
   }
 
   private shape(
     resource: ClassResource,
     infos: Map<string, ClassFileInfo>,
-    mine: Set<string> | 'all',
+    ctx: { user: ClassSessionUser; mine: Set<string> | 'all'; creators: Creators },
   ) {
+    const { user } = ctx;
+    const access = this.accessOf(user, ctx.mine, resource, ctx.creators);
+    const maker = ctx.creators.get(resource.createdBy ?? '');
+    const staff = this.isStaffAdmin(user);
+
+    const origin: ManageExtra['origin'] =
+      resource.createdBy === user.id ? 'me' : maker?.role === 'teacher' ? 'teacher' : 'admin';
+
     return this.toManage(resource, infos.get(resource.fileId?.toHexString() ?? '') ?? null, {
-      canEdit: this.canEditResource(mine, resource),
-      // The instruction is only for the teachers of the class (and Admins):
-      // canSee already limited the teacher to his own classes.
+      canEdit: access.edit,
+      canComment: access.comment,
+      origin,
+      creator: staff && maker ? { name: maker.name, role: maker.userRole } : null,
+      // The note for the teachers of the class (a teacher only gets it where he may see the resource).
       instruction: resource.sessionId
         ? infos.get(resource.instructionFileId?.toHexString() ?? '') ?? null
         : null,
+      // A teacher reads his own remarks and those of the Admin side.
+      comments: (resource.comments ?? [])
+        .filter((c) => staff || c.userId === user.id || c.role !== 'teacher')
+        .map((c) => ({
+          id: c.id,
+          name: c.name,
+          role: c.role,
+          text: c.text,
+          at: c.at,
+          mine: c.userId === user.id,
+        })),
     });
   }
 
@@ -309,6 +386,8 @@ export class ClassResourcesService {
       throw new ForbiddenException('You can add resources only to the classes you teach. Select your class.');
     }
 
+    const presentation = this.presentationCheck(user, dto, dto.type, dto.sessionId);
+
     let instruction: ClassFile | null = null;
 
     if (dto.instructionFileId) {
@@ -346,6 +425,8 @@ export class ClassResourcesService {
       ...this.contentFields(dto.type, dto),
       ...(uploaded ? { fileId: uploaded._id } : {}),
       ...(instruction ? { instructionFileId: instruction._id } : {}),
+      ...(presentation ? { isPresentation: true } : {}),
+      ...this.audiencePart(dto.status ?? 'draft', dto.audience, presentation),
       status: dto.status ?? 'draft',
       createdBy: user.id,
       createdAt: now,
@@ -375,7 +456,45 @@ export class ClassResourcesService {
 
     const infos = await this.files.infoMap([doc.fileId, doc.instructionFileId]);
 
-    return { resource: this.shape(doc, infos, mine) };
+    return { resource: this.shape(doc, infos, { user, mine, creators: await this.creatorsOf([doc]) }) };
+  }
+
+  // Only Admin / Super Admin can mark the class presentation. It needs a
+  // class and a link or a file; it is always for the teachers.
+  private presentationCheck(
+    user: ClassSessionUser,
+    dto: { isPresentation?: boolean },
+    type: ClassResource['type'],
+    sessionId: string | null | undefined,
+  ) {
+    if (!dto.isPresentation) return false;
+
+    if (!this.isStaffAdmin(user)) {
+      throw new ForbiddenException('Only an Admin or Super Admin can set the class presentation.');
+    }
+
+    if (!sessionId) {
+      throw new BadRequestException('Select the class: a presentation belongs to one class.');
+    }
+
+    if (type !== 'link' && type !== 'file') {
+      throw new BadRequestException('A presentation is a link or a file.');
+    }
+
+    return true;
+  }
+
+  // "Who can see it" counts only for a published resource. A presentation is
+  // always for the teachers.
+  private audiencePart(
+    status: 'draft' | 'published',
+    audience: ResourceAudience | undefined,
+    presentation: boolean,
+  ): { audience?: ResourceAudience } {
+    if (presentation) return { audience: 'teachers' };
+    if (status === 'published' && audience) return { audience };
+
+    return {};
   }
 
   private assertCanInstruct(user: ClassSessionUser) {
@@ -384,7 +503,7 @@ export class ClassResourcesService {
     }
   }
 
-  // A teacher does not even learn that another class's resource exists.
+  // A teacher does not even learn that a resource he may not see exists.
   private async findForManage(user: ClassSessionUser, id: string, edit = false) {
     const resource = await this.db
       .resources()
@@ -394,14 +513,18 @@ export class ClassResourcesService {
 
     const batch = await this.manageableBatch(user, resource.batchId.toHexString());
     const mine = await this.myClasses(user, batch);
+    const creators = await this.creatorsOf([resource]);
+    const access = this.accessOf(user, mine, resource, creators);
 
-    if (!this.canSee(mine, resource)) throw new NotFoundException('Resource not found');
+    if (!access.see) throw new NotFoundException('Resource not found');
 
-    if (edit && !this.canEditResource(mine, resource)) {
-      throw new ForbiddenException('You can change only the resources of the classes you teach.');
+    if (edit && !access.edit) {
+      throw new ForbiddenException(
+        'You cannot change this resource. Only the Admin side changes an Admin resource, and only its teacher changes a teacher resource.',
+      );
     }
 
-    return { resource, batch, mine };
+    return { resource, batch, mine, creators, access };
   }
 
   async update(
@@ -411,6 +534,7 @@ export class ClassResourcesService {
     ip: string,
   ) {
     const { resource, batch, mine } = await this.findForManage(user, id, true);
+    const creators = await this.creatorsOf([resource]);
 
     const set: Record<string, any> = { updatedAt: new Date() };
     const unset: Record<string, ''> = {};
@@ -484,6 +608,33 @@ export class ClassResourcesService {
       throw new BadRequestException('Instructions belong to a class. Remove the instruction first, or keep a class selected.');
     }
 
+    // The class presentation (Admin side only).
+    const wasPresentation = !!resource.isPresentation;
+    let isPresentation = wasPresentation;
+
+    if (dto.isPresentation !== undefined) {
+      isPresentation = dto.isPresentation;
+
+      if (isPresentation) {
+        this.presentationCheck(user, { isPresentation: true }, resource.type, finalHasClass ? 'x' : null);
+      } else if (!this.isStaffAdmin(user)) {
+        throw new ForbiddenException('Only an Admin or Super Admin can change the class presentation.');
+      }
+
+      if (isPresentation) set.isPresentation = true;
+      else if (wasPresentation) unset.isPresentation = '';
+    }
+
+    if (isPresentation && !finalHasClass) {
+      throw new BadRequestException('A presentation belongs to one class.');
+    }
+
+    // Who can see it counts only while it is published.
+    const finalStatus = (set.status ?? resource.status) as 'draft' | 'published';
+
+    if (isPresentation) set.audience = 'teachers';
+    else if (dto.audience !== undefined && finalStatus === 'published') set.audience = dto.audience;
+
     const releaseAt = parseDate(dto.releaseAt);
 
     if (releaseAt === null) unset.releaseAt = '';
@@ -515,7 +666,7 @@ export class ClassResourcesService {
     const fresh = await this.db.resources().findOne({ _id: resource._id });
     const infos = await this.files.infoMap([fresh!.fileId, fresh!.instructionFileId]);
 
-    return { resource: this.shape(fresh!, infos, mine) };
+    return { resource: this.shape(fresh!, infos, { user, mine, creators: await this.creatorsOf([fresh!]) }) };
   }
 
   async remove(user: ClassSessionUser, id: string, ip: string) {
@@ -578,6 +729,7 @@ export class ClassResourcesService {
 
     const visible = resources.filter(
       (r) =>
+        studentMaySee(r) &&
         (!r.releaseAt || r.releaseAt.getTime() <= now.getTime()) &&
         (r.type !== 'mux' || r.muxStatus === 'ready'),
     );
@@ -606,7 +758,7 @@ export class ClassResourcesService {
       .resources()
       .findOne({ _id: toObjectId(id, 'Resource') });
 
-    if (!resource || resource.status !== 'published') {
+    if (!resource || !studentMaySee(resource)) {
       throw new NotFoundException('Resource not found');
     }
 
@@ -655,6 +807,81 @@ export class ClassResourcesService {
       mux,
       // Shown on top of the video so a leaked recording points back to the account.
       viewer: { name: user.fullName, studentId: user.studentId ?? user.email },
+    };
+  }
+
+  /* --------------------------------------------------------- comments */
+
+  // A teacher can write to the Admin about an Admin's resource; the Admin
+  // side can answer. Students never see these.
+  async addComment(user: ClassSessionUser, id: string, dto: ResourceCommentDto, ip: string) {
+    const { resource, access } = await this.findForManage(user, id);
+
+    if (!access.comment) {
+      throw new ForbiddenException('You can comment on the published resources of the Admin.');
+    }
+
+    throttle(`resource-comment:${user.id}`, 30, 60 * 60 * 1000);
+
+    const text = dto.text.trim();
+
+    if (!text) throw new BadRequestException('Write the comment.');
+
+    if ((resource.comments ?? []).length >= 100) {
+      throw new BadRequestException('This resource has too many comments.');
+    }
+
+    const comment: ResourceComment = {
+      id: new ObjectId().toHexString(),
+      userId: user.id,
+      name: user.fullName,
+      role: user.role as ResourceComment['role'],
+      text,
+      at: new Date(),
+    };
+
+    await this.db.resources().updateOne(
+      { _id: resource._id },
+      { $set: { comments: [...(resource.comments ?? []), comment] } },
+    );
+
+    await this.audit.record({
+      action: 'resource.commented',
+      ...this.audit.actor(user),
+      targetType: 'resource',
+      targetId: resource._id.toHexString(),
+      targetLabel: resource.title,
+      ip,
+    });
+
+    return this.commentList(user, [...(resource.comments ?? []), comment]);
+  }
+
+  async removeComment(user: ClassSessionUser, id: string, commentId: string) {
+    const { resource } = await this.findForManage(user, id);
+
+    const own = (resource.comments ?? []).find((c) => c.id === commentId);
+
+    if (!own) throw new NotFoundException('Comment not found');
+
+    if (own.userId !== user.id && !this.isStaffAdmin(user)) {
+      throw new ForbiddenException('You can delete only your own comment.');
+    }
+
+    const left = (resource.comments ?? []).filter((c) => c.id !== commentId);
+
+    await this.db.resources().updateOne({ _id: resource._id }, { $set: { comments: left } });
+
+    return this.commentList(user, left);
+  }
+
+  private commentList(user: ClassSessionUser, list: ResourceComment[]) {
+    const staff = this.isStaffAdmin(user);
+
+    return {
+      comments: list
+        .filter((c) => staff || c.userId === user.id || c.role !== 'teacher')
+        .map((c) => ({ id: c.id, name: c.name, role: c.role, text: c.text, at: c.at, mine: c.userId === user.id })),
     };
   }
 
@@ -707,6 +934,7 @@ export class ClassResourcesService {
       description: (dto.description ?? '').trim(),
       type: 'mux',
       muxStatus: 'uploading',
+      ...this.audiencePart(dto.status ?? 'draft', dto.audience, false),
       status: dto.status ?? 'draft',
       createdBy: user.id,
       createdAt: now,
@@ -736,7 +964,10 @@ export class ClassResourcesService {
     });
 
     // The one time upload address goes to the browser only now.
-    return { resource: this.toManage(doc), upload: { url: upload.url } };
+    return {
+      resource: this.shape(doc, new Map(), { user, mine: 'all', creators: await this.creatorsOf([doc]) }),
+      upload: { url: upload.url },
+    };
   }
 
   // Asks Mux how far the video is and stores it.
@@ -797,14 +1028,14 @@ export class ClassResourcesService {
 
   // The page calls this while a video uploads / is prepared.
   async syncMux(user: ClassSessionUser, id: string) {
-    const { resource, mine } = await this.findForManage(user, id);
+    const { resource, mine, creators } = await this.findForManage(user, id);
 
     if (resource.type !== 'mux') throw new BadRequestException('This is not a video.');
 
     const fresh = await this.refreshMux(resource);
     const infos = await this.files.infoMap([fresh.instructionFileId]);
 
-    return { resource: this.shape(fresh, infos, mine) };
+    return { resource: this.shape(fresh, infos, { user, mine, creators }) };
   }
 
   // Staff watch a video before publishing (same token, shown as "preview").

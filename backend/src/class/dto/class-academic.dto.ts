@@ -362,6 +362,16 @@ export class CreateResourceDto {
   @IsIn(['draft', 'published'])
   status?: 'draft' | 'published';
 
+  // Published only: who can see it. Ignored while the resource is a draft.
+  @IsOptional()
+  @IsIn(['all', 'students', 'teachers'])
+  audience?: 'all' | 'students' | 'teachers';
+
+  // Admin / Super Admin: the class presentation for the teachers of the class.
+  @IsOptional()
+  @IsBoolean()
+  isPresentation?: boolean;
+
   @IsOptional()
   @IsDateString()
   releaseAt?: string | null;
@@ -386,6 +396,11 @@ export class CreateMuxUploadDto {
   @IsOptional()
   @IsIn(['draft', 'published'])
   status?: 'draft' | 'published';
+
+  // Published only: who can see it. Ignored while the resource is a draft.
+  @IsOptional()
+  @IsIn(['all', 'students', 'teachers'])
+  audience?: 'all' | 'students' | 'teachers';
 
   @IsOptional()
   @IsDateString()
@@ -432,6 +447,16 @@ export class UpdateResourceDto {
   @IsOptional()
   @IsIn(['draft', 'published'])
   status?: 'draft' | 'published';
+
+  // Published only: who can see it. Ignored while the resource is a draft.
+  @IsOptional()
+  @IsIn(['all', 'students', 'teachers'])
+  audience?: 'all' | 'students' | 'teachers';
+
+  // Admin / Super Admin: the class presentation for the teachers of the class.
+  @IsOptional()
+  @IsBoolean()
+  isPresentation?: boolean;
 
   @IsOptional()
   @IsDateString()
@@ -920,4 +945,11 @@ export class UploadFileDto {
   @IsOptional()
   @IsMongoId()
   assignmentId?: string;
+}
+
+export class ResourceCommentDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(1000)
+  text!: string;
 }

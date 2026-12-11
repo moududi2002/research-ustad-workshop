@@ -13,6 +13,7 @@ import {
   FiFileText,
   FiLink,
   FiLock,
+  FiMonitor,
   FiPaperclip,
   FiPlayCircle,
   FiPlus,
@@ -43,6 +44,7 @@ import FileDownloadButton from '../shared/FileDownloadButton';
 import ModalFrame from '../shared/ModalFrame';
 import MuxVideoPlayer from '../shared/MuxVideoPlayer';
 import VideoPlayer from '../shared/VideoPlayer';
+import ResourceComments from './ResourceComments';
 import ResourceFormModal from './ResourceFormModal';
 import VideoUploadModal from './VideoUploadModal';
 
@@ -197,8 +199,9 @@ export default function ResourcesManager() {
 
       {data?.scope === 'own' && (
         <p data-testid="own-scope-note" className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm leading-6 text-sky-900">
-          You see the course resources of this batch (read only) and the resources and recordings of the
-          classes you teach. Resources of other classes are not shown.
+          You see what you added yourself, and the published resources of the Admin for the course and for
+          the classes you teach (read only; you can comment on them). Your drafts are private to you and the
+          Admin. Other teachers&apos; resources and other classes are not shown.
         </p>
       )}
 
@@ -276,6 +279,32 @@ export default function ResourcesManager() {
                       </div>
                     )}
                     <p className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                      {resource.isPresentation && (
+                        <span data-testid="presentation-badge" className="inline-flex items-center gap-1 rounded-full bg-[#263D55] px-3 py-1 font-bold text-white">
+                          <FiMonitor aria-hidden="true" /> Presentation Kit
+                        </span>
+                      )}
+                      {resource.status === 'published' && !resource.isPresentation && !!resource.audience && resource.audience !== 'all' && (
+                        <span data-testid="audience-badge" className="rounded-full bg-[#FBF3F0] px-3 py-1 font-bold text-[#8A5A4C]">
+                          {resource.audience === 'teachers' ? 'Teachers only' : 'Students only'}
+                        </span>
+                      )}
+                      {resource.status === 'draft' && (
+                        <span data-testid="draft-private" className="rounded-full bg-slate-100 px-3 py-1 font-bold text-slate-500">
+                          {resource.origin === 'me' ? 'Private draft' : 'Draft (only you and Admin)'}
+                        </span>
+                      )}
+                      <span data-testid="origin-badge" className="rounded-full bg-[#F5F8FB] px-3 py-1 font-bold text-[#3A5A78]">
+                        {resource.creator && resource.creator.role === 'teacher'
+                          ? `Teacher: ${resource.creator.name}`
+                          : resource.creator
+                            ? `Admin: ${resource.creator.name}`
+                            : resource.origin === 'me'
+                              ? 'Yours'
+                              : resource.origin === 'admin'
+                                ? 'By Admin'
+                                : 'By a teacher'}
+                      </span>
                       <span className={`rounded-full px-3 py-1 font-bold ${resource.status === 'published' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
                         {resource.status === 'published' ? 'Published' : 'Draft'}
                       </span>
@@ -314,10 +343,12 @@ export default function ResourcesManager() {
                     </>
                   ) : (
                     <span data-testid="read-only" className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-3 py-2 text-xs font-bold text-slate-500">
-                      <FiLock aria-hidden="true" /> Course resource (read only)
+                      <FiLock aria-hidden="true" /> Read only
                     </span>
                   )}
                 </div>
+
+                <ResourceComments key={resource.id + (resource.comments ?? []).length} resource={resource} canDeleteAny={user.role !== 'teacher'} />
               </li>
             );
           })}

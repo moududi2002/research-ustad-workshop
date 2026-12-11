@@ -13,6 +13,7 @@ import { fromDhakaInput, toDhakaInput } from '@/lib/class/dhakaTime';
 import {
   saveResource,
   type ManagedResource,
+  type ResourceAudience,
   type ResourceStatus,
   type ResourceType,
 } from '@/lib/class/classRoutineApi';
@@ -53,6 +54,8 @@ export default function ResourceFormModal({
   const [sessionId, setSessionId] = useState(resource?.sessionId ?? (isAdmin ? '' : sessions[0]?.id ?? ''));
   const [instruction, setInstruction] = useState<FileInfo | null>(resource?.instruction ?? null);
   const [status, setStatus] = useState<ResourceStatus>(resource?.status ?? 'draft');
+  const [audience, setAudience] = useState<ResourceAudience>(resource?.audience ?? 'all');
+  const [presentation, setPresentation] = useState(resource?.isPresentation ?? false);
   const [releaseAt, setReleaseAt] = useState(toDhakaInput(resource?.releaseAt));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -74,6 +77,11 @@ export default function ResourceFormModal({
 
     if (instruction && !sessionId) {
       setError('Select a class first: the teacher instruction belongs to one class.');
+      return;
+    }
+
+    if (presentation && (!sessionId || (type !== 'link' && type !== 'file'))) {
+      setError('The class presentation needs a class and must be a link or a file.');
       return;
     }
 
@@ -101,6 +109,9 @@ export default function ResourceFormModal({
           ? { instructionFileId: instruction?.id ?? null }
           : {}),
         status,
+        // "Who can see it" counts only for a published resource.
+        ...(status === 'published' && !presentation ? { audience } : {}),
+        ...(isAdmin && presentation !== (resource?.isPresentation ?? false) ? { isPresentation: presentation } : {}),
         releaseAt: fromDhakaInput(releaseAt),
       });
 
@@ -216,6 +227,26 @@ export default function ResourceFormModal({
         </div>
       )}
 
+      {isAdmin && (type === 'link' || type === 'file') && (
+        <label data-testid="presentation-box" className={`flex items-start gap-3 rounded-xl border p-4 ${presentation ? 'border-[#3A5A78] bg-[#F5F8FB]' : 'border-slate-200'} ${sessionId ? 'cursor-pointer' : 'opacity-60'}`}>
+          <input
+            type="checkbox"
+            disabled={!sessionId}
+            checked={presentation}
+            onChange={(e) => setPresentation(e.target.checked)}
+            className="mt-1 h-4 w-4"
+          />
+          <span className="text-sm">
+            <span className="block font-bold text-[#263D55]">Presentation Kit for the class teacher</span>
+            <span className="mt-0.5 block text-xs leading-5 text-slate-600">
+              The slides link or file the teacher of this class will present from. It appears in the
+              teacher&apos;s account only, the teacher cannot change it, and students never see it.
+              {!sessionId && ' Select a class first.'}
+            </span>
+          </span>
+        </label>
+      )}
+
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Status">
           <select value={status} onChange={(e) => setStatus(e.target.value as ResourceStatus)} className={inputClass}>
@@ -223,6 +254,16 @@ export default function ResourceFormModal({
             <option value="published">Published</option>
           </select>
         </Field>
+
+        {status === 'published' && !presentation && (
+          <Field label="Who can see it">
+            <select data-testid="audience-select" value={audience} onChange={(e) => setAudience(e.target.value as ResourceAudience)} className={inputClass}>
+              <option value="all">Students and teachers</option>
+              <option value="students">Students only</option>
+              <option value="teachers">Teachers only</option>
+            </select>
+          </Field>
+        )}
 
         <Field label="Show to students from (optional, Dhaka time)">
           <input type="datetime-local" value={releaseAt} onChange={(e) => setReleaseAt(e.target.value)} className={inputClass} />

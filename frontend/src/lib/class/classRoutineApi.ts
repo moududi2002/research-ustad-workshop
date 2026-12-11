@@ -125,6 +125,17 @@ export interface MuxSetup {
   quality: string;
 }
 
+export type ResourceAudience = 'all' | 'students' | 'teachers';
+
+export interface ResourceComment {
+  id: string;
+  name: string;
+  role: string;
+  text: string;
+  at: string;
+  mine: boolean;
+}
+
 export interface ManagedResource {
   id: string;
   title: string;
@@ -141,6 +152,17 @@ export interface ManagedResource {
   instruction: FileInfo | null;
   // A teacher can change only the resources of his own classes.
   canEdit: boolean;
+  // A teacher may write to the Admin about an Admin's published resource.
+  canComment: boolean;
+  // 'me': made by the person looking; otherwise who made it.
+  origin: 'me' | 'admin' | 'teacher';
+  // Only an Admin / Super Admin gets the name of the teacher who made it.
+  creator: { name: string; role: string } | null;
+  // Published only: who can see it.
+  audience: ResourceAudience;
+  // The class presentation (Presentation Kit) set by the Admin for the class teachers.
+  isPresentation: boolean;
+  comments: ResourceComment[];
   status: ResourceStatus;
   releaseAt: string | null;
   createdAt: string;
@@ -174,6 +196,10 @@ export interface ResourceInput {
   fileId?: string;
   // Admin only. null removes the instruction.
   instructionFileId?: string | null;
+  // Only sent for a published resource.
+  audience?: ResourceAudience;
+  // Admin only.
+  isPresentation?: boolean;
   sessionId?: string | null;
   status?: ResourceStatus;
   releaseAt?: string | null;
@@ -191,6 +217,16 @@ export async function saveResource(
   } else {
     await classApi.post(`/resources/batches/${batchId}`, body);
   }
+}
+
+export async function addResourceComment(id: string, text: string) {
+  const { data } = await classApi.post<{ comments: ResourceComment[] }>(`/resources/${id}/comments`, { text });
+  return data.comments;
+}
+
+export async function removeResourceComment(id: string, commentId: string) {
+  const { data } = await classApi.delete<{ comments: ResourceComment[] }>(`/resources/${id}/comments/${commentId}`);
+  return data.comments;
 }
 
 export async function deleteResource(id: string) {

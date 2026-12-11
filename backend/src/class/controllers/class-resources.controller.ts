@@ -22,6 +22,7 @@ import { ClassPermissions, ClassRoles } from '../auth/class-roles.decorator';
 import {
   CreateMuxUploadDto,
   CreateResourceDto,
+  ResourceCommentDto,
   UpdateResourceDto,
 } from '../dto/class-academic.dto';
 import { ClassResourcesService } from '../services/class-resources.service';
@@ -110,6 +111,20 @@ export class ClassResourcesController {
   @ClassPermissions('resources.manage')
   previewVideo(@Param('id') id: string, @Req() req: Request) {
     return this.resources.previewMux(userOf(req), id);
+  }
+
+  @Post(':id/comments')
+  @ClassRoles('admin', 'super_admin', 'teacher')
+  @ClassPermissions('resources.manage')
+  comment(@Param('id') id: string, @Body() dto: ResourceCommentDto, @Req() req: Request) {
+    return this.resources.addComment(userOf(req), id, dto, ipOf(req));
+  }
+
+  @Delete(':id/comments/:commentId')
+  @ClassRoles('admin', 'super_admin', 'teacher')
+  @ClassPermissions('resources.manage')
+  uncomment(@Param('id') id: string, @Param('commentId') commentId: string, @Req() req: Request) {
+    return this.resources.removeComment(userOf(req), id, commentId);
   }
 
   @Patch(':id')
