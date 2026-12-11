@@ -14,6 +14,7 @@ import { formatBytes } from '@/lib/class/classFilesApi';
 import { getWatch, type WatchData } from '@/lib/class/classRoutineApi';
 import FileDownloadButton from '../shared/FileDownloadButton';
 import ClassShell from '../shared/ClassShell';
+import MuxVideoPlayer from '../shared/MuxVideoPlayer';
 import VideoPlayer from '../shared/VideoPlayer';
 import { STUDENT_NAV } from './studentNav';
 
@@ -68,6 +69,15 @@ export default function StudentWatch() {
               />
             )}
 
+            {resource.type === 'mux' && data.mux && (
+              <MuxVideoPlayer
+                playbackId={data.mux.playbackId}
+                token={data.mux.token}
+                title={resource.title}
+                watermark={`${data.viewer.name} · ${data.viewer.studentId}`}
+              />
+            )}
+
             {resource.type === 'note' && (
               <article className="whitespace-pre-line rounded-2xl border border-slate-200 bg-white p-6 text-sm leading-7 text-slate-700 shadow-soft">
                 {resource.body}
@@ -102,7 +112,7 @@ export default function StudentWatch() {
             )}
           </div>
 
-          {resource.type === 'youtube' && (
+          {(resource.type === 'youtube' || resource.type === 'mux') && (
             <p className="mt-4 text-xs leading-5 text-slate-400">
               This video is for enrolled students only. Your name and Student ID are shown on the video. Please do not share it.
             </p>

@@ -17,15 +17,22 @@ import {
   FiPlus,
   FiRefreshCw,
   FiTrash2,
+  FiUploadCloud,
+  FiVideo,
 } from 'react-icons/fi';
 
 import { apiError } from '@/lib/class/classApi';
 import { formatDhaka } from '@/lib/class/dhakaTime';
 import {
+  createDomainLock,
   deleteResource,
   getManagedResources,
+  getMuxSetup,
+  getVideoPreview,
   listResourceBatches,
   type ManageResourcesData,
+  type MuxPlayback,
+  type MuxSetup,
   type ManagedResource,
   type ResourceBatchOption,
 } from '@/lib/class/classRoutineApi';
@@ -33,10 +40,19 @@ import { formatBytes } from '@/lib/class/classFilesApi';
 import { useClassUser } from '../shared/ClassGuard';
 import FileDownloadButton from '../shared/FileDownloadButton';
 import ModalFrame from '../shared/ModalFrame';
+import MuxVideoPlayer from '../shared/MuxVideoPlayer';
 import VideoPlayer from '../shared/VideoPlayer';
 import ResourceFormModal from './ResourceFormModal';
+import VideoUploadModal from './VideoUploadModal';
 
-const ICON = { youtube: FiPlayCircle, link: FiLink, note: FiFileText, file: FiPaperclip };
+const ICON = { youtube: FiPlayCircle, link: FiLink, note: FiFileText, file: FiPaperclip, mux: FiVideo };
+
+const MUX_LABEL = {
+  uploading: ['Uploading', 'bg-amber-50 text-amber-700'],
+  processing: ['Processing...', 'bg-sky-50 text-sky-700'],
+  ready: ['Video ready', 'bg-emerald-50 text-emerald-700'],
+  errored: ['Failed', 'bg-red-50 text-red-700'],
+} as const;
 
 export default function ResourcesManager() {
   const user = useClassUser();
@@ -48,6 +64,15 @@ export default function ResourcesManager() {
   const [error, setError] = useState('');
   const [form, setForm] = useState<{ resource: ManagedResource | null } | null>(null);
   const [preview, setPreview] = useState<ManagedResource | null>(null);
+  const [setup, setSetup] = useState<MuxSetup | null>(null);
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [video, setVideo] = useState<{ title: string; mux: MuxPlayback; viewer: { name: string; studentId: string } } | null>(null);
+  const [lock, setLock] = useState<{ id: string; domains: string[] } | null>(null);
+  const [lockBusy, setLockBusy] = useState(false);
+
+  useEffect(() => {
+    getMuxSetup().then(setSetup).catch(() => setSetup(null));
+  }, []);
 
   useEffect(() => {
     listResourceBatches()
@@ -80,6 +105,40 @@ export default function ResourcesManager() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Videos that are still on their way refresh themselves.
+  const waiting = !!data?.rows.some((r) => r.mux && (r.mux.status === 'uploading' || r.mux.status === 'processing'));
+
+  useEffect(() => {
+    if (!waiting || !batchId) return;
+
+    const timer = setInterval(() => {
+      getManagedResources(batchId).then(setData).catch(() => undefined);
+    }, 8000);
+
+    return () => clearInterval(timer);
+  }, [waiting, batchId]);
+
+  async function openVideo(resource: ManagedResource) {
+    try {
+      const answer = await getVideoPreview(resource.id);
+      setVideo({ title: resource.title, ...answer });
+    } catch (err) {
+      toast.error(apiError(err, 'Unable to open the video.'));
+    }
+  }
+
+  async function makeLock() {
+    setLockBusy(true);
+
+    try {
+      setLock(await createDomainLock());
+    } catch (err) {
+      toast.error(apiError(err, 'Unable to create the domain lock.'));
+    } finally {
+      setLockBusy(false);
+    }
+  }
 
   async function remove(resource: ManagedResource) {
     if (!window.confirm(`Delete "${resource.title}"?`)) return;
@@ -120,6 +179,11 @@ export default function ResourcesManager() {
           <button type="button" onClick={() => void load()} title="Refresh" className="rounded-xl border border-slate-200 bg-white p-3 text-slate-600 hover:bg-slate-50">
             <FiRefreshCw className={loading ? 'animate-spin' : ''} />
           </button>
+          {setup?.canUpload && (
+            <button type="button" disabled={!batchId || !setup.api || !setup.signing} onClick={() => setUploadOpen(true)} className="inline-flex items-center gap-2 rounded-xl border border-[#3A5A78] bg-white px-5 py-3 text-sm font-bold text-[#3A5A78] hover:bg-[#F5F8FB] disabled:opacity-50">
+              <FiUploadCloud aria-hidden="true" /> Upload video
+            </button>
+          )}
           <button type="button" disabled={!batchId} onClick={() => setForm({ resource: null })} className="inline-flex items-center gap-2 rounded-xl bg-[#3A5A78] px-5 py-3 text-sm font-bold text-white hover:bg-[#263D55] disabled:opacity-50">
             <FiPlus aria-hidden="true" /> Add resource
           </button>
@@ -128,6 +192,32 @@ export default function ResourcesManager() {
 
       {error && (
         <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>
+      )}
+
+      {setup?.canUpload && (!setup.api || !setup.signing) && (
+        <p data-testid="mux-setup-warning" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-800">
+          Video upload is not set up yet. Add the Mux keys (MUX_TOKEN_ID, MUX_TOKEN_SECRET, MUX_SIGNING_KEY_ID,
+          MUX_SIGNING_PRIVATE_KEY) to the server .env and restart the backend.
+        </p>
+      )}
+
+      {setup?.canUpload && setup.api && setup.signing && !setup.domainLock && !lock && (
+        <div data-testid="mux-lock-hint" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm leading-6 text-sky-900">
+          <span>
+            Recommended: lock the videos to this website, so a copied video link does not play anywhere else.
+          </span>
+          <button type="button" disabled={lockBusy} onClick={() => void makeLock()} className="rounded-lg bg-[#3A5A78] px-4 py-2 text-xs font-bold text-white hover:bg-[#263D55] disabled:opacity-60">
+            {lockBusy ? 'Creating...' : 'Create domain lock'}
+          </button>
+        </div>
+      )}
+
+      {lock && (
+        <div data-testid="mux-lock-result" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm leading-6 text-emerald-900">
+          <p className="font-bold">Domain lock created for: {lock.domains.join(', ')}</p>
+          <p className="mt-1">Add this line to the server .env and restart the backend (only once):</p>
+          <code className="mt-2 block break-all rounded-lg bg-white px-3 py-2 text-xs text-slate-800">MUX_PLAYBACK_RESTRICTION_ID={lock.id}</code>
+        </div>
       )}
 
       {batches.length === 0 && !loading && !error && (
@@ -160,6 +250,15 @@ export default function ResourcesManager() {
                     {resource.type === 'file' && resource.file && (
                       <p className="mt-1 text-xs text-slate-500">{resource.file.name} · {formatBytes(resource.file.size)}</p>
                     )}
+                    {resource.mux && (
+                      <p className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+                        <span data-testid="mux-state" className={`rounded-full px-3 py-1 font-bold ${MUX_LABEL[resource.mux.status][1]}`}>
+                          {MUX_LABEL[resource.mux.status][0]}
+                        </span>
+                        {resource.mux.duration !== null && <span className="text-slate-500">{Math.floor(resource.mux.duration / 60)} min</span>}
+                        {resource.mux.error && <span className="text-red-600">{resource.mux.error}</span>}
+                      </p>
+                    )}
                     <p className="mt-2 flex flex-wrap items-center gap-2 text-xs">
                       <span className={`rounded-full px-3 py-1 font-bold ${resource.status === 'published' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
                         {resource.status === 'published' ? 'Published' : 'Draft'}
@@ -177,6 +276,12 @@ export default function ResourcesManager() {
                     </a>
                   ) : resource.type === 'file' && resource.file ? (
                     <FileDownloadButton file={resource.file} />
+                  ) : resource.type === 'mux' ? (
+                    resource.mux?.status === 'ready' ? (
+                      <button type="button" onClick={() => void openVideo(resource)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">
+                        <FiEye aria-hidden="true" /> Preview
+                      </button>
+                    ) : null
                   ) : (
                     <button type="button" onClick={() => setPreview(resource)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">
                       <FiEye aria-hidden="true" /> Preview
@@ -206,6 +311,39 @@ export default function ResourcesManager() {
             void load();
           }}
         />
+      )}
+
+      {uploadOpen && data && (
+        <VideoUploadModal
+          batchId={data.batch.id}
+          sessions={data.sessions}
+          onClose={() => setUploadOpen(false)}
+          onDone={() => {
+            setUploadOpen(false);
+            void load();
+          }}
+        />
+      )}
+
+      {video && (
+        <ModalFrame
+          eyebrow="Preview"
+          title={video.title}
+          wide
+          onClose={() => setVideo(null)}
+          footer={
+            <button type="button" onClick={() => setVideo(null)} className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50">
+              Close
+            </button>
+          }
+        >
+          <MuxVideoPlayer
+            playbackId={video.mux.playbackId}
+            token={video.mux.token}
+            title={video.title}
+            watermark={`${video.viewer.name} · preview`}
+          />
+        </ModalFrame>
       )}
 
       {preview && (

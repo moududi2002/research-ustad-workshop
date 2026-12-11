@@ -93,7 +93,7 @@ export async function getStudentRoutine() {
 
 /* -------------------------------------------------------- resources */
 
-export type ResourceType = 'youtube' | 'link' | 'note' | 'file';
+export type ResourceType = 'youtube' | 'link' | 'note' | 'file' | 'mux';
 export type ResourceStatus = 'draft' | 'published';
 
 export interface ResourceBatchOption {
@@ -101,6 +101,28 @@ export interface ResourceBatchOption {
   code: string;
   name: string;
   courseTitle: string;
+}
+
+// A private video stored at Mux.
+export interface MuxInfo {
+  status: 'uploading' | 'processing' | 'ready' | 'errored';
+  duration: number | null;
+  error: string | null;
+}
+
+export interface MuxPlayback {
+  playbackId: string;
+  token: string;
+  expiresAt: number;
+  duration: number | null;
+}
+
+export interface MuxSetup {
+  canUpload: boolean;
+  api: boolean;
+  signing: boolean;
+  domainLock: boolean;
+  quality: string;
 }
 
 export interface ManagedResource {
@@ -113,6 +135,7 @@ export interface ManagedResource {
   body: string | null;
   // type file: the uploaded file
   file: FileInfo | null;
+  mux: MuxInfo | null;
   sessionId: string | null;
   status: ResourceStatus;
   releaseAt: string | null;
@@ -174,6 +197,7 @@ export interface StudentResource {
   sessionId: string | null;
   url: string | null;
   hasBody: boolean;
+  duration?: number | null;
   file: FileInfo | null;
 }
 
@@ -194,10 +218,52 @@ export interface WatchData {
     file: FileInfo | null;
     batchId: string;
   };
+  mux: MuxPlayback | null;
   viewer: { name: string; studentId: string };
 }
 
 export async function getWatch(id: string) {
   const { data } = await classApi.get<WatchData>(`/resources/my/watch/${id}`);
+  return data;
+}
+
+/* ------------------------------------------------ Mux videos (Admin) */
+
+export async function getMuxSetup() {
+  const { data } = await classApi.get<MuxSetup>('/resources/mux/status');
+  return data;
+}
+
+export interface VideoInput {
+  title: string;
+  description?: string;
+  sessionId?: string | null;
+  status?: ResourceStatus;
+  releaseAt?: string | null;
+}
+
+// Creates the resource and the one time upload address at Mux.
+export async function startVideoUpload(batchId: string, body: VideoInput) {
+  const { data } = await classApi.post<{ resource: ManagedResource; upload: { url: string } }>(
+    `/resources/batches/${batchId}/mux`,
+    body,
+  );
+  return data;
+}
+
+export async function syncVideo(id: string) {
+  const { data } = await classApi.post<{ resource: ManagedResource }>(`/resources/${id}/mux-sync`);
+  return data.resource;
+}
+
+export async function getVideoPreview(id: string) {
+  const { data } = await classApi.get<{ mux: MuxPlayback; viewer: { name: string; studentId: string } }>(
+    `/resources/${id}/mux-preview`,
+  );
+  return data;
+}
+
+export async function createDomainLock() {
+  const { data } = await classApi.post<{ id: string; domains: string[] }>('/resources/mux/domain-lock');
   return data;
 }

@@ -77,7 +77,9 @@ export default function ResourceFormModal({
               file && file.id !== resource?.file?.id
               ? { fileId: file.id }
               : {}
-            : { url: url.trim() }),
+            : type === 'mux'
+              ? {}
+              : { url: url.trim() }),
         sessionId: sessionId || null,
         status,
         releaseAt: fromDhakaInput(releaseAt),
@@ -108,6 +110,7 @@ export default function ResourceFormModal({
             <option value="link">Link (Drive, Docs, article...)</option>
             <option value="note">Note (text)</option>
             <option value="file">File (PDF, slides, images, zip...)</option>
+            {type === 'mux' && <option value="mux">Video (Mux, private)</option>}
           </select>
         </Field>
 

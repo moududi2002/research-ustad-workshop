@@ -41,13 +41,16 @@ function ResourceList({ items }: { items: StudentResource[] }) {
     <ul className="mt-3 space-y-2">
       {items.map((item) => {
         const Icon =
-          item.type === 'youtube' ? FiPlayCircle : item.type === 'note' ? FiFileText : item.type === 'file' ? FiPaperclip : FiLink;
+          item.type === 'youtube' || item.type === 'mux' ? FiPlayCircle : item.type === 'note' ? FiFileText : item.type === 'file' ? FiPaperclip : FiLink;
         const inner = (
           <>
             <Icon aria-hidden="true" className="shrink-0 text-[#3A5A78]" />
             <span className="min-w-0">
               <span className="block truncate text-sm font-semibold text-slate-800">{item.title}</span>
               {item.description && <span className="block truncate text-xs text-slate-500">{item.description}</span>}
+              {item.type === 'mux' && item.duration ? (
+                <span className="block truncate text-xs text-slate-400">Video · {Math.max(1, Math.round(item.duration / 60))} min</span>
+              ) : null}
               {item.type === 'file' && item.file && (
                 <span className="block truncate text-xs text-slate-400">{item.file.name} · {formatBytes(item.file.size)}</span>
               )}
