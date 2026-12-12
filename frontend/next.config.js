@@ -23,6 +23,16 @@ const nextConfig = {
   // Do not tell the world which framework runs the site.
   poweredByHeader: false,
 
+  // Classroom slides use these outside images (same as the old class site).
+  images: {
+    remotePatterns: [
+      { protocol: 'https', hostname: 'images.unsplash.com' },
+      { protocol: 'https', hostname: 'cdn.pixabay.com' },
+    ],
+    formats: ['image/avif', 'image/webp'],
+    minimumCacheTTL: 60 * 60 * 24 * 30, // 30 days
+  },
+
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },
