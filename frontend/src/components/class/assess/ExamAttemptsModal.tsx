@@ -130,7 +130,7 @@ export default function ExamAttemptsModal({
                           <span>{row.monitor.violations} left</span>
                           {row.monitor.awaySeconds > 0 && <span>{awayText(row.monitor.awaySeconds)} away</span>}
                           {row.monitor.copyPaste > 0 && <span>{row.monitor.copyPaste} copy/paste</span>}
-                          {row.monitorSubmitted && <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold">auto-submitted</span>}
+                          {row.monitorSubmitted && <span className="rounded-sm bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold">auto-submitted</span>}
                         </span>
                       )}
                     </td>

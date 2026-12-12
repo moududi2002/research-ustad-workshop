@@ -53,11 +53,11 @@ export default function FilterPanel({
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <label className="label-field !text-xs">University</label>
+          <label className="label-field text-xs!">University</label>
           <select
             value={filters.university || ''}
             onChange={(e) => update('university', e.target.value)}
-            className="input-field !py-2.5 !text-sm"
+            className="input-field py-2.5! text-sm!"
           >
             <option value="">All Universities</option>
             {options.universities.map((u) => (
@@ -69,11 +69,11 @@ export default function FilterPanel({
         </div>
 
         <div>
-          <label className="label-field !text-xs">Department</label>
+          <label className="label-field text-xs!">Department</label>
           <select
             value={filters.department || ''}
             onChange={(e) => update('department', e.target.value)}
-            className="input-field !py-2.5 !text-sm"
+            className="input-field py-2.5! text-sm!"
           >
             <option value="">All Departments</option>
             {options.departments.map((d) => (
@@ -85,11 +85,11 @@ export default function FilterPanel({
         </div>
 
         <div>
-          <label className="label-field !text-xs">Academic Status</label>
+          <label className="label-field text-xs!">Academic Status</label>
           <select
             value={filters.academicStatus || ''}
             onChange={(e) => update('academicStatus', e.target.value)}
-            className="input-field !py-2.5 !text-sm"
+            className="input-field py-2.5! text-sm!"
           >
             <option value="">All Statuses</option>
             {options.academicStatuses.map((a) => (
@@ -101,11 +101,11 @@ export default function FilterPanel({
         </div>
 
         <div>
-          <label className="label-field !text-xs">Research Level</label>
+          <label className="label-field text-xs!">Research Level</label>
           <select
             value={filters.researchLevel || ''}
             onChange={(e) => update('researchLevel', e.target.value)}
-            className="input-field !py-2.5 !text-sm"
+            className="input-field py-2.5! text-sm!"
           >
             <option value="">All Levels</option>
             {options.researchLevels.map((r) => (
@@ -117,13 +117,13 @@ export default function FilterPanel({
         </div>
 
         <div>
-          <label className="label-field !text-xs">Higher Study Interest</label>
+          <label className="label-field text-xs!">Higher Study Interest</label>
           <select
             value={filters.higherStudyInterest || ''}
             onChange={(e) =>
               update('higherStudyInterest', e.target.value as any)
             }
-            className="input-field !py-2.5 !text-sm"
+            className="input-field py-2.5! text-sm!"
           >
             <option value="">All</option>
             <option value="Yes">Yes</option>
@@ -132,11 +132,11 @@ export default function FilterPanel({
         </div>
 
         <div>
-          <label className="label-field !text-xs">Registration Source</label>
+          <label className="label-field text-xs!">Registration Source</label>
           <select
             value={filters.registrationSource || ''}
             onChange={(e) => update('registrationSource', e.target.value)}
-            className="input-field !py-2.5 !text-sm"
+            className="input-field py-2.5! text-sm!"
           >
             <option value="">All Sources</option>
             {options.registrationSources.map((s) => (
@@ -148,22 +148,22 @@ export default function FilterPanel({
         </div>
 
         <div>
-          <label className="label-field !text-xs">Registered From</label>
+          <label className="label-field text-xs!">Registered From</label>
           <input
             type="date"
             value={filters.dateFrom || ''}
             onChange={(e) => update('dateFrom', e.target.value)}
-            className="input-field !py-2.5 !text-sm"
+            className="input-field py-2.5! text-sm!"
           />
         </div>
 
         <div>
-          <label className="label-field !text-xs">Registered To</label>
+          <label className="label-field text-xs!">Registered To</label>
           <input
             type="date"
             value={filters.dateTo || ''}
             onChange={(e) => update('dateTo', e.target.value)}
-            className="input-field !py-2.5 !text-sm"
+            className="input-field py-2.5! text-sm!"
           />
         </div>
       </div>

@@ -128,7 +128,7 @@ export default function Home() {
         <div className="relative overflow-hidden bg-[#263D55] text-white">
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.04)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.04)_1px,transparent_1px)] bg-[size:48px_48px]"
+            className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.04)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.04)_1px,transparent_1px)] bg-size-[48px_48px]"
           />
 
           <div className="container-custom relative">
@@ -172,14 +172,14 @@ export default function Home() {
                 </Reveal>
 
                 <Reveal delay={100}>
-                  <h1 className="mt-6 font-display text-4xl font-extrabold leading-[1.15] tracking-tight sm:text-5xl lg:text-6xl">
+                  <h1 className="mt-6 font-display text-4xl font-extrabold leading-[1.15] tracking-tight sm:text-5xl lg:text-6xl sm:leading-none lg:leading-none">
                     Build Your Research Skills.
                     <span className="mt-2 block text-[#F0C9BE]">Shape Your Academic Future.</span>
                   </h1>
                 </Reveal>
 
                 <Reveal delay={200}>
-                  <p className="mt-7 max-w-xl text-base leading-8 text-slate-300 sm:text-lg">
+                  <p className="mt-7 max-w-xl text-base leading-8 text-slate-300 sm:text-lg sm:leading-7">
                     Discover professionally structured workshops and live courses designed to
                     develop research confidence, academic writing skills and responsible
                     publication practices.

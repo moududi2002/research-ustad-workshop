@@ -55,13 +55,13 @@ export default function ParticipantSelector({
               placeholder="Search..."
               value={search}
               onChange={(e) => onSearchChange(e.target.value)}
-              className="input-field !py-2.5 !pl-9 !text-sm"
+              className="input-field py-2.5! pl-9! text-sm!"
             />
           </div>
           {onSaveAsGroup && selectedIds.size > 0 && (
             <button
               onClick={onSaveAsGroup}
-              className="btn-secondary !py-2.5 !text-xs"
+              className="btn-secondary py-2.5! text-xs!"
             >
               <FiSave className="h-3.5 w-3.5" />
               Save as Group
@@ -79,7 +79,7 @@ export default function ParticipantSelector({
                   type="checkbox"
                   checked={allSelected}
                   onChange={(e) => onToggleAll(e.target.checked)}
-                  className="h-4 w-4 cursor-pointer rounded border-ink-300 text-primary-600"
+                  className="h-4 w-4 cursor-pointer rounded-sm border-ink-300 text-primary-600"
                 />
               </th>
               <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wider text-ink-500">
@@ -115,7 +115,7 @@ export default function ParticipantSelector({
                     type="checkbox"
                     checked={selectedIds.has(p.id)}
                     onChange={() => onToggle(p.id)}
-                    className="h-4 w-4 cursor-pointer rounded border-ink-300 text-primary-600"
+                    className="h-4 w-4 cursor-pointer rounded-sm border-ink-300 text-primary-600"
                   />
                 </td>
                 <td className="px-3 py-3 text-sm font-semibold text-ink-900">

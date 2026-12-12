@@ -68,7 +68,7 @@ export default function Navbar() {
           >
             Login
           </Link>
-          <Link href="/register" className="btn-primary !py-2.5 !text-sm">
+          <Link href="/register" className="btn-primary py-2.5! text-sm!">
             Register Now
           </Link>
         </div>

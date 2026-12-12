@@ -115,7 +115,7 @@ function getError(error: unknown) {
 }
 
 const inputClass =
-  'w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-[#3A5A78] focus:ring-4 focus:ring-[#3A5A78]/10';
+  'w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-hidden transition focus:border-[#3A5A78] focus:ring-4 focus:ring-[#3A5A78]/10';
 
 const labelClass =
   'mb-2 block text-sm font-semibold text-slate-700';
@@ -453,7 +453,7 @@ export default function Batch01AdminPage() {
           </section>
         )}
 
-        <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-[#3A5A78]">
               Course Configuration
@@ -602,7 +602,7 @@ export default function Batch01AdminPage() {
           )}
         </section>
 
-        <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-[#3A5A78]">
               Discount Management
@@ -718,7 +718,7 @@ export default function Batch01AdminPage() {
           </form>
         </section>
 
-        <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+        <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xs">
           <div className="border-b border-slate-100 p-6 sm:p-8">
             <h2 className="text-xl font-extrabold">
               Batch-01 Coupons

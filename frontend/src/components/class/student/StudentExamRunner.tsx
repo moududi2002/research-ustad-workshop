@@ -189,7 +189,7 @@ function Taking({
 
   return (
     <div className="space-y-5">
-      <div className="sticky top-0 z-20 -mx-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-2xl sm:border sm:shadow-soft">
+      <div className="sticky top-0 z-20 -mx-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur-sm sm:mx-0 sm:rounded-2xl sm:border sm:shadow-soft">
         <div className="min-w-0">
           <p className="truncate font-display text-lg font-extrabold text-[#263D55]">{exam.exam.title}</p>
           <p className="text-xs text-slate-500">

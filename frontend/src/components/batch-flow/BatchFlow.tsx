@@ -33,7 +33,7 @@ export function FlowHeader({
   backLabel: string;
 }) {
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
       <div className="container-custom flex h-16 items-center justify-between sm:h-20">
         <Link href="/" className="flex items-center gap-3">
           <Image
@@ -152,12 +152,12 @@ export function FlowHero({
           {eyebrow}
         </p>
 
-        <h1 className="mt-4 font-display text-3xl font-extrabold leading-tight sm:text-4xl lg:text-5xl">
+        <h1 className="mt-4 font-display text-3xl font-extrabold leading-tight sm:text-4xl lg:text-5xl sm:leading-10 lg:leading-none">
           {title}
         </h1>
 
         {subtitle && (
-          <p className="mt-4 max-w-2xl text-base leading-7 text-slate-200 sm:text-lg">
+          <p className="mt-4 max-w-2xl text-base leading-7 text-slate-200 sm:text-lg sm:leading-7">
             {subtitle}
           </p>
         )}

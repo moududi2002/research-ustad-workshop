@@ -138,7 +138,7 @@ export default function PaymentVerifyingPage() {
   }, [router]);
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 px-4 py-12">
+    <main className="flex min-h-screen items-center justify-center bg-linear-to-br from-slate-950 via-indigo-950 to-slate-900 px-4 py-12">
       <div className="w-full max-w-lg rounded-3xl border border-white/15 bg-white p-8 text-center shadow-2xl sm:p-12">
 
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">

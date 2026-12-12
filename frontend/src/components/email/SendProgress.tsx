@@ -32,7 +32,7 @@ export default function SendProgress({ open, progress, onClose }: Props) {
       : 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-950/60 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-950/60 p-4 backdrop-blur-xs">
       <div className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-card">
         <div className="p-6 text-center">
           {!done && (
@@ -110,7 +110,7 @@ export default function SendProgress({ open, progress, onClose }: Props) {
           {done && (
             <button
               onClick={onClose}
-              className="btn-primary mt-6 w-full !py-3"
+              className="btn-primary mt-6 w-full py-3!"
             >
               Close
             </button>

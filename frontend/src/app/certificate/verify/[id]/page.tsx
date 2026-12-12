@@ -50,5 +50,5 @@ export default function CertificateVerificationResult({ params }: { params: Prom
   </main><Footer /></>;
 }
 function Detail({ label, value }: { label: string; value: string }) {
-  return <div className="grid gap-2 py-4 sm:grid-cols-5"><dt className="text-sm font-medium text-ink-500 sm:col-span-2">{label}</dt><dd className="break-words text-sm font-semibold text-ink-900 sm:col-span-3">{value}</dd></div>;
+  return <div className="grid gap-2 py-4 sm:grid-cols-5"><dt className="text-sm font-medium text-ink-500 sm:col-span-2">{label}</dt><dd className="wrap-break-word text-sm font-semibold text-ink-900 sm:col-span-3">{value}</dd></div>;
 }

@@ -197,7 +197,7 @@ export default function Batch01ParticipantsPage() {
             ].map(([label, value]) => (
               <div
                 key={String(label)}
-                className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm"
+                className="rounded-xl border border-gray-100 bg-white p-4 shadow-xs"
               >
                 <p className="text-xs text-gray-500">{label}</p>
                 <p className="mt-2 text-xl font-bold text-[#333456]">
@@ -220,7 +220,7 @@ export default function Batch01ParticipantsPage() {
           </div>
         )}
 
-        <section className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
+        <section className="rounded-xl border border-gray-100 bg-white p-4 shadow-xs">
           <div className="grid gap-3 md:grid-cols-[1fr_220px]">
             <input
               value={search}
@@ -229,7 +229,7 @@ export default function Batch01ParticipantsPage() {
                 setPage(1);
               }}
               placeholder="Search name, email, phone, registration ID, transaction..."
-              className="w-full rounded-lg border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#3A5A78]"
+              className="w-full rounded-lg border border-gray-200 px-4 py-3 text-sm outline-hidden focus:border-[#3A5A78]"
             />
 
             <select
@@ -238,7 +238,7 @@ export default function Batch01ParticipantsPage() {
                 setStatus(event.target.value);
                 setPage(1);
               }}
-              className="rounded-lg border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#3A5A78]"
+              className="rounded-lg border border-gray-200 px-4 py-3 text-sm outline-hidden focus:border-[#3A5A78]"
             >
               <option value="all">All Statuses</option>
               <option value="draft">Draft</option>

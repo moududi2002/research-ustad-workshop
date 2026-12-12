@@ -78,7 +78,7 @@ export default function PerformanceChart({ items }: { items: TimelineItem[] }) {
 
       <p className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-slate-500">
         <span className="inline-flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-full bg-[#3A5A78]" /> Exam</span>
-        <span className="inline-flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rotate-45 rounded-sm bg-[#263D55]" /> Assignment</span>
+        <span className="inline-flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rotate-45 rounded-xs bg-[#263D55]" /> Assignment</span>
         <span className="inline-flex items-center gap-1.5"><span className="inline-block h-0 w-5 border-t-2 border-dashed border-[#D79A89]" /> Class average</span>
       </p>
     </div>

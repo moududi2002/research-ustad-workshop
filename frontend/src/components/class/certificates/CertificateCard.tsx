@@ -24,14 +24,14 @@ export default function CertificateCard({
     <article className="overflow-hidden rounded-2xl border border-[#E4D3AE] bg-white shadow-soft">
       {/* Same look as the printed certificate: gold frame, navy inner line. */}
       <div className="m-3 rounded-xl border-2 border-[#C59035] p-1">
-        <div className="rounded-lg border border-[#333456] bg-gradient-to-br from-[#FFFDF8] to-[#F5F8FB] p-5">
+        <div className="rounded-lg border border-[#333456] bg-linear-to-br from-[#FFFDF8] to-[#F5F8FB] p-5">
           <div className="flex items-start justify-between gap-4">
             <div className="flex min-w-0 items-center gap-3">
               <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#263D55] text-xl text-[#F0C9BE] ring-2 ring-[#C59035] ring-offset-2">
                 <FiAward aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#8793AA]">
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-ink-400">
                   Certificate of Completion
                 </p>
                 <p className="font-display text-sm font-extrabold text-[#263D55]">Research Ustad</p>
@@ -50,12 +50,12 @@ export default function CertificateCard({
 
           <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-200 pt-4 text-xs">
             <div>
-              <dt className="font-bold uppercase tracking-wider text-[#8793AA]">Certificate ID</dt>
-              <dd className="mt-1 break-all font-mono font-bold text-[#444C60]">{certificate.certificateId}</dd>
+              <dt className="font-bold uppercase tracking-wider text-ink-400">Certificate ID</dt>
+              <dd className="mt-1 break-all font-mono font-bold text-ink-700">{certificate.certificateId}</dd>
             </div>
             <div>
-              <dt className="font-bold uppercase tracking-wider text-[#8793AA]">Completed on</dt>
-              <dd className="mt-1 font-bold text-[#444C60]">{formatCertDate(certificate.completionDate)}</dd>
+              <dt className="font-bold uppercase tracking-wider text-ink-400">Completed on</dt>
+              <dd className="mt-1 font-bold text-ink-700">{formatCertDate(certificate.completionDate)}</dd>
             </div>
           </dl>
         </div>

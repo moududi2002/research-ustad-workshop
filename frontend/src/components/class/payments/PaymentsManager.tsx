@@ -267,7 +267,7 @@ export default function PaymentsManager() {
               aria-label="LMS account"
               value={lms}
               onChange={(e) => change(setLms)(e.target.value as PaymentFilters['lms'])}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold outline-none"
+              className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold outline-hidden"
             >
               <option value="">Any LMS account</option>
               <option value="linked">Has an LMS account</option>
@@ -282,7 +282,7 @@ export default function PaymentsManager() {
                 maxLength={80}
                 placeholder="Name, ID, email, transaction"
                 aria-label="Search payments"
-                className="w-64 rounded-xl border border-slate-200 py-2.5 pl-9 pr-3 text-sm outline-none focus:border-[#3A5A78]"
+                className="w-64 rounded-xl border border-slate-200 py-2.5 pl-9 pr-3 text-sm outline-hidden focus:border-[#3A5A78]"
               />
             </label>
 
@@ -301,7 +301,7 @@ export default function PaymentsManager() {
 
         {list && list.rows.length > 0 && (
           <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-soft">
-            <table className="w-full min-w-[56rem] text-left text-sm">
+            <table className="w-full min-w-4xl text-left text-sm">
               <thead className="bg-[#F5F8FB] text-xs uppercase tracking-wider text-slate-500">
                 <tr>
                   <th className="px-4 py-3">Student</th>
@@ -317,7 +317,7 @@ export default function PaymentsManager() {
                 {list.rows.map((row) => (
                   <tr key={row.id} className="align-top hover:bg-[#F5F8FB]/60">
                     <td className="px-4 py-3.5">
-                      <p className="break-words font-semibold text-slate-800">{row.fullName}</p>
+                      <p className="wrap-break-word font-semibold text-slate-800">{row.fullName}</p>
                       <p className="font-mono text-xs text-slate-500">{row.registrationId}</p>
                       <p className="break-all text-xs text-slate-400">{row.email}</p>
                     </td>

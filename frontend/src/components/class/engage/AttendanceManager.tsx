@@ -89,7 +89,7 @@ export default function AttendanceManager() {
 
       <div role="tablist" className="inline-flex gap-1 rounded-xl bg-slate-100 p-1 text-sm font-bold">
         {([['take', 'Take attendance'], ['report', 'Report']] as const).map(([key, label]) => (
-          <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)} className={`rounded-lg px-4 py-2 ${tab === key ? 'bg-white text-[#263D55] shadow-sm' : 'text-slate-500'}`}>
+          <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)} className={`rounded-lg px-4 py-2 ${tab === key ? 'bg-white text-[#263D55] shadow-xs' : 'text-slate-500'}`}>
             {label}
           </button>
         ))}

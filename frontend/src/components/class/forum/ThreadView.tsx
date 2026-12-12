@@ -172,7 +172,7 @@ export default function ThreadView({
               <ThreadFlags pinned={thread.pinned} locked={thread.locked} resolved={thread.resolved} />
             </div>
 
-            <h1 className="mt-2 break-words font-display text-xl font-extrabold text-[#263D55]">{thread.title}</h1>
+            <h1 className="mt-2 wrap-break-word font-display text-xl font-extrabold text-[#263D55]">{thread.title}</h1>
 
             <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">
               <span className="font-bold text-slate-700">{thread.authorName}</span>
@@ -182,7 +182,7 @@ export default function ThreadView({
             </p>
 
             {/* Plain text only: line breaks are kept, nothing is read as HTML. */}
-            <p className="mt-4 whitespace-pre-line break-words text-sm leading-7 text-slate-700">{thread.body}</p>
+            <p className="mt-4 whitespace-pre-line wrap-break-word text-sm leading-7 text-slate-700">{thread.body}</p>
 
             {(thread.canResolve || thread.canModerate || thread.canEdit || thread.canDelete) && (
             <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
@@ -285,7 +285,7 @@ export default function ThreadView({
                       </div>
                     </div>
                   ) : (
-                    <p className="mt-3 whitespace-pre-line break-words text-sm leading-7 text-slate-700">{post.body}</p>
+                    <p className="mt-3 whitespace-pre-line wrap-break-word text-sm leading-7 text-slate-700">{post.body}</p>
                   )}
 
                   {editPost?.id !== post.id && (post.canEdit || post.canDelete) && (

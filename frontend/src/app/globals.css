@@ -1,92 +1,197 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap')
+layer(base);
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
 
-:root {
-  --foreground: #23262f;
-  --background: #ffffff;
+@theme {
+  --color-primary-50: #eef4ff;
+  --color-primary-100: #d9e6ff;
+  --color-primary-200: #bcd3ff;
+  --color-primary-300: #8eb6ff;
+  --color-primary-400: #598cff;
+  --color-primary-500: #3366ff;
+  --color-primary-600: #1f47f5;
+  --color-primary-700: #1836e1;
+  --color-primary-800: #1a2eb6;
+  --color-primary-900: #1c2e8f;
+  --color-primary-950: #151d57;
+
+  --color-accent-50: #fff7ed;
+  --color-accent-100: #ffedd5;
+  --color-accent-200: #fed7aa;
+  --color-accent-300: #fdba74;
+  --color-accent-400: #fb923c;
+  --color-accent-500: #f97316;
+  --color-accent-600: #ea580c;
+  --color-accent-700: #c2410c;
+  --color-accent-800: #9a3412;
+  --color-accent-900: #7c2d12;
+
+  --color-ink-50: #f6f7f9;
+  --color-ink-100: #eceef2;
+  --color-ink-200: #d5d9e2;
+  --color-ink-300: #b1b9c9;
+  --color-ink-400: #8793aa;
+  --color-ink-500: #68758f;
+  --color-ink-600: #535e76;
+  --color-ink-700: #444c60;
+  --color-ink-800: #3b4151;
+  --color-ink-900: #343946;
+  --color-ink-950: #23262f;
+
+  --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Plus Jakarta Sans', Inter, sans-serif;
+
+  --shadow-soft: 0 4px 24px -8px rgba(35, 38, 47, 0.12);
+  --shadow-card: 0 10px 40px -12px rgba(35, 38, 47, 0.15);
+
+  --background-image-grid-pattern: url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 0h40v40H0z' fill='none'/%3E%3Cpath d='M0 39.5h40M39.5 0v40' stroke='%23e5e7eb' stroke-width='0.5'/%3E%3C/svg%3E");
 }
 
-* {
-  box-sizing: border-box;
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
 }
 
-html {
-  scroll-behavior: smooth;
+/*
+  Tailwind v3 behaviour kept after the v4 upgrade:
+  pointer cursor on buttons, and the v3 placeholder colour (gray-400).
+*/
+@layer base {
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    opacity: 1;
+    color: #9ca3af;
+  }
 }
 
-body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: 'Inter', sans-serif;
-  -webkit-font-smoothing: antialiased;
+@utility container-custom {
+  @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
 }
 
-@layer components {
-  .container-custom {
-    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
-  }
+@utility btn-primary {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl bg-primary-600 px-6 py-3.5 text-sm font-semibold text-white shadow-soft transition-all duration-200 hover:bg-primary-700 hover:shadow-card focus:outline-hidden focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60;
+}
 
-  .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-primary-600 px-6 py-3.5 text-sm font-semibold text-white shadow-soft transition-all duration-200 hover:bg-primary-700 hover:shadow-card focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60;
-  }
+@utility btn-secondary {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl border border-ink-200 bg-white px-6 py-3.5 text-sm font-semibold text-ink-800 shadow-xs transition-all duration-200 hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700 focus:outline-hidden focus:ring-2 focus:ring-primary-500 focus:ring-offset-2;
+}
 
-  .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-ink-200 bg-white px-6 py-3.5 text-sm font-semibold text-ink-800 shadow-sm transition-all duration-200 hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2;
-  }
+@utility section-title {
+  @apply font-display text-3xl font-bold tracking-tight text-ink-950 sm:text-4xl;
+}
 
-  .section-title {
-    @apply font-display text-3xl font-bold tracking-tight text-ink-950 sm:text-4xl;
-  }
+@utility section-subtitle {
+  @apply mt-3 max-w-2xl text-base text-ink-500 sm:text-lg;
+}
 
-  .section-subtitle {
-    @apply mt-3 max-w-2xl text-base text-ink-500 sm:text-lg;
-  }
+@utility card {
+  @apply rounded-2xl border border-ink-100 bg-white p-6 shadow-soft transition-shadow duration-200 hover:shadow-card;
+}
 
-  .card {
-    @apply rounded-2xl border border-ink-100 bg-white p-6 shadow-soft transition-shadow duration-200 hover:shadow-card;
-  }
+@utility input-field {
+  @apply w-full rounded-xl border border-ink-200 bg-white px-4 py-3 text-sm text-ink-900 placeholder-ink-400 transition-colors focus:border-primary-500 focus:outline-hidden focus:ring-2 focus:ring-primary-100;
+}
 
-  .input-field {
-    @apply w-full rounded-xl border border-ink-200 bg-white px-4 py-3 text-sm text-ink-900 placeholder-ink-400 transition-colors focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-100;
-  }
+@utility label-field {
+  @apply mb-1.5 block text-sm font-medium text-ink-800;
+}
 
-  .label-field {
-    @apply mb-1.5 block text-sm font-medium text-ink-800;
-  }
+@utility hero-btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl border-2 px-7 py-4 font-bold transition-all duration-300 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#263D55];
+}
 
+@utility hero-btn-solid {
+  @apply border-[#C99589] bg-[#C99589] text-[#263D55];
 
-  .hero-btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl border-2 px-7 py-4 font-bold transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#263D55];
-  }
-
-  .hero-btn-solid {
-    @apply border-[#C99589] bg-[#C99589] text-[#263D55];
-  }
-
-  .hero-btn-plain {
-    @apply border-white/40 bg-transparent text-white;
-  }
-
-  .hero-btn-solid:hover,
-  .hero-btn-solid:focus-visible {
+  &:hover {
     @apply border-[#ddb2a7] bg-[#ddb2a7];
   }
 
-  .hero-btn-plain:hover,
-  .hero-btn-plain:focus-visible {
-    @apply border-[#C99589] bg-[#C99589] text-[#263D55];
+  &:focus-visible {
+    @apply border-[#ddb2a7] bg-[#ddb2a7];
   }
 
-  .hero-btns:has(.hero-btn-plain:hover) .hero-btn-solid,
-  .hero-btns:has(.hero-btn-plain:focus-visible) .hero-btn-solid {
+  .hero-btns:has(.hero-btn-plain:hover) & {
     @apply border-white/40 bg-transparent text-white;
   }
 
-  .error-text {
-    @apply mt-1 text-xs font-medium text-red-600;
+  .hero-btns:has(.hero-btn-plain:focus-visible) & {
+    @apply border-white/40 bg-transparent text-white;
+  }
+}
+
+@utility hero-btn-plain {
+  @apply border-white/40 bg-transparent text-white;
+
+  &:hover {
+    @apply border-[#C99589] bg-[#C99589] text-[#263D55];
+  }
+
+  &:focus-visible {
+    @apply border-[#C99589] bg-[#C99589] text-[#263D55];
+  }
+
+  .hero-btns:has(&:hover) .hero-btn-solid {
+    @apply border-white/40 bg-transparent text-white;
+  }
+
+  .hero-btns:has(&:focus-visible) .hero-btn-solid {
+    @apply border-white/40 bg-transparent text-white;
+  }
+}
+
+@utility hero-btns {
+  &:has(.hero-btn-plain:hover) .hero-btn-solid {
+    @apply border-white/40 bg-transparent text-white;
+  }
+
+  &:has(.hero-btn-plain:focus-visible) .hero-btn-solid {
+    @apply border-white/40 bg-transparent text-white;
+  }
+}
+
+@utility error-text {
+  @apply mt-1 text-xs font-medium text-red-600;
+}
+
+@layer utilities {
+  :root {
+    --foreground: #23262f;
+    --background: #ffffff;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    color: var(--foreground);
+    background: var(--background);
+    font-family: 'Inter', sans-serif;
+    -webkit-font-smoothing: antialiased;
   }
 }
 

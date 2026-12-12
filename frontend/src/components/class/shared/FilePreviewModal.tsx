@@ -145,7 +145,7 @@ export default function FilePreviewModal({
       aria-modal="true"
       aria-label={`Preview: ${file.name}`}
       data-testid="file-preview"
-      className="fixed inset-0 z-[70] flex flex-col bg-[#263D55]/80 p-3 backdrop-blur-[2px] sm:p-6"
+      className="fixed inset-0 z-70 flex flex-col bg-[#263D55]/80 p-3 backdrop-blur-[2px] sm:p-6"
       onClick={onClose}
     >
       <div className="mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col overflow-hidden rounded-2xl bg-white shadow-xl" onClick={(e) => e.stopPropagation()}>
@@ -214,7 +214,7 @@ export default function FilePreviewModal({
                 </button>
               </div>
               {source ? (
-                <pre data-testid="preview-text" className="m-0 whitespace-pre-wrap break-words p-4 font-mono text-[13px] leading-6 text-slate-800">{text}</pre>
+                <pre data-testid="preview-text" className="m-0 whitespace-pre-wrap wrap-break-word p-4 font-mono text-[13px] leading-6 text-slate-800">{text}</pre>
               ) : (
                 <MarkdownView text={text} />
               )}
@@ -222,7 +222,7 @@ export default function FilePreviewModal({
           )}
 
           {!error && kind === 'text' && !loading && (
-            <pre data-testid="preview-text" className="m-0 min-h-full whitespace-pre-wrap break-words bg-white p-4 font-mono text-[13px] leading-6 text-slate-800">{text}</pre>
+            <pre data-testid="preview-text" className="m-0 min-h-full whitespace-pre-wrap wrap-break-word bg-white p-4 font-mono text-[13px] leading-6 text-slate-800">{text}</pre>
           )}
 
           {/* The Word file is drawn into this box. */}

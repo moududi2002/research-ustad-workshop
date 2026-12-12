@@ -46,7 +46,7 @@ function YourText({ type, value, file }: { type: ExamReviewItem['type']; value: 
   }
 
   return (
-    <pre className={`mt-2 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-xl border border-slate-200 bg-[#F5F8FB] px-4 py-3 text-sm text-slate-800 ${type === 'code' ? 'font-mono text-[13px]' : 'font-sans'}`}>
+    <pre className={`mt-2 max-h-72 overflow-auto whitespace-pre-wrap wrap-break-word rounded-xl border border-slate-200 bg-[#F5F8FB] px-4 py-3 text-sm text-slate-800 ${type === 'code' ? 'font-mono text-[13px]' : 'font-sans'}`}>
       {value}
     </pre>
   );

@@ -300,7 +300,7 @@ export default function RichTextEditor({ value, onChange }: Props) {
         suppressContentEditableWarning
         onInput={handleInput}
         onBlur={handleInput}
-        className="min-h-[280px] px-4 py-4 text-sm leading-relaxed text-ink-800 outline-none [&_blockquote]:border-l-4 [&_blockquote]:border-primary-300 [&_blockquote]:pl-4 [&_blockquote]:italic [&_h2]:text-lg [&_h2]:font-bold [&_h2]:text-ink-950 [&_h3]:text-base [&_h3]:font-bold [&_h3]:text-ink-900 [&_ol]:ml-5 [&_ol]:list-decimal [&_ul]:ml-5 [&_ul]:list-disc"
+        className="min-h-[280px] px-4 py-4 text-sm leading-relaxed text-ink-800 outline-hidden [&_blockquote]:border-l-4 [&_blockquote]:border-primary-300 [&_blockquote]:pl-4 [&_blockquote]:italic [&_h2]:text-lg [&_h2]:font-bold [&_h2]:text-ink-950 [&_h3]:text-base [&_h3]:font-bold [&_h3]:text-ink-900 [&_ol]:ml-5 [&_ol]:list-decimal [&_ul]:ml-5 [&_ul]:list-disc"
         data-placeholder="Write your email here..."
       />
     </div>

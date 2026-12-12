@@ -161,7 +161,7 @@ export default function Composer({
                 void send();
               }
             }}
-            className="max-h-40 w-full resize-none rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-[#3A5A78] focus:ring-2 focus:ring-[#3A5A78]/20 disabled:bg-slate-50"
+            className="max-h-40 w-full resize-none rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-900 outline-hidden focus:border-[#3A5A78] focus:ring-2 focus:ring-[#3A5A78]/20 disabled:bg-slate-50"
           />
           {text.length > MAX_CHAT_LENGTH - 300 && (
             <p className="mt-1 text-right text-[11px] text-slate-400">{text.length} / {MAX_CHAT_LENGTH}</p>

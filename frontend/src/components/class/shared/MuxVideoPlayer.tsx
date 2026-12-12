@@ -78,7 +78,7 @@ export default function MuxVideoPlayer({
         <span
           aria-hidden="true"
           data-testid="mux-watermark"
-          className="pointer-events-none absolute z-10 select-none whitespace-nowrap rounded bg-black/20 px-2 py-1 text-[11px] font-semibold text-white/55 sm:text-xs"
+          className="pointer-events-none absolute z-10 select-none whitespace-nowrap rounded-sm bg-black/20 px-2 py-1 text-[11px] font-semibold text-white/55 sm:text-xs"
           style={{ animation: 'ru-mux-watermark 40s linear infinite' }}
         >
           {watermark}

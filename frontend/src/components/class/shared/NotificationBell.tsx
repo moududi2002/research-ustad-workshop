@@ -194,7 +194,7 @@ export default function NotificationBell() {
         {unread > 0 && (
           <span
             data-testid="bell-count"
-            className="absolute -right-1.5 -top-1.5 flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-[#B07468] px-1 text-[11px] font-bold leading-none text-white"
+            className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#B07468] px-1 text-[11px] font-bold leading-none text-white"
           >
             {unread > 9 ? '9+' : unread}
           </span>
@@ -205,14 +205,14 @@ export default function NotificationBell() {
         <div
           role="region"
           aria-label="Notifications"
-          className="fixed inset-x-3 top-[4.5rem] z-50 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[24rem]"
+          className="fixed inset-x-3 top-18 z-50 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[24rem]"
         >
           <div className="flex items-center justify-between border-b border-slate-100 bg-[#F5F8FB] px-4 py-3">
             <p className="font-display text-sm font-extrabold text-[#263D55]">Notifications</p>
             <p className="text-xs text-slate-400">Last 30 days</p>
           </div>
 
-          <div className="max-h-[26rem] overflow-y-auto">
+          <div className="max-h-104 overflow-y-auto">
             {!rows && !failed && <p className="p-6 text-center text-sm text-slate-500">Loading...</p>}
             {failed && !rows && <p className="p-6 text-center text-sm text-slate-500">Unable to load right now.</p>}
             {rows && rows.length === 0 && (

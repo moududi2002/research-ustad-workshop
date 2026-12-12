@@ -44,7 +44,7 @@ export default function ReportsManager() {
 
       <div role="tablist" className="inline-flex gap-1 rounded-xl bg-slate-100 p-1 text-sm font-bold">
         {([['overview', 'Overview'], ['batch', 'Batch report']] as const).map(([key, label]) => (
-          <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)} className={`rounded-lg px-4 py-2 ${tab === key ? 'bg-white text-[#263D55] shadow-sm' : 'text-slate-500'}`}>
+          <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)} className={`rounded-lg px-4 py-2 ${tab === key ? 'bg-white text-[#263D55] shadow-xs' : 'text-slate-500'}`}>
             {label}
           </button>
         ))}
@@ -310,7 +310,7 @@ function BatchReportView({ initialBatchId }: { initialBatchId: string }) {
               </h3>
               <ul className="mt-3 grid gap-2 sm:grid-cols-2">
                 {attention.map((r) => (
-                  <li key={r.userId} className="flex items-center justify-between gap-3 rounded-xl bg-white px-4 py-3 text-sm shadow-sm">
+                  <li key={r.userId} className="flex items-center justify-between gap-3 rounded-xl bg-white px-4 py-3 text-sm shadow-xs">
                     <span className="min-w-0">
                       <span className="block truncate font-semibold text-slate-900">{r.fullName}</span>
                       <span className="text-xs text-slate-500">

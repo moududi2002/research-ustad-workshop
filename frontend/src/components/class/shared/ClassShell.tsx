@@ -177,7 +177,7 @@ function Menu({
                       <span
                         data-testid="messages-badge"
                         aria-label={`${unread} unread`}
-                        className="inline-grid min-w-[1.25rem] place-items-center rounded-full bg-[#D79A89] px-1.5 text-[11px] font-bold leading-5 text-[#263D55]"
+                        className="inline-grid min-w-5 place-items-center rounded-full bg-[#D79A89] px-1.5 text-[11px] font-bold leading-5 text-[#263D55]"
                       >
                         {unread > 99 ? '99+' : unread}
                       </span>
@@ -406,7 +406,7 @@ export default function ClassShell({
               aria-modal="true"
               aria-label="Menu"
               data-testid="mobile-drawer"
-              className="absolute inset-y-0 left-0 flex w-[19rem] max-w-[85vw] flex-col bg-white shadow-xl"
+              className="absolute inset-y-0 left-0 flex w-76 max-w-[85vw] flex-col bg-white shadow-xl"
             >
               <div className="flex h-16 shrink-0 items-center justify-between pl-5 pr-3">
                 {logo}
@@ -426,7 +426,7 @@ export default function ClassShell({
         )}
 
         <div className="lg:pl-64">
-          <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
+          <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
             <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
               <div className="flex min-w-0 items-center gap-3">
                 <button
@@ -463,7 +463,7 @@ export default function ClassShell({
                   >
                     <Avatar userId={user.id} name={user.fullName} avatar={picture.avatar} size={38} />
                     <span className="hidden text-left sm:block">
-                      <span className="block max-w-[11rem] truncate text-sm font-bold leading-tight">{user.fullName}</span>
+                      <span className="block max-w-44 truncate text-sm font-bold leading-tight">{user.fullName}</span>
                       <span className="block text-xs text-slate-500">{ROLE_LABEL[user.role]}</span>
                     </span>
                   </Link>

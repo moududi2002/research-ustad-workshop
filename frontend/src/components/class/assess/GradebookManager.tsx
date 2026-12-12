@@ -87,13 +87,13 @@ export default function GradebookManager() {
                 <th className="sticky left-0 bg-[#F5F8FB] px-4 py-3">Student</th>
                 {data.exams.map((exam) => (
                   <th key={exam.id} className="px-3 py-3" title={exam.title}>
-                    <span className="block max-w-[8rem] truncate">{exam.title}</span>
+                    <span className="block max-w-32 truncate">{exam.title}</span>
                     <span className="font-medium normal-case text-slate-400">Exam /{exam.totalMarks}</span>
                   </th>
                 ))}
                 {data.assignments.map((assignment) => (
                   <th key={assignment.id} className="px-3 py-3" title={assignment.title}>
-                    <span className="block max-w-[8rem] truncate">{assignment.title}</span>
+                    <span className="block max-w-32 truncate">{assignment.title}</span>
                     <span className="font-medium normal-case text-slate-400">Task /{assignment.maxMarks}</span>
                   </th>
                 ))}

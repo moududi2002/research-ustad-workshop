@@ -131,7 +131,7 @@ export default function ForumPage() {
                 setPage(1);
                 go(e.target.value);
               }}
-              className="max-w-[18rem] rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold outline-none"
+              className="max-w-[18rem] rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold outline-hidden"
             >
               {batches.map((b) => (
                 <option key={b.id} value={b.id}>{b.code} · {b.courseTitle}</option>
@@ -192,7 +192,7 @@ export default function ForumPage() {
               maxLength={80}
               placeholder="Search threads"
               aria-label="Search threads"
-              className="w-56 rounded-xl border border-slate-200 py-2.5 pl-9 pr-3 text-sm outline-none focus:border-[#3A5A78]"
+              className="w-56 rounded-xl border border-slate-200 py-2.5 pl-9 pr-3 text-sm outline-hidden focus:border-[#3A5A78]"
             />
           </label>
         </div>
@@ -218,8 +218,8 @@ export default function ForumPage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <ThreadFlags pinned={thread.pinned} locked={thread.locked} resolved={thread.resolved} />
                 </div>
-                <p className="mt-1 break-words font-bold text-slate-900">{thread.title}</p>
-                <p className="mt-1 line-clamp-2 break-words text-sm text-slate-500">{thread.body}</p>
+                <p className="mt-1 wrap-break-word font-bold text-slate-900">{thread.title}</p>
+                <p className="mt-1 line-clamp-2 wrap-break-word text-sm text-slate-500">{thread.body}</p>
                 <p className="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-500">
                   <span className="font-semibold text-slate-700">{thread.authorName}</span>
                   <RoleBadge role={thread.authorRole} />

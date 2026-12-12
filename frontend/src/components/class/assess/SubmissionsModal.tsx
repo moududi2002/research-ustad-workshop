@@ -166,11 +166,11 @@ function GradeRow({
             <div className="grid gap-3 sm:grid-cols-[7rem_1fr_auto] sm:items-end">
               <label className="block">
                 <span className="mb-1 block text-xs font-semibold text-slate-600">Marks (0-{maxMarks})</span>
-                <input type="number" min={0} max={maxMarks} value={marks} onChange={(e) => setMarks(e.target.value)} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-[#3A5A78]" />
+                <input type="number" min={0} max={maxMarks} value={marks} onChange={(e) => setMarks(e.target.value)} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-hidden focus:border-[#3A5A78]" />
               </label>
               <label className="block">
                 <span className="mb-1 block text-xs font-semibold text-slate-600">Feedback (shown to the student)</span>
-                <input maxLength={1000} value={feedback} onChange={(e) => setFeedback(e.target.value)} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-[#3A5A78]" />
+                <input maxLength={1000} value={feedback} onChange={(e) => setFeedback(e.target.value)} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-hidden focus:border-[#3A5A78]" />
               </label>
               <button type="button" onClick={() => void save()} disabled={saving} className="rounded-xl bg-[#3A5A78] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#263D55] disabled:opacity-60">
                 {saving ? 'Saving...' : row.marks === null ? 'Give marks' : 'Update'}
@@ -188,7 +188,7 @@ function GradeRow({
             <div className="space-y-2 rounded-xl border border-rose-200 bg-rose-50/60 p-3">
               <label className="block">
                 <span className="mb-1 block text-xs font-semibold text-rose-800">What should {row.fullName} change?</span>
-                <textarea rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} className="w-full rounded-xl border border-rose-200 bg-white px-3 py-2 text-sm outline-none focus:border-rose-400" />
+                <textarea rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} className="w-full rounded-xl border border-rose-200 bg-white px-3 py-2 text-sm outline-hidden focus:border-rose-400" />
               </label>
               <p className="text-[11px] text-rose-700">
                 {row.marks !== null ? 'The marks you gave will be removed. ' : ''}The student can send a new version, even after the due date.
@@ -269,7 +269,7 @@ export default function SubmissionsModal({
             </p>
             <div className="flex gap-1 rounded-xl bg-slate-100 p-1 text-xs font-bold">
               {(['all', 'todo', 'missing'] as const).map((key) => (
-                <button key={key} type="button" onClick={() => setFilter(key)} className={`rounded-lg px-3 py-1.5 ${filter === key ? 'bg-white text-[#263D55] shadow-sm' : 'text-slate-500'}`}>
+                <button key={key} type="button" onClick={() => setFilter(key)} className={`rounded-lg px-3 py-1.5 ${filter === key ? 'bg-white text-[#263D55] shadow-xs' : 'text-slate-500'}`}>
                   {key === 'all' ? 'All' : key === 'todo' ? 'To grade' : 'Not submitted'}
                 </button>
               ))}

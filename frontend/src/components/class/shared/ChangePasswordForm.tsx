@@ -15,7 +15,7 @@ import { useClassUser } from './ClassGuard';
 import { dashboardPath } from './classRoles';
 
 const inputClass =
-  'w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#3A5A78] focus:ring-4 focus:ring-[#3A5A78]/10';
+  'w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm text-slate-900 outline-hidden transition placeholder:text-slate-400 focus:border-[#3A5A78] focus:ring-4 focus:ring-[#3A5A78]/10';
 
 export default function ChangePasswordForm() {
   const user = useClassUser();

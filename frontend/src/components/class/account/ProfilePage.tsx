@@ -34,7 +34,7 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="grid gap-0.5 py-3 sm:grid-cols-[180px_1fr] sm:gap-4">
       <dt className="text-xs font-bold uppercase tracking-wider text-slate-400">{label}</dt>
-      <dd className="min-w-0 break-words text-sm font-semibold text-slate-800">{value || <span className="font-normal text-slate-400">-</span>}</dd>
+      <dd className="min-w-0 wrap-break-word text-sm font-semibold text-slate-800">{value || <span className="font-normal text-slate-400">-</span>}</dd>
     </div>
   );
 }
@@ -166,7 +166,7 @@ export default function ProfilePage() {
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-soft sm:p-6">
         <div className="flex flex-col items-center gap-5 text-center sm:flex-row sm:text-left">
           <div className="relative">
-            <Avatar userId={profile.id} name={d.fullName} avatar={profile.avatar} size={112} className="!ring-4 !ring-[#F0C9BE]" />
+            <Avatar userId={profile.id} name={d.fullName} avatar={profile.avatar} size={112} className="ring-4! ring-[#F0C9BE]!" />
             {busyPhoto && (
               <span className="absolute inset-0 grid place-items-center rounded-full bg-white/70">
                 <FiRefreshCw className="animate-spin text-[#3A5A78]" aria-hidden="true" />
@@ -222,7 +222,7 @@ export default function ProfilePage() {
               maxLength={profile.nicknameMax + 10}
               placeholder="For example: Rahim bhai"
               autoComplete="off"
-              className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none focus:border-[#3A5A78] focus:ring-2 focus:ring-[#3A5A78]/20"
+              className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-hidden focus:border-[#3A5A78] focus:ring-2 focus:ring-[#3A5A78]/20"
             />
             <p className={`mt-1 text-xs ${nickProblem ? 'font-semibold text-red-600' : 'text-slate-400'}`}>
               {nickProblem || `${nick.length}/${profile.nicknameMax}`}

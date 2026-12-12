@@ -160,7 +160,7 @@ export default function BackupManager() {
         <div role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
           <p className="font-bold">Backups are not set up yet.</p>
           <p className="mt-1">
-            Every backup is encrypted. Add a secret key to the server <code className="rounded bg-white px-1.5 py-0.5 font-mono text-xs">.env</code> file and restart the server:
+            Every backup is encrypted. Add a secret key to the server <code className="rounded-sm bg-white px-1.5 py-0.5 font-mono text-xs">.env</code> file and restart the server:
           </p>
           <pre className="mt-3 overflow-x-auto rounded-xl bg-white p-3 font-mono text-xs text-slate-800">CLASS_BACKUP_KEY=choose-a-long-random-secret-of-20+-characters</pre>
           <p className="mt-3">

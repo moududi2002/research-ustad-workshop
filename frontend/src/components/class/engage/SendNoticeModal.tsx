@@ -148,7 +148,7 @@ export default function SendNoticeModal({
     >
       <ErrorBox message={error} />
 
-      <p className="break-words font-display text-lg font-extrabold text-[#263D55]">{noticeTitle}</p>
+      <p className="wrap-break-word font-display text-lg font-extrabold text-[#263D55]">{noticeTitle}</p>
 
       {!info && !error && (
         <p className="flex items-center gap-2 text-sm text-slate-500">
@@ -175,14 +175,14 @@ export default function SendNoticeModal({
           <fieldset className="space-y-3" disabled={!info.sendable}>
             <legend className="mb-1 text-sm font-semibold text-slate-700">Send through</legend>
 
-            <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-4 has-[:checked]:border-[#3A5A78] has-[:checked]:bg-[#F5F8FB]">
+            <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-4 has-checked:border-[#3A5A78] has-checked:bg-[#F5F8FB]">
               <input type="checkbox" checked={email} onChange={(e) => setEmail(e.target.checked)} className="h-4 w-4 accent-[#3A5A78]" />
               <FiMail aria-hidden="true" className="text-[#3A5A78]" />
               <span className="text-sm font-semibold text-slate-800">Email</span>
             </label>
 
             <label
-              className={`flex items-center gap-3 rounded-xl border border-slate-200 p-4 has-[:checked]:border-[#3A5A78] has-[:checked]:bg-[#F5F8FB] ${
+              className={`flex items-center gap-3 rounded-xl border border-slate-200 p-4 has-checked:border-[#3A5A78] has-checked:bg-[#F5F8FB] ${
                 info.canSms ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'
               }`}
             >
@@ -227,7 +227,7 @@ export default function SendNoticeModal({
               <p className="text-sm font-bold text-red-700">Could not be delivered</p>
               <ul className="space-y-1 text-xs text-red-700">
                 {info.failed.map((row) => (
-                  <li key={row.id} className="break-words">
+                  <li key={row.id} className="wrap-break-word">
                     <strong>{row.name}</strong> · {row.channel.toUpperCase()} · {row.error}
                   </li>
                 ))}

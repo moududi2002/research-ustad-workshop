@@ -401,7 +401,7 @@ function RecipientsSection({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search name, phone, university, registration ID…"
-            className="mb-3 w-full rounded-xl border border-ink-200 px-4 py-3 text-sm outline-none focus:border-primary-500"
+            className="mb-3 w-full rounded-xl border border-ink-200 px-4 py-3 text-sm outline-hidden focus:border-primary-500"
           />
           <div className="mb-3 flex gap-2">
             <button
@@ -472,7 +472,7 @@ function RecipientsSection({
           onChange={(e) => setManualNumbers(e.target.value)}
           rows={8}
           placeholder={'017XXXXXXXX\n88018XXXXXXXX\n+88019XXXXXXXX'}
-          className="w-full rounded-xl border border-ink-200 p-4 text-sm outline-none focus:border-primary-500"
+          className="w-full rounded-xl border border-ink-200 p-4 text-sm outline-hidden focus:border-primary-500"
         />
       )}
     </section>
@@ -508,7 +508,7 @@ function ComposeSection({
         rows={8}
         maxLength={2000}
         placeholder="Type your SMS…"
-        className="w-full rounded-xl border border-ink-200 p-4 text-sm outline-none focus:border-primary-500"
+        className="w-full rounded-xl border border-ink-200 p-4 text-sm outline-hidden focus:border-primary-500"
       />
 
       <div className="mt-2 flex justify-between text-xs text-ink-500">
@@ -523,7 +523,7 @@ function ComposeSection({
         <p className="mb-2 text-xs font-bold uppercase tracking-wide text-ink-500">
           Preview
         </p>
-        <p className="whitespace-pre-wrap break-words text-sm text-ink-800">
+        <p className="whitespace-pre-wrap wrap-break-word text-sm text-ink-800">
           {previewMessage}
         </p>
       </div>
@@ -724,7 +724,7 @@ function HistoryRow({
           {record.recipientName || 'Manual recipient'}
         </p>
         <p className="text-xs text-ink-500">{record.phone}</p>
-        <p className="mt-1 max-w-xs whitespace-pre-wrap break-words text-xs text-ink-500">
+        <p className="mt-1 max-w-xs whitespace-pre-wrap wrap-break-word text-xs text-ink-500">
           {record.message}
         </p>
       </td>
@@ -747,7 +747,7 @@ function HistoryRow({
 
       <td className="p-3">{record.smsCount}</td>
 
-      <td className="max-w-xs break-words p-3 text-xs text-red-700">
+      <td className="max-w-xs wrap-break-word p-3 text-xs text-red-700">
         {record.error || '—'}
       </td>
 

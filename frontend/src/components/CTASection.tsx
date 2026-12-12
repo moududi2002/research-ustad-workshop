@@ -5,10 +5,10 @@ import { HiOutlineSparkles } from 'react-icons/hi2';
 
 export default function CTASection() {
   return (
-    <section className="bg-gradient-to-br from-primary-600 to-primary-800 py-20 sm:py-24">
+    <section className="bg-linear-to-br from-primary-600 to-primary-800 py-20 sm:py-24">
       <div className="container-custom">
         <div className="mx-auto max-w-3xl text-center">
-          <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-xs font-semibold text-white backdrop-blur">
+          <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-xs font-semibold text-white backdrop-blur-sm">
             <HiOutlineSparkles className="h-4 w-4" />
             Limited Seats Available
           </div>
@@ -17,7 +17,7 @@ export default function CTASection() {
             Ready to Start Your Research Journey?
           </h2>
 
-          <p className="mt-4 text-base leading-relaxed text-primary-100 sm:text-lg">
+          <p className="mt-4 text-base leading-relaxed text-primary-100 sm:text-lg sm:leading-7">
             Join hundreds of students and researchers for our Grand Opening
             Workshop. Registration is completely free.
           </p>
@@ -30,7 +30,7 @@ export default function CTASection() {
               Register Now
               <FiArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
             </Link>
-            <div className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-5 py-4 text-sm font-semibold text-white backdrop-blur">
+            <div className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-5 py-4 text-sm font-semibold text-white backdrop-blur-sm">
               <FiCalendar className="h-4 w-4" />
               17 October 2026
             </div>

@@ -176,7 +176,7 @@ export default function GatewayChargesModal() {
                 setOpen(false);
               }
             }}
-            className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/75 p-3 backdrop-blur-sm sm:p-6"
+            className="fixed inset-0 z-9999 flex items-center justify-center bg-slate-950/75 p-3 backdrop-blur-xs sm:p-6"
           >
             <div
               ref={dialogRef}
@@ -186,7 +186,7 @@ export default function GatewayChargesModal() {
               className="flex w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl"
               style={{ maxHeight: '90dvh' }}
             >
-              <div className="shrink-0 bg-gradient-to-r from-indigo-950 via-indigo-800 to-violet-700 px-5 py-6 text-white sm:px-8">
+              <div className="shrink-0 bg-linear-to-r from-indigo-950 via-indigo-800 to-violet-700 px-5 py-6 text-white sm:px-8">
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex items-start gap-3">
                     <div className="rounded-2xl bg-white/15 p-3">
@@ -205,7 +205,7 @@ export default function GatewayChargesModal() {
                         Payment Gateway Charges
                       </h2>
 
-                      <p className="mt-2 text-xs leading-6 text-indigo-100 sm:text-sm">
+                      <p className="mt-2 text-xs leading-6 text-indigo-100 sm:text-sm sm:leading-5">
                         Approximate charges when paid by the customer
                       </p>
                     </div>

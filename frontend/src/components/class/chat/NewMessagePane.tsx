@@ -97,7 +97,7 @@ export default function NewMessagePane({
                 onChange={(event) => setQ(event.target.value)}
                 maxLength={60}
                 placeholder="Search by name"
-                className="w-full rounded-xl border border-slate-200 py-2.5 pl-10 pr-3 text-sm outline-none focus:border-[#3A5A78] focus:ring-2 focus:ring-[#3A5A78]/20"
+                className="w-full rounded-xl border border-slate-200 py-2.5 pl-10 pr-3 text-sm outline-hidden focus:border-[#3A5A78] focus:ring-2 focus:ring-[#3A5A78]/20"
               />
             </label>
             {needsSearch && q.trim().length < 2 && (
