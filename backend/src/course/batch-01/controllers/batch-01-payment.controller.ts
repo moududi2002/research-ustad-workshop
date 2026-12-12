@@ -15,6 +15,7 @@ import {
 } from '@nestjs/common';
 
 import { Request, Response } from 'express';
+import { allowedOrigins } from '../../../common/allowed-origins';
 
 import { Batch01PaymentService } from '../services/batch-01-payment.service';
 import { Batch01ConfirmationService } from '../services/batch-01-confirmation.service';
@@ -41,11 +42,7 @@ export class Batch01PaymentController {
     // unexpected browser origins.
     const origin = req.headers.origin;
 
-    if (
-      origin &&
-      origin !== 'https://workshop.researchustad.org' &&
-      origin !== 'http://localhost:3000'
-    ) {
+    if (origin && !allowedOrigins().includes(origin)) {
       throw new ForbiddenException('Invalid request origin');
     }
 

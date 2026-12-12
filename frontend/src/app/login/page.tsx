@@ -27,8 +27,9 @@ const TEXT: Record<'student' | 'teacher' | 'admin', { eyebrow: string; title: st
   },
 };
 
-export default function LoginPage({ searchParams }: { searchParams?: { as?: string | string[] } }) {
-  const raw = Array.isArray(searchParams?.as) ? searchParams?.as[0] : searchParams?.as;
+export default async function LoginPage({ searchParams }: { searchParams?: Promise<{ as?: string | string[] }> }) {
+  const query = (await searchParams) ?? {};
+  const raw = Array.isArray(query.as) ? query.as[0] : query.as;
   const portal: LoginPortal = raw === 'teacher' || raw === 'admin' || raw === 'student' ? raw : undefined;
   const text = TEXT[portal ?? 'student'];
 

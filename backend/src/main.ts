@@ -6,6 +6,7 @@ import { ConfigService } from '@nestjs/config';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
+import { allowedOrigins } from './common/allowed-origins';
 
 import { Request, Response, NextFunction } from 'express';
 
@@ -73,10 +74,7 @@ async function bootstrap() {
       if (req.method === 'POST') {
         const origin = req.headers.origin;
 
-        if (
-          origin !== 'https://workshop.researchustad.org' &&
-          origin !== 'http://localhost:3000'
-        ) {
+        if (!origin || !allowedOrigins().includes(origin)) {
           return res.status(403).json({
             message: 'Invalid request origin',
           });
@@ -92,10 +90,8 @@ async function bootstrap() {
 
 
   app.enableCors({
-    origin: [
-      'http://localhost:3000',
-      'https://workshop.researchustad.org',
-    ],
+    // Local development addresses only outside production.
+    origin: allowedOrigins(),
     credentials: true, // Required to send/receive HttpOnly cookies
   });
 

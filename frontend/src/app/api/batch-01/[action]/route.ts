@@ -90,16 +90,16 @@ const ACTIONS: Record<string, ActionConfig> = {
 };
 
 type RouteContext = {
-  params: {
+  params: Promise<{
     action: string;
-  };
+  }>;
 };
 
 async function handleRequest(
   request: NextRequest,
   context: RouteContext,
 ) {
-  const action = context.params.action;
+  const { action } = await context.params;
   const config = ACTIONS[action];
 
   if (!config || config.method !== request.method) {

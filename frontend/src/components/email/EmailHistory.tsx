@@ -2,7 +2,7 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type JSX } from 'react';
 import { FiClock, FiCheckCircle, FiAlertCircle, FiXCircle } from 'react-icons/fi';
 import { getCampaignHistory, type Campaign } from '@/lib/emailApi';
 

@@ -1,5 +1,7 @@
 // backend/src/class/config/class.constants.ts
 
+import { allowedOrigins } from '../../common/allowed-origins';
+
 export const CLASS_COLLECTIONS = {
   users: 'class_users',
   otps: 'class_otps',
@@ -43,10 +45,10 @@ export const CLASS_ROLES = [
 
 export type ClassRole = (typeof CLASS_ROLES)[number];
 
-export const CLASS_ALLOWED_ORIGINS = [
-  'https://workshop.researchustad.org',
-  'http://localhost:3000',
-];
+// Local development addresses count only outside production.
+export const CLASS_ALLOWED_ORIGINS = allowedOrigins().filter(
+  (origin) => origin !== 'http://localhost:3003',
+);
 
 export const CLASS_SESSION_SECONDS = 8 * 60 * 60;
 

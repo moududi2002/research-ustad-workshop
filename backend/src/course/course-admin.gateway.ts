@@ -7,17 +7,14 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { Namespace, Socket } from 'socket.io';
 import { AuthService } from '../auth/auth.service';
+import { allowedOrigins } from '../common/allowed-origins';
 
 const ADMIN_ROOM = 'course-admin-authorized';
 
 @WebSocketGateway({
   namespace: '/course-admin',
   cors: {
-    origin: [
-      'https://workshop.researchustad.org',
-      'http://localhost:3000',
-      'http://localhost:3003',
-    ],
+    origin: allowedOrigins(),
     credentials: true,
   },
 })
@@ -56,13 +53,7 @@ export class CourseAdminGateway
     try {
       const origin = client.handshake.headers.origin;
 
-      const allowedOrigins = [
-        'https://workshop.researchustad.org',
-        'http://localhost:3000',
-        'http://localhost:3003',
-      ];
-
-      if (!origin || !allowedOrigins.includes(origin)) {
+      if (!origin || !allowedOrigins().includes(origin)) {
         client.disconnect(true);
         return;
       }

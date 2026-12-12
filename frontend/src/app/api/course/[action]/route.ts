@@ -76,7 +76,7 @@ const ACTIONS: Record<string, {
 };
 
 type RouteContext = {
-  params: { action: string };
+  params: Promise<{ action: string }>;
 };
 
 function setSessionCookie(
@@ -96,7 +96,7 @@ async function handleRequest(
   request: NextRequest,
   context: RouteContext,
 ) {
-  const action = context.params.action;
+  const { action } = await context.params;
   const config = ACTIONS[action];
 
   if (!config || request.method !== config.method) {

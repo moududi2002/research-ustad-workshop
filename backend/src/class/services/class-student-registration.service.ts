@@ -218,20 +218,32 @@ export class ClassStudentRegistrationService {
     const student = await this.findStudent(studentIdInput);
     const studentId = student.studentId;
     const otps = this.db.otps();
-    const record = await otps.findOne({ studentId });
+    // One atomic step takes one attempt, so many parallel guesses cannot
+    // slip past the limit.
+    const record = await otps.findOneAndUpdate(
+      {
+        studentId,
+        expiresAt: { $gt: new Date() },
+        attempts: { $lt: OTP_MAX_ATTEMPTS },
+      },
+      { $inc: { attempts: 1 } },
+      { returnDocument: 'after' },
+    );
 
-    if (!record || record.expiresAt.getTime() < Date.now()) {
+    if (!record) {
+      const used = await otps.findOne({ studentId });
+
+      if (used && used.expiresAt.getTime() >= Date.now() && used.attempts >= OTP_MAX_ATTEMPTS) {
+        await otps.deleteOne({ studentId });
+
+        throw new HttpException(
+          'Too many wrong attempts. Please request a new code.',
+          HttpStatus.TOO_MANY_REQUESTS,
+        );
+      }
+
       throw new BadRequestException(
         'The code has expired. Please request a new one.',
-      );
-    }
-
-    if (record.attempts >= OTP_MAX_ATTEMPTS) {
-      await otps.deleteOne({ studentId });
-
-      throw new HttpException(
-        'Too many wrong attempts. Please request a new code.',
-        HttpStatus.TOO_MANY_REQUESTS,
       );
     }
 
@@ -243,9 +255,8 @@ export class ClassStudentRegistrationService {
       timingSafeEqual(expected, actual);
 
     if (!matches) {
-      await otps.updateOne({ studentId }, { $inc: { attempts: 1 } });
-
-      const left = OTP_MAX_ATTEMPTS - record.attempts - 1;
+      // The attempt was already counted above.
+      const left = OTP_MAX_ATTEMPTS - record.attempts;
 
       throw new BadRequestException(
         left > 0

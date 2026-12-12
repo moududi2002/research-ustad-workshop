@@ -1,13 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { use, useEffect, useState } from 'react';
 import Link from 'next/link';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { getVerification, type VerificationResult } from '@/lib/certificateApi';
 
-export default function CertificateVerificationResult({ params }: { params: { id: string } }) {
-  const id = decodeURIComponent(params.id);
+export default function CertificateVerificationResult({ params }: { params: Promise<{ id: string }> }) {
+  const id = decodeURIComponent(use(params).id);
   const [data, setData] = useState<VerificationResult | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);

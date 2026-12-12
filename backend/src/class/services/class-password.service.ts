@@ -213,17 +213,31 @@ export class ClassPasswordService {
     if (!user || user.status !== 'active') throw invalid;
 
     const resets = this.db.passwordResets();
-    const record = await resets.findOne({ userId: user._id });
+    // One atomic step takes one attempt, so many parallel guesses cannot
+    // slip past the limit.
+    const record = await resets.findOneAndUpdate(
+      {
+        userId: user._id,
+        expiresAt: { $gt: new Date() },
+        attempts: { $lt: CODE_MAX_ATTEMPTS },
+      },
+      { $inc: { attempts: 1 } },
+      { returnDocument: 'after' },
+    );
 
-    if (!record || record.expiresAt.getTime() < Date.now()) throw invalid;
+    if (!record) {
+      const used = await resets.findOne({ userId: user._id });
 
-    if (record.attempts >= CODE_MAX_ATTEMPTS) {
-      await resets.deleteOne({ userId: user._id });
+      if (used && used.expiresAt.getTime() >= Date.now() && used.attempts >= CODE_MAX_ATTEMPTS) {
+        await resets.deleteOne({ userId: user._id });
 
-      throw new HttpException(
-        'Too many wrong attempts. Please request a new code.',
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
+        throw new HttpException(
+          'Too many wrong attempts. Please request a new code.',
+          HttpStatus.TOO_MANY_REQUESTS,
+        );
+      }
+
+      throw invalid;
     }
 
     const expected = Buffer.from(record.codeHash, 'hex');
@@ -235,14 +249,7 @@ export class ClassPasswordService {
     const matches =
       expected.length === actual.length && timingSafeEqual(expected, actual);
 
-    if (!matches) {
-      await resets.updateOne(
-        { userId: user._id },
-        { $inc: { attempts: 1 } },
-      );
-
-      throw invalid;
-    }
+    if (!matches) throw invalid;
 
     // The code is right: now check the new password.
     this.assertNewPassword(newPassword, confirmPassword);

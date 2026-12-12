@@ -26,6 +26,7 @@ import {
   ForgotPasswordResetDto,
 } from '../dto/class-auth.dto';
 import { ClassAuthService } from '../services/class-auth.service';
+import { throttle } from '../utils/rate-limit';
 import { ClassPasswordService } from '../services/class-password.service';
 import { ClassSessionUser } from '../types/class.types';
 
@@ -52,6 +53,17 @@ export class ClassAuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
+    // Many tries from one address (also across many accounts) are slowed
+    // down, on top of the lock of a single account.
+    const ip = ipOf(req);
+
+    throttle(`class:login:ip:${ip}`, 120, 10 * 60 * 1000);
+    throttle(
+      `class:login:id:${ip}:${String(dto.identifier).trim().toLowerCase().slice(0, 100)}`,
+      15,
+      10 * 60 * 1000,
+    );
+
     const { token, user } = await this.auth.login(
       dto.identifier,
       dto.password,
