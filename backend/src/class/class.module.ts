@@ -42,6 +42,8 @@ import { ClassDevicesController } from './controllers/class-devices.controller';
 import { ClassLearningController } from './controllers/class-learning.controller';
 import { ClassResourcesController } from './controllers/class-resources.controller';
 import { ClassScheduleController } from './controllers/class-schedule.controller';
+import { ClassClassroomController } from './controllers/class-classroom.controller';
+import { ClassClassroomService } from './services/class-classroom.service';
 import { ClassStudentRegistrationController } from './controllers/class-student-registration.controller';
 import { ClassDatabaseService } from './database/class-database.service';
 import { ClassAssignmentsService } from './services/class-assignments.service';
@@ -114,6 +116,7 @@ import { ClassUsersService } from './services/class-users.service';
     ClassAcademicController,
     ClassLearningController,
     ClassScheduleController,
+    ClassClassroomController,
     ClassResourcesController,
     ClassFilesController,
     ClassAssessController,
@@ -138,6 +141,7 @@ import { ClassUsersService } from './services/class-users.service';
     ClassDatabaseService,
     ClassAuditService,
     ClassAuthService,
+    ClassClassroomService,
     ClassDevicesService,
     ClassChatService,
     ClassProfileService,

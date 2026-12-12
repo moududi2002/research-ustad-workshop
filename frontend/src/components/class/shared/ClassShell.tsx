@@ -40,6 +40,7 @@ import {
   FiUserCheck,
   FiUsers,
   FiX,
+  FiSliders,
 } from 'react-icons/fi';
 
 import { classLogout } from '@/lib/class/classApi';
@@ -68,6 +69,8 @@ const ICONS: Record<string, IconType> = {
   Dashboard: FiHome,
   'My Courses': FiBookOpen,
   'My Classes': FiBookOpen,
+  Classroom: FiMonitor,
+  'Classroom Management': FiSliders,
   Courses: FiBookOpen,
   Programs: FiLayers,
   Enrollments: FiUserCheck,
@@ -93,6 +96,8 @@ const ICONS: Record<string, IconType> = {
 const GROUPS: Record<string, string> = {
   Dashboard: 'Main',
   'My Classes': 'Main',
+  Classroom: 'Main',
+  'Classroom Management': 'Academics',
   Courses: 'Academics',
   Programs: 'Academics',
   Enrollments: 'Academics',

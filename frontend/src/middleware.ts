@@ -39,9 +39,21 @@ export function middleware(request: NextRequest) {
     }
   }
 
+  // Classroom slides (Research Foundation Course): LMS login needed, except
+  // the pages students open from the QR codes (join / activity-N) and the
+  // downloadable files. What each user may open is checked on the server.
+  if (pathname === '/fc-batch01' || pathname.startsWith('/fc-batch01/')) {
+    const isPublic =
+      /^\/fc-batch01\/class-\d{2}\/(join|activity-\d+)(\/|$)/.test(pathname) ||
+      /\.[a-z0-9]+$/i.test(pathname);
+    if (!isPublic && !request.cookies.get('class_token')?.value) {
+      return NextResponse.redirect(new URL('/login', request.url));
+    }
+  }
+
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ['/admin/:path*', '/class/:path*'],
+  matcher: ['/admin/:path*', '/class/:path*', '/fc-batch01', '/fc-batch01/:path*'],
 };

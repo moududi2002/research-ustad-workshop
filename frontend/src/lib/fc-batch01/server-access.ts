@@ -1,0 +1,63 @@
+// src/lib/fc-batch01/server-access.ts
+//
+// Server-side access check of the classroom pages. Asks the LMS backend
+// (with the visitor's class_token cookie) what this user may do:
+//   GET /api/class/classroom/fc-batch01
+// Pages call it before rendering, so locked slides never reach the browser.
+
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
+
+export interface ClassroomClassAccess {
+  number: number;
+  slug: string;
+  sessionId: string | null;
+  title: string | null;
+  startsAt: string | null;
+  endsAt: string | null;
+  status: string | null;
+  finished: boolean;
+  teachers: string[];
+  canOpen: boolean;
+  canDownload: boolean;
+}
+
+export interface ClassroomCourseAccess {
+  key: string;
+  title: string;
+  role: 'super_admin' | 'admin' | 'teacher' | 'student';
+  canPresent: boolean;
+  classes: ClassroomClassAccess[];
+}
+
+// The LMS backend as seen from the Next.js server (same machine in production).
+const lmsUrl = () =>
+  (process.env.LMS_INTERNAL_API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000').replace(/\/$/, '');
+
+export async function getCourseAccess(): Promise<ClassroomCourseAccess> {
+  const token = (await cookies()).get('class_token')?.value;
+  if (!token) redirect('/login');
+
+  const res = await fetch(`${lmsUrl()}/api/class/classroom/fc-batch01`, {
+    headers: { Cookie: `class_token=${encodeURIComponent(token)}`, Accept: 'application/json' },
+    cache: 'no-store',
+  });
+
+  if (res.status === 401) redirect('/login');
+  if (res.status === 403) {
+    const body = (await res.json().catch(() => null)) as { code?: string } | null;
+    redirect(body?.code === 'PASSWORD_CHANGE_REQUIRED' ? '/class/change-password' : '/class/classroom');
+  }
+  if (res.status === 404) redirect('/class/classroom');
+  if (!res.ok) throw new Error(`Classroom access check failed (${res.status})`);
+
+  return (await res.json()) as ClassroomCourseAccess;
+}
+
+/** The class of this page, or back to the course page when not allowed. */
+export async function requireClass(slug: string, need: 'open' | 'download') {
+  const access = await getCourseAccess();
+  const cls = access.classes.find((c) => c.slug === slug);
+  if (!cls || !(need === 'open' ? cls.canOpen : cls.canDownload)) redirect('/fc-batch01');
+  return { access, cls };
+}

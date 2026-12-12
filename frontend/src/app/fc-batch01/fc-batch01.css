@@ -1,0 +1,218 @@
+/* src/app/fc-batch01/fc-batch01.css
+   Look of the classroom pages — the base styles of the old class site,
+   limited to the .ru-classroom wrapper so the rest of the LMS keeps its own. */
+
+/* ---------------- Design tokens: light (default) ---------------- */
+.ru-classroom {
+  --background: 250 250 249;
+  --surface: 255 255 255;
+  --surface-muted: 245 245 244;
+  --border: 231 229 228;
+  --foreground: 28 25 23;
+  --foreground-muted: 87 83 78;
+  --foreground-subtle: 120 113 108;
+  --accent: 15 118 110;
+  --accent-hover: 17 94 89;
+  --accent-soft: 240 253 250;
+  --highlight: 180 83 9;
+  --danger: 185 28 28;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-lora), ui-serif, Georgia, serif;
+
+  /* was the <body> of the class site; isolate so decorations drawn with a
+     negative z-index stay above this background, as they did above <body> */
+  isolation: isolate;
+  background-color: rgb(var(--background));
+  color: rgb(var(--foreground));
+  font-family: var(--font-sans);
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  transition: background-color 0.25s ease, color 0.25s ease;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ---------------- Design tokens: dark ---------------- */
+.ru-classroom.dark {
+  --background: 12 10 9;
+  --surface: 24 24 27;
+  --surface-muted: 39 39 42;
+  --border: 63 63 70;
+  --foreground: 244 244 245;
+  --foreground-muted: 161 161 170;
+  --foreground-subtle: 113 113 122;
+  --accent: 45 212 191;
+  --accent-hover: 94 234 212;
+  --accent-soft: 19 78 74;
+  --highlight: 251 191 36;
+  --danger: 248 113 113;
+}
+
+/* ---------------- Base (unlayered, as on the class site) ---------------- */
+.ru-classroom,
+.ru-classroom * {
+  border-color: rgb(var(--border));
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ru-classroom :is(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.ru-classroom :focus-visible {
+  outline: 2px solid rgb(var(--accent));
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.ru-classroom ::-webkit-scrollbar,
+html:has(.ru-classroom)::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+.ru-classroom ::-webkit-scrollbar-track {
+  background: rgb(var(--surface-muted));
+}
+.ru-classroom ::-webkit-scrollbar-thumb {
+  background: rgb(var(--border));
+  border-radius: 999px;
+}
+.ru-classroom ::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--foreground-subtle));
+}
+html:has(.ru-classroom)::-webkit-scrollbar-track {
+  background: rgb(245 245 244);
+}
+html:has(.ru-classroom)::-webkit-scrollbar-thumb {
+  background: rgb(231 229 228);
+  border-radius: 999px;
+}
+html:has(.ru-classroom.dark)::-webkit-scrollbar-track {
+  background: rgb(39 39 42);
+}
+html:has(.ru-classroom.dark)::-webkit-scrollbar-thumb {
+  background: rgb(63 63 70);
+}
+
+html:has(.ru-classroom) {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  background-color: rgb(250 250 249);
+}
+html:has(.ru-classroom.dark) {
+  background-color: rgb(12 10 9);
+}
+
+.ru-classroom .academic-link {
+  color: rgb(var(--accent));
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: color 0.2s ease;
+}
+.ru-classroom .academic-link:hover {
+  color: rgb(var(--accent-hover));
+}
+
+.ru-classroom .slide-container {
+  will-change: transform, opacity;
+}
+
+.ru-classroom:fullscreen,
+.ru-classroom :fullscreen {
+  background: rgb(var(--background));
+}
+
+.ru-classroom [id] {
+  scroll-margin-top: 5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ru-classroom *,
+  .ru-classroom *::before,
+  .ru-classroom *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.ru-classroom :is(img, picture, video, canvas, svg) {
+  max-width: 100%;
+  height: auto;
+}
+
+.ru-classroom :is(button, [role='button']) {
+  touch-action: manipulation;
+}
+
+@media (max-width: 640px) {
+  .ru-classroom .slide-container {
+    scrollbar-gutter: stable;
+  }
+}
+
+/* ---------------- Printable PDF view ---------------- */
+@page {
+  size: 13.333in 7.5in;
+  margin: 0;
+}
+
+@media print {
+  html:has(.ru-classroom),
+  html:has(.ru-classroom) body {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 13.333in;
+    background: white;
+  }
+}
+
+
+.fc-pdf-document {
+  width: 1280px;
+  margin: 0 auto;
+}
+
+.fc-pdf-slide {
+  position: relative;
+  width: 1280px;
+  height: 720px;
+  overflow: hidden;
+  break-after: page;
+  page-break-after: always;
+}
+
+.fc-pdf-slide:last-child {
+  break-after: auto;
+  page-break-after: auto;
+}
+
+@media screen {
+  .fc-pdf-document {
+    padding: 72px 0 48px;
+  }
+  .fc-pdf-slide {
+    margin: 0 auto 28px;
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.12);
+  }
+}
+
+@media print {
+  /* 1280 × 720 px = 13.333in × 7.5in at 96 dpi — matches the global @page size */
+  .fc-print-toolbar {
+    display: none !important;
+  }
+  html,
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
