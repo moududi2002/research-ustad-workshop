@@ -71,13 +71,14 @@ layer(base);
   pointer cursor on buttons, and the v3 placeholder colour (gray-400).
 */
 @layer base {
-  button:not(:disabled),
-  [role='button']:not(:disabled) {
+  /* Not inside the classroom pages: they keep the class site's look. */
+  button:not(:disabled):not(:where(.ru-classroom *)),
+  [role='button']:not(:disabled):not(:where(.ru-classroom *)) {
     cursor: pointer;
   }
 
-  input::placeholder,
-  textarea::placeholder {
+  input:not(:where(.ru-classroom *))::placeholder,
+  textarea:not(:where(.ru-classroom *))::placeholder {
     opacity: 1;
     color: #9ca3af;
   }
@@ -216,4 +217,24 @@ layer(base);
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+/*
+  Classroom (Research Foundation Course slides, /fc-batch01).
+  Colour names of the old class site. Their values are set only inside the
+  .ru-classroom wrapper (src/app/fc-batch01/fc-batch01.css), so the rest of
+  the LMS is not affected.
+*/
+@theme inline {
+  --color-background: rgb(var(--background));
+  --color-surface: rgb(var(--surface));
+  --color-surface-muted: rgb(var(--surface-muted));
+  --color-border: rgb(var(--border));
+  --color-foreground: rgb(var(--foreground));
+  --color-foreground-muted: rgb(var(--foreground-muted));
+  --color-foreground-subtle: rgb(var(--foreground-subtle));
+  --color-accent: rgb(var(--accent));
+  --color-accent-hover: rgb(var(--accent-hover));
+  --color-accent-soft: rgb(var(--accent-soft));
+  --color-highlight: rgb(var(--highlight));
+  --color-danger: rgb(var(--danger));
 }

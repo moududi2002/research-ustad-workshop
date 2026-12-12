@@ -3,7 +3,11 @@
 import type { ClassNavItem } from '../shared/ClassShell';
 
 export function teacherNav(permissions: string[]): ClassNavItem[] {
-  const items: ClassNavItem[] = [{ label: 'My Classes', href: '/class/teacher' }];
+  const items: ClassNavItem[] = [
+    { label: 'My Classes', href: '/class/teacher' },
+    // Slides of the classes this teacher takes.
+    { label: 'Classroom', href: '/class/classroom' },
+  ];
 
   if (permissions.includes('resources.manage')) {
     items.push({ label: 'Resources', href: '/class/teacher/resources' });

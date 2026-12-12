@@ -4,6 +4,7 @@ import type { ClassNavItem } from '../shared/ClassShell';
 
 export const STUDENT_NAV: ClassNavItem[] = [
   { label: 'My Courses', href: '/class/student' },
+  { label: 'Classroom', href: '/class/classroom' },
   { label: 'Performance', href: '/class/student/performance' },
   { label: 'Routine', href: '/class/student/routine' },
   { label: 'Notices', href: '/class/student/notices' },
