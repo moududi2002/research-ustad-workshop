@@ -240,7 +240,7 @@ export default function UsersManager() {
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search name, email, ID..."
                 maxLength={80}
-                className="w-48 rounded-xl border border-slate-200 bg-[#F5F8FB] py-2.5 pl-9 pr-3 text-sm outline-none focus:border-[#3A5A78] sm:w-60"
+                className="w-48 rounded-xl border border-slate-200 bg-[#F5F8FB] py-2.5 pl-9 pr-3 text-sm outline-hidden focus:border-[#3A5A78] sm:w-60"
               />
             </label>
 
@@ -251,7 +251,7 @@ export default function UsersManager() {
                 setStatus(e.target.value);
                 setPage(1);
               }}
-              className="rounded-xl border border-slate-200 bg-[#F5F8FB] px-3 py-2.5 text-sm font-semibold outline-none"
+              className="rounded-xl border border-slate-200 bg-[#F5F8FB] px-3 py-2.5 text-sm font-semibold outline-hidden"
             >
               <option value="all">All statuses</option>
               <option value="active">Active</option>

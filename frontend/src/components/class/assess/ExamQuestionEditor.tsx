@@ -201,7 +201,7 @@ export default function ExamQuestionEditor({
             disabled={locked}
             onChange={(e) => changeType(e.target.value as ExamQuestionType)}
             aria-label={`Question ${index + 1} type`}
-            className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-bold text-[#3A5A78] outline-none"
+            className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-bold text-[#3A5A78] outline-hidden"
           >
             {(Object.keys(QUESTION_TYPE_LABEL) as ExamQuestionType[]).map((type) => (
               <option key={type} value={type}>{QUESTION_TYPE_LABEL[type]}</option>
@@ -364,7 +364,7 @@ export default function ExamQuestionEditor({
         ) : <span />}
         <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
           Marks
-          <input type="number" min={1} max={100} disabled={locked} value={q.marks} onChange={(e) => onChange({ marks: Number(e.target.value) })} className="w-20 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm outline-none" />
+          <input type="number" min={1} max={100} disabled={locked} value={q.marks} onChange={(e) => onChange({ marks: Number(e.target.value) })} className="w-20 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm outline-hidden" />
         </label>
       </div>
     </li>

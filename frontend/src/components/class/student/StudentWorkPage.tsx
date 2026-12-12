@@ -264,7 +264,7 @@ export default function StudentWorkPage() {
             role="tab"
             aria-selected={tab === item.key}
             onClick={() => router.replace(`/class/student/courses/${params.batchId}/work?tab=${item.key}`)}
-            className={`rounded-lg px-4 py-2 ${tab === item.key ? 'bg-white text-[#263D55] shadow-sm' : 'text-slate-500'}`}
+            className={`rounded-lg px-4 py-2 ${tab === item.key ? 'bg-white text-[#263D55] shadow-xs' : 'text-slate-500'}`}
           >
             {item.label}
           </button>

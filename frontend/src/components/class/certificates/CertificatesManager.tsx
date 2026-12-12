@@ -152,7 +152,7 @@ export default function CertificatesManager() {
 
       <div role="tablist" className="inline-flex gap-1 rounded-xl bg-slate-100 p-1 text-sm font-bold">
         {([['students', 'Students'], ['issued', `Issued${issuedCount ? ` (${issuedCount})` : ''}`]] as const).map(([key, label]) => (
-          <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => openTab(key)} className={`rounded-lg px-4 py-2 ${tab === key ? 'bg-white text-[#263D55] shadow-sm' : 'text-slate-500'}`}>
+          <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => openTab(key)} className={`rounded-lg px-4 py-2 ${tab === key ? 'bg-white text-[#263D55] shadow-xs' : 'text-slate-500'}`}>
             {label}
           </button>
         ))}
@@ -177,7 +177,7 @@ export default function CertificatesManager() {
                 value={minAttendance}
                 onChange={(e) => setMinAttendance(e.target.value)}
                 placeholder="e.g. 70"
-                className="mt-1 block w-32 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold outline-none focus:border-[#3A5A78]"
+                className="mt-1 block w-32 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold outline-hidden focus:border-[#3A5A78]"
               />
             </label>
             <button type="button" onClick={selectMatching} className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50">

@@ -47,7 +47,7 @@ export default function VideoPlayer({
 
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute select-none whitespace-nowrap rounded bg-black/20 px-2 py-1 text-[11px] font-semibold text-white/55 sm:text-xs"
+          className="pointer-events-none absolute select-none whitespace-nowrap rounded-sm bg-black/20 px-2 py-1 text-[11px] font-semibold text-white/55 sm:text-xs"
           style={{ animation: 'ru-watermark 40s linear infinite' }}
         >
           {watermark}

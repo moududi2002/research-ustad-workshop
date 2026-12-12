@@ -136,7 +136,7 @@ export default function CourseDetailsPage() {
       </header>
 
       {/* Hero */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-primary-50 via-white to-white pt-28 pb-20 sm:pt-36 sm:pb-28">
+      <section className="relative overflow-hidden bg-linear-to-b from-primary-50 via-white to-white pt-28 pb-20 sm:pt-36 sm:pb-28">
         {/* Decorative background */}
         <div className="absolute inset-0 bg-grid-pattern opacity-40" />
         <div className="absolute -top-24 -right-24 h-96 w-96 rounded-full bg-primary-200/40 blur-3xl" />
@@ -144,12 +144,12 @@ export default function CourseDetailsPage() {
 
         <div className="container-custom relative grid items-center gap-12 lg:grid-cols-12">
           <div className="lg:col-span-8">
-            <span className="inline-flex items-center gap-2 rounded-full border border-primary-200 bg-white px-4 py-1.5 text-xs font-semibold text-primary-700 shadow-sm">
+            <span className="inline-flex items-center gap-2 rounded-full border border-primary-200 bg-white px-4 py-1.5 text-xs font-semibold text-primary-700 shadow-xs">
               <HiOutlineSparkles className="h-4 w-4" />
               Batch 01 · Live Online Learning
             </span>
 
-            <h1 className="mt-7 max-w-4xl font-display text-4xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-5xl lg:text-6xl">
+            <h1 className="mt-7 max-w-4xl font-display text-4xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-5xl lg:text-6xl sm:leading-none lg:leading-none">
               {COURSE_TITLE}
             </h1>
 
@@ -174,7 +174,7 @@ export default function CourseDetailsPage() {
               ].map((item) => (
                 <span
                   key={item}
-                  className="rounded-full border border-primary-200 bg-white px-4 py-2 text-sm font-medium text-primary-700 shadow-sm"
+                  className="rounded-full border border-primary-200 bg-white px-4 py-2 text-sm font-medium text-primary-700 shadow-xs"
                 >
                   {item}
                 </span>
@@ -322,7 +322,7 @@ export default function CourseDetailsPage() {
             return (
               <div
                 key={info.label}
-                className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm"
+                className="rounded-2xl border border-slate-100 bg-white p-6 shadow-xs"
               >
                 <Icon className="h-7 w-7 text-indigo-600" />
                 <p className="mt-5 text-xs font-bold uppercase tracking-wider text-slate-400">
@@ -363,7 +363,7 @@ export default function CourseDetailsPage() {
             {COURSE_MODULES.map((module) => (
               <details
                 key={module.id}
-                className="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm open:border-indigo-200 open:shadow-md"
+                className="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs open:border-indigo-200 open:shadow-md"
                 open={module.id === 1 ? true : undefined}
               >
                 <summary className="flex cursor-pointer list-none items-center gap-4 p-5 sm:p-7">
@@ -378,7 +378,7 @@ export default function CourseDetailsPage() {
                       {String(module.classes[2].number).padStart(2, '0')}
                     </p>
 
-                    <h3 className="mt-2 text-lg font-bold leading-snug sm:text-xl">
+                    <h3 className="mt-2 text-lg font-bold leading-snug sm:text-xl sm:leading-7">
                       {module.title}
                     </h3>
 
@@ -459,7 +459,7 @@ export default function CourseDetailsPage() {
             {COURSE_OUTCOMES.map((outcome, index) => (
               <div
                 key={outcome}
-                className="flex gap-4 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm"
+                className="flex gap-4 rounded-2xl border border-slate-100 bg-white p-5 shadow-xs"
               >
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-sm font-bold text-indigo-700">
                   {String(index + 1).padStart(2, '0')}
@@ -478,7 +478,7 @@ export default function CourseDetailsPage() {
       <Certificate />
 
       {/* Enrollment CTA */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-[#FBCEB1] via-[#fde4d3] to-white py-20 text-slate-900">
+      <section className="relative overflow-hidden bg-linear-to-b from-[#FBCEB1] via-[#fde4d3] to-white py-20 text-slate-900">
           {/* Soft glow accents */}
           <div className="pointer-events-none absolute -top-24 -right-24 h-96 w-96 rounded-full bg-[#FBCEB1]/50 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-24 -left-24 h-96 w-96 rounded-full bg-orange-200/40 blur-3xl" />

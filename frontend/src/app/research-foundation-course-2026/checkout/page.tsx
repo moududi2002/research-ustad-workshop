@@ -413,7 +413,7 @@ export default function Batch01CheckoutPage() {
                         disabled={working || !!registration.couponCode}
                         placeholder="Enter coupon code"
                         maxLength={32}
-                        className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-11 pr-4 text-sm font-semibold uppercase tracking-wide text-slate-900 outline-none transition placeholder:font-normal placeholder:normal-case placeholder:tracking-normal placeholder:text-slate-400 focus:border-[#3A5A78] focus:ring-4 focus:ring-[#3A5A78]/10 disabled:bg-slate-50"
+                        className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-11 pr-4 text-sm font-semibold uppercase tracking-wide text-slate-900 outline-hidden transition placeholder:font-normal placeholder:normal-case placeholder:tracking-normal placeholder:text-slate-400 focus:border-[#3A5A78] focus:ring-4 focus:ring-[#3A5A78]/10 disabled:bg-slate-50"
                       />
                     </div>
 
@@ -751,7 +751,7 @@ export default function Batch01CheckoutPage() {
 
       {/* Mobile payment bar */}
       {isDraft && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 p-3 shadow-[0_-8px_24px_-12px_rgba(38,61,85,0.25)] backdrop-blur lg:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 p-3 shadow-[0_-8px_24px_-12px_rgba(38,61,85,0.25)] backdrop-blur-sm lg:hidden">
           <div className="container-custom flex items-center gap-3">
             <div className="min-w-0">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">

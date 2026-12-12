@@ -164,7 +164,7 @@ export default function ResearchFoundationPage() {
               Research Ustad · Batch-01
             </span>
 
-            <h1 className="mt-7 font-display text-4xl font-extrabold leading-tight sm:text-5xl">
+            <h1 className="mt-7 font-display text-4xl font-extrabold leading-tight sm:text-5xl sm:leading-none">
               Research Foundation Course-2026
             </h1>
 
@@ -223,7 +223,7 @@ export default function ResearchFoundationPage() {
           </div>
           </div>
 
-          <div className="rounded-3xl border border-white/15 bg-white/10 p-7 shadow-2xl backdrop-blur">
+          <div className="rounded-3xl border border-white/15 bg-white/10 p-7 shadow-2xl backdrop-blur-sm">
             <p className="text-sm font-bold uppercase tracking-widest text-[#F0C9BE]">
               Course Investment
             </p>
@@ -311,7 +311,7 @@ export default function ResearchFoundationPage() {
             return (
               <li
                 key={session.number}
-                className="flex gap-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
+                className="flex gap-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
               >
                 <div className="w-14 shrink-0 text-center sm:w-16">
                   <span className="block text-xs font-bold uppercase tracking-widest text-[#3A5A78]">
@@ -365,7 +365,7 @@ export default function ResearchFoundationPage() {
                   <div className="mt-8 text-center">
           <Link
             href={`${BASE}/course-module#schedule`}
-            className="group inline-flex items-center gap-2 rounded-xl border-2 border-[#3A5A78] bg-white px-7 py-3.5 text-sm font-bold text-[#3A5A78] shadow-sm transition hover:bg-[#3A5A78] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3A5A78] focus-visible:ring-offset-2"
+            className="group inline-flex items-center gap-2 rounded-xl border-2 border-[#3A5A78] bg-white px-7 py-3.5 text-sm font-bold text-[#3A5A78] shadow-xs transition hover:bg-[#3A5A78] hover:text-white focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[#3A5A78] focus-visible:ring-offset-2"
           >
             See full schedule, topics and speakers
             <FiArrowRight
@@ -378,10 +378,10 @@ export default function ResearchFoundationPage() {
 
         <div className="mt-12 grid gap-6 md:grid-cols-2">
         {/* What's included */}
-        <div className="group relative overflow-hidden rounded-2xl border border-[#3A5A78]/15 bg-white p-6 shadow-sm hover:shadow-lg motion-safe:transition-[transform,box-shadow] motion-safe:duration-300 motion-safe:hover:-translate-y-1 sm:p-7">
+        <div className="group relative overflow-hidden rounded-2xl border border-[#3A5A78]/15 bg-white p-6 shadow-xs hover:shadow-lg motion-safe:transition-[transform,box-shadow] motion-safe:duration-300 motion-safe:hover:-translate-y-1 sm:p-7">
           <div
             aria-hidden="true"
-            className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#3A5A78] via-[#7895AC] to-[#C99589]"
+            className="absolute inset-x-0 top-0 h-1 bg-linear-to-r from-[#3A5A78] via-[#7895AC] to-[#C99589]"
           />
 
           <div className="flex items-center gap-3">
@@ -431,7 +431,7 @@ export default function ResearchFoundationPage() {
         </div>
 
         {/* Outstanding Research Learner Award */}
-        <div className="group relative isolate flex flex-col justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-[#333456] via-[#334D69] to-[#3A5A78] p-6 text-white shadow-sm hover:shadow-lg motion-safe:transition-[transform,box-shadow] motion-safe:duration-300 motion-safe:hover:-translate-y-1 sm:p-7">
+        <div className="group relative isolate flex flex-col justify-center overflow-hidden rounded-2xl bg-linear-to-br from-[#333456] via-[#334D69] to-[#3A5A78] p-6 text-white shadow-xs hover:shadow-lg motion-safe:transition-[transform,box-shadow] motion-safe:duration-300 motion-safe:hover:-translate-y-1 sm:p-7">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -right-16 -top-16 -z-10 h-52 w-52 rounded-full border border-white/10"
@@ -450,7 +450,7 @@ export default function ResearchFoundationPage() {
             />
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-[-30%] left-0 hidden w-5 -translate-x-10 rotate-[-25deg] bg-white/25 blur-sm motion-safe:block motion-safe:transition-transform motion-safe:duration-700 motion-safe:group-hover:translate-x-24"
+              className="pointer-events-none absolute inset-y-[-30%] left-0 hidden w-5 -translate-x-10 rotate-[-25deg] bg-white/25 blur-xs motion-safe:block motion-safe:transition-transform motion-safe:duration-700 motion-safe:group-hover:translate-x-24"
             />
           </div>
 

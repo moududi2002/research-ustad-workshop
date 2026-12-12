@@ -138,7 +138,7 @@ export default function GroupManager({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-950/60 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-950/60 p-4 backdrop-blur-xs">
       <div className="max-h-[90vh] w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-card">
         <div className="flex items-center justify-between border-b border-ink-100 px-6 py-4">
           <div className="flex items-center gap-2">
@@ -167,19 +167,19 @@ export default function GroupManager({
                 placeholder="Group name (e.g., NITER Participants)"
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
-                className="input-field !py-2.5 !text-sm"
+                className="input-field py-2.5! text-sm!"
               />
               <input
                 type="text"
                 placeholder="Description (optional)"
                 value={newDesc}
                 onChange={(e) => setNewDesc(e.target.value)}
-                className="input-field !py-2.5 !text-sm"
+                className="input-field py-2.5! text-sm!"
               />
               <button
                 onClick={handleCreate}
                 disabled={creating}
-                className="btn-primary w-full !py-2.5 !text-sm"
+                className="btn-primary w-full py-2.5! text-sm!"
               >
                 <FiPlus className="h-4 w-4" />
                 {creating ? 'Creating...' : 'Create Group'}

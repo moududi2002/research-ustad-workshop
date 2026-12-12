@@ -54,7 +54,7 @@ export default function StudentNotices() {
                     <span>· {notice.by}</span>
                     <span>· {formatDhaka(notice.at)}</span>
                   </p>
-                  <p className="mt-3 whitespace-pre-line break-words text-sm leading-7 text-slate-700">{notice.body}</p>
+                  <p className="mt-3 whitespace-pre-line wrap-break-word text-sm leading-7 text-slate-700">{notice.body}</p>
                 </div>
               </div>
             </li>

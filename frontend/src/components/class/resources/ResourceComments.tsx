@@ -85,7 +85,7 @@ export default function ResourceComments({
                   </button>
                 )}
               </div>
-              <p className="mt-1 whitespace-pre-wrap break-words text-slate-800">{c.text}</p>
+              <p className="mt-1 whitespace-pre-wrap wrap-break-word text-slate-800">{c.text}</p>
             </div>
           ))}
 
@@ -97,7 +97,7 @@ export default function ResourceComments({
                 rows={2}
                 maxLength={1000}
                 placeholder="Write a comment for the Admin..."
-                className="min-h-[44px] flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#3A5A78]"
+                className="min-h-[44px] flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm outline-hidden focus:border-[#3A5A78]"
               />
               <button type="submit" disabled={busy || !text.trim()} className="inline-flex items-center gap-1.5 rounded-xl bg-[#3A5A78] px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">
                 <FiSend aria-hidden="true" /> Send

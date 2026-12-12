@@ -28,7 +28,7 @@ export default function EmailPreview({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-950/60 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-950/60 p-4 backdrop-blur-xs">
       <div className="max-h-[90vh] w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-card">
         <div className="flex items-center justify-between border-b border-ink-100 px-6 py-4">
           <h3 className="font-display text-base font-bold text-ink-950">
@@ -63,7 +63,7 @@ export default function EmailPreview({
         </div>
 
         <div className="flex justify-end gap-3 border-t border-ink-100 px-6 py-4">
-          <button onClick={onClose} className="btn-secondary !py-2.5 !text-sm">
+          <button onClick={onClose} className="btn-secondary py-2.5! text-sm!">
             Close Preview
           </button>
         </div>
@@ -87,7 +87,7 @@ function PreviewRow({
         {label}
       </span>
       <span
-        className={`flex-1 break-words ${
+        className={`flex-1 wrap-break-word ${
           strong ? 'font-semibold text-ink-950' : 'text-ink-700'
         }`}
       >

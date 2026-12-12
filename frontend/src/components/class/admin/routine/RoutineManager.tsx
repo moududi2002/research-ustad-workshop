@@ -75,7 +75,7 @@ export default function RoutineManager() {
             aria-label="Batch"
             value={batchId}
             onChange={(e) => setBatchId(e.target.value)}
-            className="max-w-[18rem] rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold outline-none"
+            className="max-w-[18rem] rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold outline-hidden"
           >
             {batches.map((batch) => (
               <option key={batch.id} value={batch.id}>

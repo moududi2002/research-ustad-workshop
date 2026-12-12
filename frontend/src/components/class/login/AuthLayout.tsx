@@ -51,7 +51,7 @@ export default function AuthLayout({
             {eyebrow}
           </p>
 
-          <h1 className="mt-4 font-display text-3xl font-extrabold leading-tight sm:text-4xl">
+          <h1 className="mt-4 font-display text-3xl font-extrabold leading-tight sm:text-4xl sm:leading-10">
             {title}
           </h1>
 

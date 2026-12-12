@@ -202,14 +202,14 @@ function EmailManagementContent() {
               </div>
               <button
                 onClick={() => setGroupModalOpen(true)}
-                className="btn-secondary !py-2.5 !text-sm"
+                className="btn-secondary py-2.5! text-sm!"
               >
                 <FiFolder className="h-4 w-4" />
                 Groups
               </button>
               <button
                 onClick={handleLogout}
-                className="btn-secondary !py-2.5 !text-sm !border-red-200 !text-red-600 hover:!bg-red-50"
+                className="btn-secondary py-2.5! text-sm! border-red-200! text-red-600! hover:bg-red-50!"
               >
                 <FiLogOut className="h-4 w-4" />
                 Logout

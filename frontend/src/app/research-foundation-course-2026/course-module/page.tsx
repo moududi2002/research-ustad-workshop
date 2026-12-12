@@ -95,7 +95,7 @@ export default function CourseModulePage() {
             </Reveal>
 
             <Reveal delay={100}>
-              <h1 className="mt-6 font-display text-4xl font-extrabold leading-[1.15] sm:text-5xl lg:text-6xl">
+              <h1 className="mt-6 font-display text-4xl font-extrabold leading-[1.15] sm:text-5xl lg:text-6xl sm:leading-none lg:leading-none">
                 {COURSE.name}
               </h1>
             </Reveal>

@@ -18,7 +18,7 @@ export default function Agenda() {
     <section id="agenda" className="scroll-mt-20 bg-ink-50 py-20 sm:py-24">
       <div className="container-custom">
         <div className="mx-auto max-w-3xl text-center">
-          <span className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-xs font-semibold uppercase tracking-wider text-primary-700 shadow-sm">
+          <span className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-xs font-semibold uppercase tracking-wider text-primary-700 shadow-xs">
             <HiOutlineCalendarDays className="h-3.5 w-3.5" />
             Workshop Agenda
           </span>

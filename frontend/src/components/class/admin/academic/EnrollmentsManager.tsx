@@ -188,7 +188,7 @@ export default function EnrollmentsManager() {
               aria-label="Batch"
               value={batchId}
               onChange={(e) => { setBatchId(e.target.value); setPage(1); }}
-              className="max-w-full rounded-xl border border-slate-200 bg-[#F5F8FB] px-3 py-2.5 text-sm font-semibold outline-none"
+              className="max-w-full rounded-xl border border-slate-200 bg-[#F5F8FB] px-3 py-2.5 text-sm font-semibold outline-hidden"
             >
               {batches.map((item) => (
                 <option key={item.id} value={item.id}>
@@ -201,7 +201,7 @@ export default function EnrollmentsManager() {
               aria-label="Status"
               value={status}
               onChange={(e) => { setStatus(e.target.value); setPage(1); }}
-              className="rounded-xl border border-slate-200 bg-[#F5F8FB] px-3 py-2.5 text-sm font-semibold outline-none"
+              className="rounded-xl border border-slate-200 bg-[#F5F8FB] px-3 py-2.5 text-sm font-semibold outline-hidden"
             >
               <option value="all">All statuses</option>
               <option value="active">Active</option>
@@ -217,7 +217,7 @@ export default function EnrollmentsManager() {
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search name, email, ID..."
                 maxLength={80}
-                className="w-52 rounded-xl border border-slate-200 bg-[#F5F8FB] py-2.5 pl-9 pr-3 text-sm outline-none focus:border-[#3A5A78] sm:w-64"
+                className="w-52 rounded-xl border border-slate-200 bg-[#F5F8FB] py-2.5 pl-9 pr-3 text-sm outline-hidden focus:border-[#3A5A78] sm:w-64"
               />
             </label>
 
@@ -259,7 +259,7 @@ export default function EnrollmentsManager() {
                           value={row.status}
                           disabled={busyId === row.id}
                           onChange={(e) => void changeStatus(row.id, e.target.value as EnrollmentStatus)}
-                          className="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold outline-none disabled:opacity-50"
+                          className="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold outline-hidden disabled:opacity-50"
                         >
                           <option value="active">Active</option>
                           <option value="suspended">Suspended</option>

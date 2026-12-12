@@ -77,7 +77,7 @@ export default function DownloadScheduleButton({
         type="button"
         onClick={handleDownload}
         disabled={status === 'loading'}
-        className="group inline-flex items-center gap-2.5 rounded-xl bg-[#3A5A78] px-7 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#2d465e] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3A5A78] focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70"
+        className="group inline-flex items-center gap-2.5 rounded-xl bg-[#3A5A78] px-7 py-3.5 text-sm font-bold text-white shadow-xs transition hover:bg-[#2d465e] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[#3A5A78] focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70"
       >
         {status === 'loading' ? (
           <FiLoader aria-hidden="true" className="h-4 w-4 animate-spin" />

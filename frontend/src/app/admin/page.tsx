@@ -189,7 +189,7 @@ function AdminDashboard() {
               onClick={() =>
                 router.push('/admin/course-participants')
               }
-              className="btn-secondary !py-2.5 !text-sm"
+              className="btn-secondary py-2.5! text-sm!"
             >
               <FiUsers className="h-4 w-4" />
               Course Participants
@@ -198,7 +198,7 @@ function AdminDashboard() {
             <button
               type="button"
               onClick={() => router.push('/admin/batch-01')}
-              className="btn-secondary !py-2.5 !text-sm"
+              className="btn-secondary py-2.5! text-sm!"
             >
               <FiUserPlus className="h-4 w-4" />
               Batch-01 Management
@@ -207,21 +207,21 @@ function AdminDashboard() {
             {/* Existing CSV Export */}
             <button
               onClick={() => handleExport('csv')}
-                className="btn-secondary !py-2.5 !text-sm"
+                className="btn-secondary py-2.5! text-sm!"
               >
                 <FiDownload className="h-4 w-4" />
                 CSV
               </button>
               <button
                 onClick={() => handleExport('excel')}
-                className="btn-secondary !py-2.5 !text-sm"
+                className="btn-secondary py-2.5! text-sm!"
               >
                 <FiDownload className="h-4 w-4" />
                 Excel
               </button>
               <button
                 onClick={handleLogout}
-                className="btn-secondary !py-2.5 !text-sm !border-red-200 !text-red-600 hover:!bg-red-50"
+                className="btn-secondary py-2.5! text-sm! border-red-200! text-red-600! hover:bg-red-50!"
               >
                 <FiLogOut className="h-4 w-4" />
                 Logout
@@ -352,14 +352,14 @@ function AdminDashboard() {
                       placeholder="Search participants..."
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
-                      className="input-field !py-2.5 !pl-9 !text-sm"
+                      className="input-field py-2.5! pl-9! text-sm!"
                     />
                   </div>
 
                   <button
                     type="button"
                     onClick={() => setShowFilters((value) => !value)}
-                    className="btn-secondary !py-2.5 !text-sm"
+                    className="btn-secondary py-2.5! text-sm!"
                   >
                     <FiFilter className="h-4 w-4" />
                     Filter
@@ -378,7 +378,7 @@ function AdminDashboard() {
                           <select
                             value={levelFilter}
                             onChange={(e) => setLevelFilter(e.target.value)}
-                            className="input-field w-full !py-2.5 !text-sm"
+                            className="input-field w-full py-2.5! text-sm!"
                           >
                             <option value="all">All levels</option>
 
@@ -399,7 +399,7 @@ function AdminDashboard() {
                           <select
                             value={higherStudyFilter}
                             onChange={(e) => setHigherStudyFilter(e.target.value)}
-                            className="input-field w-full !py-2.5 !text-sm"
+                            className="input-field w-full py-2.5! text-sm!"
                           >
                             <option value="all">All</option>
                             <option value="Yes">Interested</option>
@@ -629,7 +629,7 @@ function CommCard({
       </p>
       <button
         onClick={onClick}
-        className="btn-secondary mt-4 w-full !py-2.5 !text-sm"
+        className="btn-secondary mt-4 w-full py-2.5! text-sm!"
       >
         {buttonLabel}
       </button>

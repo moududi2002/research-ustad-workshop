@@ -328,7 +328,7 @@ export default function RegistrationForm() {
         <label className="flex cursor-pointer items-start gap-3">
           <input
             type="checkbox"
-            className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-ink-300 text-primary-600 focus:ring-2 focus:ring-primary-500"
+            className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded-sm border-ink-300 text-primary-600 focus:ring-2 focus:ring-primary-500"
             {...register('consent')}
           />
           <span className="text-sm leading-relaxed text-ink-700">
@@ -347,7 +347,7 @@ export default function RegistrationForm() {
       <button
         type="submit"
         disabled={submitting}
-        className="btn-primary w-full !py-4 !text-base"
+        className="btn-primary w-full py-4! text-base!"
       >
         {submitting ? (
           <>

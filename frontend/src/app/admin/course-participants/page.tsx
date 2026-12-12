@@ -118,7 +118,7 @@ function Metric({ label, value, caption, icon, tone }: {
     sky: 'bg-sky-50 text-sky-600',
   };
   return (
-    <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
       <div className="flex items-center justify-between gap-3">
         <p className="truncate text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
         <span className={`rounded-xl p-2.5 ${tones[tone]}`}>{icon}</span>
@@ -133,7 +133,7 @@ function Detail({ label, value }: { label: string; value?: string | number | nul
   return (
     <div className="min-w-0 border-b border-slate-100 py-3 last:border-0">
       <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-400">{label}</p>
-      <p className="break-words text-sm font-semibold text-slate-800">{value === null || value === undefined || value === '' ? '—' : value}</p>
+      <p className="wrap-break-word text-sm font-semibold text-slate-800">{value === null || value === undefined || value === '' ? '—' : value}</p>
     </div>
   );
 }
@@ -164,11 +164,11 @@ function ParticipantDetails({
 
   const p = participant;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-3 backdrop-blur-sm sm:p-6"
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-3 backdrop-blur-xs sm:p-6"
       onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <section role="dialog" aria-modal="true" aria-labelledby="participant-dialog-title"
         className="flex max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
-        <div className="flex shrink-0 items-start justify-between gap-4 bg-gradient-to-r from-indigo-950 to-indigo-700 p-6 text-white">
+        <div className="flex shrink-0 items-start justify-between gap-4 bg-linear-to-r from-indigo-950 to-indigo-700 p-6 text-white">
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-indigo-200">Batch 01 Participant</p>
             <h2 id="participant-dialog-title" className="mt-2 text-2xl font-extrabold">{p.fullName}</h2>
@@ -632,8 +632,8 @@ function CourseParticipantsDashboard() {
   }
 
   return (
-    <main className="flex h-[100dvh] min-h-[500px] flex-col overflow-hidden bg-slate-50 text-slate-900">
-      <header className="shrink-0 bg-gradient-to-r from-slate-950 via-indigo-950 to-indigo-800 px-4 py-4 text-white sm:px-7">
+    <main className="flex h-dvh min-h-[500px] flex-col overflow-hidden bg-slate-50 text-slate-900">
+      <header className="shrink-0 bg-linear-to-r from-slate-950 via-indigo-950 to-indigo-800 px-4 py-4 text-white sm:px-7">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-4">
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-indigo-200"><FiUsers /> Research Ustad · Batch 01</div>
@@ -668,7 +668,7 @@ function CourseParticipantsDashboard() {
           <div className="col-span-2 lg:col-span-1"><Metric label="Course Revenue" value={money(overview.revenue)} caption="Verified course fees" icon={<FiCreditCard />} tone="emerald" /></div>
         </div>
 
-        <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
           <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 sm:px-5">
             <div>
               <h2 className="text-sm font-extrabold text-slate-900 sm:text-base">Participant Records</h2>
@@ -678,11 +678,11 @@ function CourseParticipantsDashboard() {
               <label className="relative">
                 <FiSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, email, ID..." maxLength={80}
-                  className="w-40 rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-xs outline-none focus:border-indigo-500 sm:w-56" />
+                  className="w-40 rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-xs outline-hidden focus:border-indigo-500 sm:w-56" />
               </label>
               <label className="relative flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs">
                 <FiFilter className="text-slate-400" />
-                <select aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value)} className="bg-transparent font-bold outline-none">
+                <select aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value)} className="bg-transparent font-bold outline-hidden">
                   <option value="all">All statuses</option><option value="draft">Draft</option><option value="initiating">Initiating</option><option value="pending">Pending</option><option value="paid">Paid</option><option value="confirmed">Confirmed</option>
                 </select>
               </label>
@@ -695,7 +695,7 @@ function CourseParticipantsDashboard() {
 
           <div ref={scrollBox} onScroll={onTableScroll} className="min-h-0 flex-1 overflow-auto overscroll-contain" tabIndex={0} aria-label="Scrollable course participants table">
             <table className="w-full min-w-[1420px] border-separate border-spacing-0 text-left text-sm">
-              <thead className="sticky top-0 z-10 bg-slate-100 text-xs font-bold uppercase tracking-wide text-slate-500 shadow-sm">
+              <thead className="sticky top-0 z-10 bg-slate-100 text-xs font-bold uppercase tracking-wide text-slate-500 shadow-xs">
                 <tr>
                   {['Registration ID', 'Participant', 'Contact', 'University / Academic', 'Payment', 'Coupon', 'Device', 'Registered', 'Details'].map((name) => (
                     <th key={name} scope="col" className="border-b border-slate-200 px-4 py-4">{name}</th>

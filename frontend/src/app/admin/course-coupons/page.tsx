@@ -164,7 +164,7 @@ function CouponManager() {
 
         <form
           onSubmit={createCoupon}
-          className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+          className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs"
         >
           <h2 className="mb-6 text-xl font-bold">
             Create New Coupon
@@ -185,7 +185,7 @@ function CouponManager() {
                   setCode(event.target.value.toUpperCase())
                 }
                 placeholder="SPECIAL5"
-                className="w-full rounded-xl border px-4 py-3 uppercase outline-none focus:border-indigo-500"
+                className="w-full rounded-xl border px-4 py-3 uppercase outline-hidden focus:border-indigo-500"
               />
             </label>
 
@@ -199,7 +199,7 @@ function CouponManager() {
                 onChange={(event) =>
                   setType(event.target.value as CouponType)
                 }
-                className="w-full rounded-xl border px-4 py-3 outline-none focus:border-indigo-500"
+                className="w-full rounded-xl border px-4 py-3 outline-hidden focus:border-indigo-500"
               >
                 <option value="final_price">
                   Special Final Price (BDT)
@@ -232,7 +232,7 @@ function CouponManager() {
                 step={1}
                 value={value}
                 onChange={(event) => setValue(event.target.value)}
-                className="w-full rounded-xl border px-4 py-3 outline-none focus:border-indigo-500"
+                className="w-full rounded-xl border px-4 py-3 outline-hidden focus:border-indigo-500"
               />
 
               <p className="text-xs text-slate-500">
@@ -256,7 +256,7 @@ function CouponManager() {
                   setAllowedEmail(event.target.value)
                 }
                 placeholder="student@example.com"
-                className="w-full rounded-xl border px-4 py-3 outline-none focus:border-indigo-500"
+                className="w-full rounded-xl border px-4 py-3 outline-hidden focus:border-indigo-500"
               />
             </label>
 
@@ -271,7 +271,7 @@ function CouponManager() {
                 onChange={(event) =>
                   setExpiryDate(event.target.value)
                 }
-                className="w-full rounded-xl border px-4 py-3 outline-none focus:border-indigo-500"
+                className="w-full rounded-xl border px-4 py-3 outline-hidden focus:border-indigo-500"
               />
             </label>
           </div>
@@ -292,7 +292,7 @@ function CouponManager() {
           </div>
         </form>
 
-        <section className="mt-8 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <section className="mt-8 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
           <div className="border-b p-6">
             <h2 className="text-xl font-bold">
               Existing Coupons

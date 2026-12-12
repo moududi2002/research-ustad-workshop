@@ -34,13 +34,13 @@ export default function SessionAccordion({ sessions }: SessionAccordionProps) {
                 aria-expanded={isOpen}
                 aria-controls={panelId}
                 onClick={() => toggle(session.number)}
-                className="group flex w-full items-stretch gap-5 py-6 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3A5A78] focus-visible:ring-offset-2 sm:gap-8"
+                className="group flex w-full items-stretch gap-5 py-6 text-left focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[#3A5A78] focus-visible:ring-offset-2 sm:gap-8"
               >
                 <span className="w-14 shrink-0 text-center sm:w-20">
                   <span className="block text-xs font-bold uppercase tracking-widest text-[#3A5A78]">
                     {session.date.month}
                   </span>
-                  <span className="block font-display text-4xl font-extrabold leading-none text-[#263D55] sm:text-5xl">
+                  <span className="block font-display text-4xl font-extrabold leading-none text-[#263D55] sm:text-5xl sm:leading-none">
                     {session.date.day}
                   </span>
                   <span className="mt-1.5 block text-xs text-slate-500">
@@ -52,7 +52,7 @@ export default function SessionAccordion({ sessions }: SessionAccordionProps) {
                   <span className="text-xs font-bold uppercase tracking-widest text-[#B07468]">
                     Session {pad(session.number)} · {session.tag}
                   </span>
-                  <span className="mt-2 font-display text-lg font-bold leading-snug text-[#263D55] transition-colors group-hover:text-[#3A5A78] sm:text-xl">
+                  <span className="mt-2 font-display text-lg font-bold leading-snug text-[#263D55] transition-colors group-hover:text-[#3A5A78] sm:text-xl sm:leading-7">
                     {session.title}
                   </span>
                 </span>

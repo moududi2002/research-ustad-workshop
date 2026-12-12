@@ -73,8 +73,8 @@ function SuccessContent() {
         <div className="mx-auto max-w-2xl">
           {/* Success Card */}
           <div className="overflow-hidden rounded-3xl border border-ink-100 bg-white shadow-card">
-            <div className="bg-gradient-to-br from-green-500 to-green-600 px-8 py-10 text-center">
-              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-white/20 backdrop-blur">
+            <div className="bg-linear-to-br from-green-500 to-green-600 px-8 py-10 text-center">
+              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-white/20 backdrop-blur-sm">
                 <FiCheckCircle className="h-9 w-9 text-white" />
               </div>
               <h1 className="mt-5 font-display text-2xl font-bold text-white sm:text-3xl">

@@ -131,7 +131,7 @@ export default function LoginMenu({
           onClick={() => setOpen((value) => !value)}
           className={
             className ||
-            'inline-flex items-center gap-2 rounded-full bg-[#F0C9BE] px-5 py-2 text-sm font-bold text-[#263D55] transition-colors hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#263D55]'
+            'inline-flex items-center gap-2 rounded-full bg-[#F0C9BE] px-5 py-2 text-sm font-bold text-[#263D55] transition-colors hover:bg-white focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#263D55]'
           }
         >
           Login
@@ -169,7 +169,7 @@ export default function LoginMenu({
       {mounted &&
         open &&
         createPortal(
-          <div className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center">
+          <div className="fixed inset-0 z-100 flex items-end justify-center sm:items-center">
             <button
               type="button"
               aria-label="Close"

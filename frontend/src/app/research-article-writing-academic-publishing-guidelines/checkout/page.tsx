@@ -544,7 +544,7 @@ const [acceptedRefundPolicy, setAcceptedRefundPolicy] =
 
       <div className="container-custom pt-10">
         <div className="mx-auto max-w-3xl">
-          <div className="mb-8 rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
+          <div className="mb-8 rounded-2xl border border-slate-100 bg-white p-6 shadow-xs">
             <EnrollmentSteps status={status || 'draft'} />
           </div>
 
@@ -584,12 +584,12 @@ const [acceptedRefundPolicy, setAcceptedRefundPolicy] =
               <div
                 className={`px-6 py-10 text-center sm:px-10 ${
                   confirmed
-                    ? 'bg-gradient-to-r from-emerald-600 to-teal-600'
+                    ? 'bg-linear-to-r from-emerald-600 to-teal-600'
                     : isPaid
-                    ? 'bg-gradient-to-r from-emerald-600 to-green-600'
+                    ? 'bg-linear-to-r from-emerald-600 to-green-600'
                     : pending
-                    ? 'bg-gradient-to-r from-amber-500 to-orange-500'
-                    : 'bg-gradient-to-r from-indigo-700 to-indigo-900'
+                    ? 'bg-linear-to-r from-amber-500 to-orange-500'
+                    : 'bg-linear-to-r from-indigo-700 to-indigo-900'
                 } text-white`}
               >
                 <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-white/20">
@@ -784,7 +784,7 @@ const [acceptedRefundPolicy, setAcceptedRefundPolicy] =
                             setCouponInput(event.target.value.toUpperCase())
                           }
                           placeholder="Enter coupon code"
-                          className="min-w-0 flex-1 rounded-xl border border-indigo-200 bg-white px-4 py-3 text-sm font-medium uppercase text-indigo-950 outline-none focus:border-indigo-500"
+                          className="min-w-0 flex-1 rounded-xl border border-indigo-200 bg-white px-4 py-3 text-sm font-medium uppercase text-indigo-950 outline-hidden focus:border-indigo-500"
                         />
 
                         <button
@@ -1111,7 +1111,7 @@ const [acceptedRefundPolicy, setAcceptedRefundPolicy] =
                   <section className="space-y-6">
 
                     {registration.whatsappGroupUrl ? (
-                      <div className="rounded-2xl border-2 border-emerald-300 bg-gradient-to-br from-emerald-50 to-green-100 p-7 text-center">
+                      <div className="rounded-2xl border-2 border-emerald-300 bg-linear-to-br from-emerald-50 to-green-100 p-7 text-center">
                         <HiOutlineChatBubbleLeftRight className="mx-auto h-11 w-11 text-emerald-600" />
 
                         <h3 className="mt-4 text-xl font-extrabold text-emerald-950">

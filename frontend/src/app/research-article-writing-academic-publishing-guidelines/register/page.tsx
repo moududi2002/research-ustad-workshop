@@ -78,7 +78,7 @@ function FormCard({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-3xl border border-slate-100 bg-white p-6 shadow-sm sm:p-8">
+    <section className="rounded-3xl border border-slate-100 bg-white p-6 shadow-xs sm:p-8">
       <div className="mb-6 flex items-center gap-4 border-b border-slate-100 pb-6">
         <div className="rounded-xl bg-indigo-50 p-3 text-indigo-600">
           {icon}
@@ -262,7 +262,7 @@ export default function CourseRegistrationPage() {
 
   if (resumeEmail) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 px-4 py-12">
+      <main className="flex min-h-screen items-center justify-center bg-linear-to-br from-slate-950 via-indigo-950 to-slate-900 px-4 py-12">
         <div className="w-full max-w-lg overflow-hidden rounded-3xl border border-white/15 bg-white shadow-2xl">
           <div className="bg-indigo-700 px-8 py-10 text-center text-white">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-white/15">
@@ -320,7 +320,7 @@ export default function CourseRegistrationPage() {
                   )
                 }
                 placeholder="000000"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-5 py-4 text-center text-2xl font-bold tracking-[0.5em] text-indigo-950 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-5 py-4 text-center text-2xl font-bold tracking-[0.5em] text-indigo-950 outline-hidden transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
               />
             </div>
 

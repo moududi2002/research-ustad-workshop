@@ -132,7 +132,7 @@ export default function EmailComposer({ selectedIds, onSent, onClear }: Props) {
       <div className="space-y-4 p-5">
         {/* To */}
         <div>
-          <label className="label-field !text-xs">To</label>
+          <label className="label-field text-xs!">To</label>
           <div className="rounded-xl border border-ink-200 bg-ink-50/60 px-3 py-2.5 text-sm text-ink-700">
             {selectedIds.length > 0
               ? `${selectedIds.length} participant(s) selected`
@@ -142,7 +142,7 @@ export default function EmailComposer({ selectedIds, onSent, onClear }: Props) {
 
         {/* CC */}
         <div>
-          <label className="label-field !text-xs">CC (optional)</label>
+          <label className="label-field text-xs!">CC (optional)</label>
           <div className="flex gap-2">
             <input
               type="text"
@@ -150,12 +150,12 @@ export default function EmailComposer({ selectedIds, onSent, onClear }: Props) {
               onChange={(e) => setCcInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addCc())}
               placeholder="email1@example.com, email2@example.com"
-              className="input-field !py-2.5 !text-sm"
+              className="input-field py-2.5! text-sm!"
             />
             <button
               onClick={addCc}
               type="button"
-              className="btn-secondary !py-2.5 !text-xs"
+              className="btn-secondary py-2.5! text-xs!"
             >
               <FiPlus className="h-3.5 w-3.5" />
               Add
@@ -183,7 +183,7 @@ export default function EmailComposer({ selectedIds, onSent, onClear }: Props) {
 
         {/* BCC */}
         <div>
-          <label className="label-field !text-xs">BCC (optional)</label>
+          <label className="label-field text-xs!">BCC (optional)</label>
           <div className="flex gap-2">
             <input
               type="text"
@@ -193,12 +193,12 @@ export default function EmailComposer({ selectedIds, onSent, onClear }: Props) {
                 e.key === 'Enter' && (e.preventDefault(), addBcc())
               }
               placeholder="email1@example.com, email2@example.com"
-              className="input-field !py-2.5 !text-sm"
+              className="input-field py-2.5! text-sm!"
             />
             <button
               onClick={addBcc}
               type="button"
-              className="btn-secondary !py-2.5 !text-xs"
+              className="btn-secondary py-2.5! text-xs!"
             >
               <FiPlus className="h-3.5 w-3.5" />
               Add
@@ -226,19 +226,19 @@ export default function EmailComposer({ selectedIds, onSent, onClear }: Props) {
 
         {/* Subject */}
         <div>
-          <label className="label-field !text-xs">Subject</label>
+          <label className="label-field text-xs!">Subject</label>
           <input
             type="text"
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
             placeholder="Email subject"
-            className="input-field !py-2.5 !text-sm"
+            className="input-field py-2.5! text-sm!"
           />
         </div>
 
         {/* Body */}
         <div>
-          <label className="label-field !text-xs">Email Body</label>
+          <label className="label-field text-xs!">Email Body</label>
           <RichTextEditor value={bodyHtml} onChange={setBodyHtml} />
         </div>
 
@@ -247,7 +247,7 @@ export default function EmailComposer({ selectedIds, onSent, onClear }: Props) {
           <button
             onClick={handlePreview}
             type="button"
-            className="btn-secondary !py-2.5 !text-sm"
+            className="btn-secondary py-2.5! text-sm!"
           >
             <FiEye className="h-4 w-4" />
             Preview Email
@@ -255,7 +255,7 @@ export default function EmailComposer({ selectedIds, onSent, onClear }: Props) {
           <button
             onClick={handleSend}
             disabled={sending || selectedIds.length === 0}
-            className="btn-primary !py-2.5 !text-sm"
+            className="btn-primary py-2.5! text-sm!"
           >
             <FiSend className="h-4 w-4" />
             {sending ? 'Sending...' : 'Send Email'}

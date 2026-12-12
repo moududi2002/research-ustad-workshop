@@ -31,12 +31,12 @@ const components: Components = {
     </a>
   ),
   // No picture is fetched from an outside address.
-  img: ({ alt }) => <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-500">[image{alt ? `: ${alt}` : ''}]</span>,
+  img: ({ alt }) => <span className="rounded-sm bg-slate-100 px-1.5 py-0.5 text-xs text-slate-500">[image{alt ? `: ${alt}` : ''}]</span>,
   code: ({ className, children }) =>
     className ? (
       <code className={`${className} font-mono text-[13px]`}>{children}</code>
     ) : (
-      <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[13px] text-[#263D55]">{children}</code>
+      <code className="rounded-sm bg-slate-100 px-1.5 py-0.5 font-mono text-[13px] text-[#263D55]">{children}</code>
     ),
   pre: ({ children }) => (
     <pre className="my-4 overflow-x-auto rounded-xl bg-[#263D55] p-4 text-[13px] leading-6 text-slate-100 [&_code]:bg-transparent [&_code]:p-0 [&_code]:text-slate-100">{children}</pre>
@@ -52,7 +52,7 @@ const components: Components = {
 
 export default function MarkdownView({ text }: { text: string }) {
   return (
-    <div data-testid="preview-markdown" className="mx-auto max-w-3xl break-words p-5 text-[15px] sm:p-8">
+    <div data-testid="preview-markdown" className="mx-auto max-w-3xl wrap-break-word p-5 text-[15px] sm:p-8">
       <ReactMarkdown remarkPlugins={[remarkGfm]} components={components} skipHtml>
         {text}
       </ReactMarkdown>

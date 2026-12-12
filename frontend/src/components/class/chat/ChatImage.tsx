@@ -66,7 +66,7 @@ export default function ChatImage({ id, onLoad }: { id: string; onLoad?: () => v
           aria-label="Picture"
           data-testid="chat-image-big"
           onClick={() => setBig(false)}
-          className="fixed inset-0 z-[60] grid place-items-center bg-black/80 p-4"
+          className="fixed inset-0 z-60 grid place-items-center bg-black/80 p-4"
         >
           <button type="button" onClick={() => setBig(false)} aria-label="Close the picture" className="absolute right-4 top-4 grid h-10 w-10 place-items-center rounded-full bg-white/90 text-slate-800">
             <FiX aria-hidden="true" />

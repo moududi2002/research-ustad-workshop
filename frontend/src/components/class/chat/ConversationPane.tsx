@@ -288,7 +288,7 @@ export default function ConversationPane({
                       />
                     </div>
                   )}
-                  {message.body && <p className="whitespace-pre-wrap break-words">{message.body}</p>}
+                  {message.body && <p className="whitespace-pre-wrap wrap-break-word">{message.body}</p>}
                 </>
               )}
               <p className={`mt-1 flex items-center justify-end gap-2 text-[10px] ${message.mine ? 'text-slate-300' : 'text-slate-400'}`}>
@@ -301,7 +301,7 @@ export default function ConversationPane({
                       <button type="button" onClick={() => setConfirmId('')} className="underline">No</button>
                     </span>
                   ) : (
-                    <button type="button" onClick={() => setConfirmId(message.id)} aria-label="Delete this message" className="opacity-60 transition hover:opacity-100 focus:opacity-100 sm:opacity-0 sm:group-hover:opacity-70">
+                    <button type="button" onClick={() => setConfirmId(message.id)} aria-label="Delete this message" className="opacity-60 transition hover:opacity-100 focus:opacity-100 pointer-fine:sm:opacity-0 pointer-fine:sm:group-hover:opacity-70">
                       <FiTrash2 aria-hidden="true" />
                     </button>
                   )

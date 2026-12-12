@@ -49,7 +49,7 @@ export default function Certificate() {
 
           {/* Certificate mockup */}
           <div className="relative">
-            <div className="absolute -inset-4 rounded-3xl bg-gradient-to-br from-primary-500/30 to-accent-500/30 blur-2xl" />
+            <div className="absolute -inset-4 rounded-3xl bg-linear-to-br from-primary-500/30 to-accent-500/30 blur-2xl" />
               <div className="relative overflow-hidden  bg-white p-[5px] shadow-card border-[3px] border-[#c59035]">
               <div className="h-full border-2 border-[#333456] p-6">
              <div className="flex items-center justify-between border-b border-ink-100 pb-4">

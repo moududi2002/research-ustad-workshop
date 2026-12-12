@@ -60,8 +60,8 @@ function AdminLoginContent() {
       </Link>
 
       <div className="overflow-hidden rounded-3xl border border-ink-100 bg-white shadow-card">
-        <div className="bg-gradient-to-br from-primary-600 to-primary-800 px-8 py-8 text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-white/20 backdrop-blur">
+        <div className="bg-linear-to-br from-primary-600 to-primary-800 px-8 py-8 text-center">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-white/20 backdrop-blur-sm">
             <HiOutlineAcademicCap className="h-7 w-7 text-white" />
           </div>
           <h1 className="mt-4 font-display text-2xl font-bold text-white">
@@ -84,7 +84,7 @@ function AdminLoginContent() {
                 type="email"
                 autoComplete="username"
                 placeholder="admin@researchustad.org"
-                className="input-field !pl-10"
+                className="input-field pl-10!"
                 {...register('email')}
               />
             </div>
@@ -104,7 +104,7 @@ function AdminLoginContent() {
                 type="password"
                 autoComplete="current-password"
                 placeholder="Enter your password"
-                className="input-field !pl-10"
+                className="input-field pl-10!"
                 {...register('password')}
               />
             </div>
@@ -116,7 +116,7 @@ function AdminLoginContent() {
           <button
             type="submit"
             disabled={submitting}
-            className="btn-primary w-full !py-3.5"
+            className="btn-primary w-full py-3.5!"
           >
             {submitting ? (
               <>
@@ -140,7 +140,7 @@ function AdminLoginContent() {
 // ২. মূল পেজ এক্সপোর্টে Suspense ব্যবহার করা হলো
 export default function AdminLoginPage() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-primary-50 via-white to-accent-50 px-4 py-12">
+    <main className="flex min-h-screen items-center justify-center bg-linear-to-br from-primary-50 via-white to-accent-50 px-4 py-12">
       <Suspense
         fallback={
           <div className="flex flex-col items-center justify-center gap-2">

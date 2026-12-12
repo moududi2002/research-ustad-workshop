@@ -32,7 +32,7 @@ export default function ConfirmingOverlay({ open }: { open: boolean }) {
       aria-modal="true"
       aria-live="polite"
       aria-labelledby="confirming-title"
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-[#263D55]/80 px-4 backdrop-blur-sm"
+      className="fixed inset-0 z-100 flex items-center justify-center bg-[#263D55]/80 px-4 backdrop-blur-xs"
     >
       <style>{`
         @keyframes ru-pop { from { opacity: 0; transform: translateY(16px) scale(.96); } to { opacity: 1; transform: none; } }

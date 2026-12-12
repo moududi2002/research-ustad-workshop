@@ -73,7 +73,7 @@ function Answer({ q }: { q: AttemptQuestion }) {
   }
 
   return (
-    <pre className={`mt-2 max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 ${q.type === 'code' ? 'font-mono text-[13px]' : 'font-sans'}`}>
+    <pre className={`mt-2 max-h-80 overflow-auto whitespace-pre-wrap wrap-break-word rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 ${q.type === 'code' ? 'font-mono text-[13px]' : 'font-sans'}`}>
       {text}
     </pre>
   );
@@ -271,7 +271,7 @@ export default function ExamEvaluateModal({
                           step={0.5}
                           value={draft.marks}
                           onChange={(e) => patch(q.id, { marks: e.target.value })}
-                          className="w-20 rounded-lg border border-slate-200 bg-white px-2 py-2 text-sm outline-none focus:border-[#3A5A78]"
+                          className="w-20 rounded-lg border border-slate-200 bg-white px-2 py-2 text-sm outline-hidden focus:border-[#3A5A78]"
                         />
                         <span className="text-xs text-slate-400">/ {q.marks}</span>
                       </div>

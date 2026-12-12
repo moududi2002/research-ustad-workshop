@@ -96,7 +96,7 @@ export default function Batch01PaymentVerifyingPage() {
   }, [router]);
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-[#263D55] via-[#333456] to-slate-950 px-4 py-12">
+    <main className="flex min-h-screen items-center justify-center bg-linear-to-br from-[#263D55] via-[#333456] to-slate-950 px-4 py-12">
       <div className="w-full max-w-lg rounded-3xl border border-white/15 bg-white p-8 text-center shadow-2xl sm:p-12">
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#F5F8FB]">
           <svg

@@ -110,7 +110,7 @@ function money(amount: number) {
   return `৳${Number(amount || 0).toLocaleString('en-BD')}`;
 }
 
-const inputClass = 'w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#3A5A78] focus:ring-4 focus:ring-[#3A5A78]/10';
+const inputClass = 'w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-hidden transition placeholder:text-slate-400 focus:border-[#3A5A78] focus:ring-4 focus:ring-[#3A5A78]/10';
 
 
 export default function Batch01RegistrationPage() {
@@ -412,7 +412,7 @@ export default function Batch01RegistrationPage() {
                   )
                 }
                 placeholder="000000"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-5 py-4 text-center text-2xl font-bold tracking-[0.5em] text-slate-900 outline-none transition focus:border-[#3A5A78] focus:ring-4 focus:ring-[#3A5A78]/10"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-5 py-4 text-center text-2xl font-bold tracking-[0.5em] text-slate-900 outline-hidden transition focus:border-[#3A5A78] focus:ring-4 focus:ring-[#3A5A78]/10"
               />
             </div>
 
