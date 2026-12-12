@@ -20,6 +20,8 @@ export interface ClassroomClassAccess {
   teachers: string[];
   canOpen: boolean;
   canDownload: boolean;
+  // Teachers only: the Admin's .md instruction for this class.
+  instruction?: { id: string; name: string; size: number } | null;
 }
 
 export interface ClassroomCourseAccess {

@@ -24,6 +24,7 @@ import {
 } from '../config/class-classroom.config';
 import { classJwtSecret } from '../config/class.constants';
 import { ClassDatabaseService } from '../database/class-database.service';
+import { ClassFilesService } from './class-files.service';
 import type { ClassBatch, ClassSessionDoc } from '../types/class-academic.types';
 import type { ClassSessionUser } from '../types/class.types';
 
@@ -41,6 +42,8 @@ export interface ClassroomClass {
   teachers: string[];
   canOpen: boolean;
   canDownload: boolean;
+  // Teachers only: the Admin's .md instruction for this class (Resources).
+  instruction: { id: string; name: string; size: number } | null;
 }
 
 export interface ClassroomCourseView {
@@ -65,6 +68,7 @@ export class ClassClassroomService {
   constructor(
     private readonly db: ClassDatabaseService,
     private readonly jwt: JwtService,
+    private readonly files: ClassFilesService,
   ) {}
 
   /* ---------------------------------------------------------- data */
@@ -179,8 +183,18 @@ export class ClassClassroomService {
         teachers: (s?.teacherIds ?? []).map((id) => nameOf.get(id.toHexString()) ?? '').filter(Boolean),
         canOpen,
         canDownload,
+        instruction: null,
       };
     });
+
+    // Teachers: the newest .md teacher instruction of each class they open.
+    if (user.role === 'teacher') {
+      await Promise.all(
+        classes.map(async (c, i) => {
+          if (c.canOpen && sessions[i]) c.instruction = await this.instructionOf(batch, sessions[i], user);
+        }),
+      );
+    }
 
     return {
       key: course.key,
@@ -192,6 +206,25 @@ export class ClassClassroomService {
       batch: { id: batch._id.toHexString(), code: batch.code, name: batch.name },
       classes,
     };
+  }
+
+  // The Admin's teacher instruction (.md) attached in Resources to this class.
+  private async instructionOf(batch: ClassBatch, session: ClassSessionDoc, user: ClassSessionUser) {
+    const resources = await this.db
+      .resources()
+      .find({ batchId: batch._id, sessionId: session._id, instructionFileId: { $exists: true } })
+      .sort({ updatedAt: -1, createdAt: -1 })
+      .toArray();
+
+    for (const r of resources) {
+      const file = r.instructionFileId ? await this.db.files().findOne({ _id: r.instructionFileId }) : null;
+      if (!file) continue;
+      const isMd = file.ext === 'md' || /\.md$/i.test(file.originalName);
+      if (!isMd) continue;
+      if (!(await this.files.readableBy(user, file._id))) continue;
+      return { id: file._id.toHexString(), name: file.originalName, size: file.size };
+    }
+    return null;
   }
 
   private emptyView(course: Course, user: ClassSessionUser): ClassroomCourseView {
@@ -215,6 +248,7 @@ export class ClassClassroomService {
         teachers: [],
         canOpen: true,
         canDownload: true,
+        instruction: null,
       })),
     };
   }

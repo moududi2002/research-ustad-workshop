@@ -2,12 +2,15 @@
 'use client';
 
 import Link from 'next/link';
+import { useState } from 'react';
+import FilePreviewModal from '@/components/class/shared/FilePreviewModal';
 import { motion } from 'framer-motion';
 import {
   FiArrowUpRight,
   FiCalendar,
   FiCheck,
   FiDownload,
+  FiFileText,
   FiLock,
   FiMic,
 } from 'react-icons/fi';
@@ -17,6 +20,7 @@ import { cn } from '@/lib/utils';
 interface ClassAccess {
   canOpen: boolean;
   canDownload: boolean;
+  instruction?: { id: string; name: string; size: number } | null;
 }
 
 // Inside the LMS the card depends on who is looking:
@@ -41,6 +45,9 @@ export default function ClassCard({
   const locked = role === 'teacher' && !canOpen;
   // Card drawn in the "ready" style: openable, or a student's ready class.
   const available = ready && !locked && (canOpen || isStudent);
+  // Teachers: "View instruction" when the Admin added a .md instruction.
+  const instruction = role === 'teacher' && canOpen ? access?.instruction ?? null : null;
+  const [preview, setPreview] = useState(false);
 
   const body = (
     <>
@@ -144,6 +151,19 @@ export default function ClassCard({
               </div>
             )}
           </div>
+          {instruction && (
+            <button
+              type="button"
+              onClick={() => setPreview(true)}
+              className="relative z-20 mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-border px-4 py-2.5 text-sm font-medium text-foreground-muted transition-colors hover:border-accent! hover:text-accent"
+            >
+              <FiFileText className="h-4 w-4" aria-hidden />
+              View instruction
+            </button>
+          )}
+          {preview && instruction && (
+            <FilePreviewModal file={instruction} onClose={() => setPreview(false)} />
+          )}
         </div>
       ) : (
         <div

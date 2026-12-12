@@ -296,6 +296,12 @@ export class ClassFilesService {
   }
 
   // Who may read a file. Anything unclear is "no".
+  /** True when this user may open the file (the same check as a download). */
+  async readableBy(user: ClassSessionUser, id: ObjectId): Promise<boolean> {
+    const file = await this.db.files().findOne({ _id: id });
+    return !!file && (await this.canRead(user, file));
+  }
+
   private async canRead(user: ClassSessionUser, file: ClassFile): Promise<boolean> {
     if (file.ownerId === user.id) return true;
     if (user.role === 'super_admin') return true;
