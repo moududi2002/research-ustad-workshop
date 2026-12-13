@@ -76,7 +76,6 @@ export interface StudentRoutineRow {
     open: boolean;
     opensAt: string | null;
     endsAt: string | null;
-    url: string | null;
     passcode: string | null;
   };
 }
@@ -89,6 +88,12 @@ export async function getStudentRoutine() {
   }>('/learn/routine');
 
   return data;
+}
+
+/** The live-class link of one class; asked for only when Join is pressed. */
+export async function getClassJoinUrl(sessionId: string) {
+  const { data } = await classApi.post<{ url: string }>(`/learn/join/${encodeURIComponent(sessionId)}`);
+  return data.url;
 }
 
 /* -------------------------------------------------------- resources */

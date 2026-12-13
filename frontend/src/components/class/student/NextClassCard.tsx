@@ -11,6 +11,7 @@ import { formatClock } from '@/lib/class/classTime';
 import { formatDhaka } from '@/lib/class/dhakaTime';
 import type { StudentRoutineRow } from '@/lib/class/classRoutineApi';
 import Countdown from '../shared/Countdown';
+import JoinClassButton from '../shared/JoinClassButton';
 
 // First class that has not ended yet.
 export function pickNextClass(rows: StudentRoutineRow[], nowMs: number) {
@@ -23,19 +24,17 @@ export function pickNextClass(rows: StudentRoutineRow[], nowMs: number) {
 }
 
 export function JoinButton({ row, compact = false }: { row: StudentRoutineRow; compact?: boolean }) {
-  if (row.join.open && row.join.url) {
+  if (row.join.open) {
     return (
       <div className="flex flex-wrap items-center gap-3">
-        <a
-          href={row.join.url}
-          target="_blank"
-          rel="noopener noreferrer"
+        <JoinClassButton
+          sessionId={row.id}
           className={`inline-flex items-center gap-2 rounded-xl bg-[#C99589] font-bold text-[#263D55] transition hover:bg-[#F0C9BE] ${
             compact ? 'px-4 py-2 text-xs' : 'px-6 py-3 text-sm'
           }`}
         >
           <FiVideo aria-hidden="true" /> Join class <FiExternalLink aria-hidden="true" />
-        </a>
+        </JoinClassButton>
         {row.join.passcode && (
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold opacity-80">
             <FiKey aria-hidden="true" /> Passcode: {row.join.passcode}

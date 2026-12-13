@@ -5,6 +5,7 @@
 
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -266,15 +267,60 @@ export class ClassScheduleService {
             })),
             // false = no link has been added yet
             hasLink: Boolean(session.meetingUrl),
+            // The link itself is never sent here: the "Join class" button asks
+            // for it (POST /class/learn/join/:id) only when it is pressed.
             join: {
               open: window.open && Boolean(session.meetingUrl),
               opensAt: window.opensAt,
               endsAt: window.endsAt,
-              url: window.open ? session.meetingUrl ?? null : null,
               passcode: window.open ? session.meetingPasscode ?? null : null,
             },
           };
         }),
     };
+  }
+
+  /* ------------------------------------------------------------- join */
+
+  /**
+   * The live-class link, given only when the Join button is pressed:
+   *   Admin / Super Admin : any class
+   *   Teacher             : the classes he or she teaches
+   *   Student             : enrolled, published course, join window open
+   * Students and teachers never get the link in any list.
+   */
+  async joinUrl(user: ClassSessionUser, sessionId: string) {
+    const id = toObjectId(sessionId, 'class');
+    const session = await this.db.sessions().findOne({ _id: id });
+
+    if (!session || !session.meetingUrl) throw new NotFoundException('The class link has not been added yet.');
+
+    const me = new ObjectId(user.id);
+
+    if (user.role === 'admin' || user.role === 'super_admin') return { url: session.meetingUrl };
+
+    if (user.role === 'teacher') {
+      if (!(session.teacherIds ?? []).some((t) => t.equals(me))) {
+        throw new ForbiddenException('You do not teach this class.');
+      }
+      return { url: session.meetingUrl };
+    }
+
+    const enrolled = await this.db.enrollments().findOne({
+      userId: me,
+      batchId: session.batchId,
+      status: { $in: ['active', 'completed'] },
+    });
+    const batch = enrolled ? await this.db.batches().findOne({ _id: session.batchId }) : null;
+    const course = batch
+      ? await this.db.courses().findOne({ _id: batch.courseId, status: 'published' })
+      : null;
+
+    if (!course) throw new ForbiddenException('You are not enrolled in this class.');
+    if (!joinWindow(session, new Date()).open) {
+      throw new ForbiddenException('The class link is not open now.');
+    }
+
+    return { url: session.meetingUrl };
   }
 }

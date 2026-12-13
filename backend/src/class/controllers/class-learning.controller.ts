@@ -2,7 +2,7 @@
 //
 // Student and teacher side (read only).
 
-import { Controller, Get, Param, Req, UseGuards } from '@nestjs/common';
+import { Controller, Get, HttpCode, HttpStatus, Param, Post, Req, UseGuards } from '@nestjs/common';
 import { Request } from 'express';
 
 import { ClassAuthGuard } from '../auth/class-auth.guard';
@@ -44,5 +44,13 @@ export class ClassLearningController {
   @ClassRoles('teacher')
   myTeaching(@Req() req: Request) {
     return this.learning.myTeaching(userOf(req));
+  }
+
+  // The live-class link, only when the Join button is pressed.
+  @Post('join/:sessionId')
+  @HttpCode(HttpStatus.OK)
+  @ClassRoles('student', 'teacher', 'admin', 'super_admin')
+  join(@Param('sessionId') sessionId: string, @Req() req: Request) {
+    return this.schedule.joinUrl(userOf(req), sessionId);
   }
 }

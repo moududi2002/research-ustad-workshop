@@ -200,8 +200,9 @@ export class ClassLearningService {
             startsAt: session.startsAt ?? null,
             durationMinutes: session.durationMinutes ?? null,
             status: session.status,
-            // Teachers of the class always see the link.
-            meetingUrl: session.meetingUrl ?? null,
+            // Teachers can always join, but the link itself is never sent
+            // here: the button asks for it when pressed.
+            hasMeetingLink: Boolean(session.meetingUrl),
             meetingPasscode: session.meetingPasscode ?? null,
           })),
       })),

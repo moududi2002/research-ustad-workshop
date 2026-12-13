@@ -14,10 +14,12 @@ import { StatusBadge } from '../admin/academic/statusBadges';
 import Countdown from '../shared/Countdown';
 import { useClassUser } from '../shared/ClassGuard';
 import ClassShell from '../shared/ClassShell';
+import JoinClassButton from '../shared/JoinClassButton';
 import { teacherNav } from './teacherNav';
 
 type TeachingClass = TeachingBatch['classes'][number] & {
-  meetingUrl: string | null;
+  // The link itself is asked for only when "Start / join class" is pressed.
+  hasMeetingLink: boolean;
   meetingPasscode: string | null;
 };
 
@@ -93,10 +95,13 @@ export default function TeacherHome() {
           )}
 
           <div className="mt-4 flex flex-wrap items-center gap-4">
-            {next.meetingUrl ? (
-              <a href={next.meetingUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-xl bg-[#3A5A78] px-5 py-3 text-sm font-bold text-white hover:bg-[#263D55]">
+            {next.hasMeetingLink ? (
+              <JoinClassButton
+                sessionId={next.id}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#3A5A78] px-5 py-3 text-sm font-bold text-white hover:bg-[#263D55]"
+              >
                 <FiVideo aria-hidden="true" /> Start / join class <FiExternalLink aria-hidden="true" />
-              </a>
+              </JoinClassButton>
             ) : (
               <p className="text-xs text-slate-500">The class link has not been added yet. Please ask the admin.</p>
             )}
