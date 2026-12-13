@@ -2,6 +2,7 @@
 
 'use client';
 
+import { herePath, withNext } from '@/lib/class/loginNext';
 import { createContext, useContext, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { FiRefreshCw } from 'react-icons/fi';
@@ -49,7 +50,7 @@ export default function ClassGuard({
         if (!active) return;
 
         if (me.mustChangePassword && !allowPasswordChange) {
-          router.replace('/class/change-password');
+          router.replace(withNext('/class/change-password', herePath()));
           return;
         }
 
@@ -61,7 +62,7 @@ export default function ClassGuard({
         setUser(me);
       })
       .catch(() => {
-        if (active) router.replace('/login');
+        if (active) router.replace(withNext('/login', herePath()));
       });
 
     return () => {

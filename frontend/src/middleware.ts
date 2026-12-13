@@ -12,6 +12,13 @@ import type { NextRequest } from 'next/server';
  * presence here (not its validity). Full validation happens
  * server-side on the API.
  */
+// Login page that brings the person back to this page afterwards.
+function toLogin(request: NextRequest) {
+  const url = new URL('/login', request.url);
+  url.searchParams.set('next', `${request.nextUrl.pathname}${request.nextUrl.search}`);
+  return NextResponse.redirect(url);
+}
+
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
@@ -34,9 +41,7 @@ export function middleware(request: NextRequest) {
   // Class (LMS) area: needs the class_token cookie, otherwise go to /login.
   if (pathname.startsWith('/class')) {
     const classToken = request.cookies.get('class_token')?.value;
-    if (!classToken) {
-      return NextResponse.redirect(new URL('/login', request.url));
-    }
+    if (!classToken) return toLogin(request);
   }
 
   // Classroom slides (Research Foundation Course): LMS login needed, except
@@ -46,9 +51,12 @@ export function middleware(request: NextRequest) {
     const isPublic =
       /^\/fc-batch01\/class-\d{2}\/(join|activity-\d+)(\/|$)/.test(pathname) ||
       /\.[a-z0-9]+$/i.test(pathname);
-    if (!isPublic && !request.cookies.get('class_token')?.value) {
-      return NextResponse.redirect(new URL('/login', request.url));
-    }
+    if (!isPublic && !request.cookies.get('class_token')?.value) return toLogin(request);
+
+    // The server page needs the address too (expired login -> back here after login).
+    const headers = new Headers(request.headers);
+    headers.set('x-ru-path', `${pathname}${request.nextUrl.search}`);
+    return NextResponse.next({ request: { headers } });
   }
 
   return NextResponse.next();

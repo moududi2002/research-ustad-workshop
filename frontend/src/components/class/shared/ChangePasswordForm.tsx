@@ -12,6 +12,7 @@ import { FiAlertCircle } from 'react-icons/fi';
 
 import { apiError, changePassword } from '@/lib/class/classApi';
 import { useClassUser } from './ClassGuard';
+import { currentNext } from '@/lib/class/loginNext';
 import { dashboardPath } from './classRoles';
 
 const inputClass =
@@ -38,7 +39,7 @@ export default function ChangePasswordForm() {
     try {
       await changePassword(current, next, confirm);
       toast.success('Password changed');
-      router.replace(dashboardPath(user.role));
+      router.replace(currentNext() ?? dashboardPath(user.role));
     } catch (err) {
       setError(apiError(err, 'Unable to change the password.'));
       setLoading(false);

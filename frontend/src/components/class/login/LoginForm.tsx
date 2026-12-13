@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation';
 import { FiEye, FiEyeOff, FiLock, FiUser } from 'react-icons/fi';
 
 import { apiError, classLogin, classMe } from '@/lib/class/classApi';
+import { currentNext, withNext } from '@/lib/class/loginNext';
 import { dashboardPath } from '../shared/classRoles';
 
 const inputClass =
@@ -25,14 +26,14 @@ export default function LoginForm({ portal }: { portal?: LoginPortal }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  // Already logged in? Go straight to the dashboard.
+  // Already logged in? Go straight to the asked page / the dashboard.
   useEffect(() => {
     classMe()
       .then((user) =>
         router.replace(
           user.mustChangePassword
-            ? '/class/change-password'
-            : dashboardPath(user.role),
+            ? withNext('/class/change-password', currentNext())
+            : currentNext() ?? dashboardPath(user.role),
         ),
       )
       .catch(() => undefined);
@@ -50,10 +51,11 @@ export default function LoginForm({ portal }: { portal?: LoginPortal }) {
       const user = await classLogin(identifier.trim(), password);
 
       // Temporary password (new account or admin reset): choose a new one first.
+      // Back to the page that was asked for (if any), else the dashboard.
       router.replace(
         user.mustChangePassword
-          ? '/class/change-password'
-          : dashboardPath(user.role),
+          ? withNext('/class/change-password', currentNext())
+          : currentNext() ?? dashboardPath(user.role),
       );
     } catch (err) {
       setError(apiError(err, 'Unable to log in. Please try again.'));

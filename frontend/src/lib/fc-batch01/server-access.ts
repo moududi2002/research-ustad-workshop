@@ -5,7 +5,7 @@
 //   GET /api/class/classroom/fc-batch01
 // Pages call it before rendering, so locked slides never reach the browser.
 
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 
 export interface ClassroomClassAccess {
@@ -36,16 +36,22 @@ export interface ClassroomCourseAccess {
 const lmsUrl = () =>
   (process.env.LMS_INTERNAL_API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000').replace(/\/$/, '');
 
+// /login that returns to the page being opened (set by the middleware).
+async function loginUrl() {
+  const path = (await headers()).get('x-ru-path');
+  return path && path.startsWith('/') && !path.startsWith('//') ? `/login?next=${encodeURIComponent(path)}` : '/login';
+}
+
 export async function getCourseAccess(): Promise<ClassroomCourseAccess> {
   const token = (await cookies()).get('class_token')?.value;
-  if (!token) redirect('/login');
+  if (!token) redirect(await loginUrl());
 
   const res = await fetch(`${lmsUrl()}/api/class/classroom/fc-batch01`, {
     headers: { Cookie: `class_token=${encodeURIComponent(token)}`, Accept: 'application/json' },
     cache: 'no-store',
   });
 
-  if (res.status === 401) redirect('/login');
+  if (res.status === 401) redirect(await loginUrl());
   if (res.status === 403) {
     const body = (await res.json().catch(() => null)) as { code?: string } | null;
     redirect(body?.code === 'PASSWORD_CHANGE_REQUIRED' ? '/class/change-password' : '/class/classroom');
