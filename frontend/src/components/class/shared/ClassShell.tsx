@@ -42,6 +42,7 @@ import {
   FiX,
   FiSliders,
   FiTrendingDown,
+  FiSend,
 } from 'react-icons/fi';
 
 import { classLogout } from '@/lib/class/classApi';
@@ -88,6 +89,7 @@ const ICONS: Record<string, IconType> = {
   Notices: FiBell,
   Forum: FiMessageCircle,
   Messages: FiMessageSquare,
+  'Mail & SMS': FiSend,
   Certificates: FiAward,
   Payments: FiCreditCard,
   Reports: FiPieChart,
@@ -117,6 +119,7 @@ const GROUPS: Record<string, string> = {
   Notices: 'Communication',
   Forum: 'Communication',
   Messages: 'Communication',
+  'Mail & SMS': 'Communication',
   Certificates: 'Records',
   Payments: 'Records',
   Reports: 'Records',

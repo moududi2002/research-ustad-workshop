@@ -6,6 +6,11 @@ import * as bcrypt from 'bcrypt';
 
 import { Batch01DatabaseService } from '../../course/batch-01/database/batch-01-database.service';
 import type { ClassFinanceEntry } from '../types/class-finance.types';
+import type {
+  ClassOutreachCampaign,
+  ClassOutreachDelivery,
+  ClassOutreachTemplate,
+} from '../types/class-outreach.types';
 import { CLASS_COLLECTIONS } from '../config/class.constants';
 import {
   ClassAuditLog,
@@ -127,6 +132,24 @@ export class ClassDatabaseService implements OnModuleInit {
     return this.batchDb
       .getDb()
       .collection<ClassFinanceEntry>(CLASS_COLLECTIONS.financeEntries);
+  }
+
+  outreachCampaigns(): Collection<ClassOutreachCampaign> {
+    return this.batchDb
+      .getDb()
+      .collection<ClassOutreachCampaign>(CLASS_COLLECTIONS.outreachCampaigns);
+  }
+
+  outreachDeliveries(): Collection<ClassOutreachDelivery> {
+    return this.batchDb
+      .getDb()
+      .collection<ClassOutreachDelivery>(CLASS_COLLECTIONS.outreachDeliveries);
+  }
+
+  outreachTemplates(): Collection<ClassOutreachTemplate> {
+    return this.batchDb
+      .getDb()
+      .collection<ClassOutreachTemplate>(CLASS_COLLECTIONS.outreachTemplates);
   }
 
   resources(): Collection<ClassResource> {
@@ -267,6 +290,16 @@ export class ClassDatabaseService implements OnModuleInit {
     const users = this.users();
 
     await this.financeEntries().createIndex({ kind: 1, date: -1 }, { name: 'finance_kind_date' });
+
+    await this.outreachCampaigns().createIndex({ createdAt: -1 }, { name: 'outreach_created' });
+    await this.outreachCampaigns().createIndex({ status: 1, sendAt: 1 }, { name: 'outreach_status_send' });
+    await this.outreachDeliveries().createIndex(
+      { channel: 1, status: 1, notBefore: 1, createdAt: 1 },
+      { name: 'outreach_queue' },
+    );
+    await this.outreachDeliveries().createIndex({ campaignId: 1, status: 1 }, { name: 'outreach_campaign' });
+    await this.outreachDeliveries().createIndex({ status: 1, startedAt: 1 }, { name: 'outreach_stuck' });
+    await this.outreachTemplates().createIndex({ updatedAt: -1 }, { name: 'outreach_template_updated' });
 
     await users.createIndex(
       { emailNormalized: 1 },

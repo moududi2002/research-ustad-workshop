@@ -45,6 +45,9 @@ import { ClassScheduleController } from './controllers/class-schedule.controller
 import { ClassClassroomController } from './controllers/class-classroom.controller';
 import { ClassFinanceController } from './controllers/class-finance.controller';
 import { ClassFinanceService } from './services/class-finance.service';
+import { ClassOutreachController } from './controllers/class-outreach.controller';
+import { ClassOutreachService } from './services/class-outreach.service';
+import { ClassOutreachDeliveryService } from './services/class-outreach-delivery.service';
 import { ClassClassroomService } from './services/class-classroom.service';
 import { ClassStudentRegistrationController } from './controllers/class-student-registration.controller';
 import { ClassDatabaseService } from './database/class-database.service';
@@ -120,6 +123,7 @@ import { ClassUsersService } from './services/class-users.service';
     ClassScheduleController,
     ClassClassroomController,
     ClassFinanceController,
+    ClassOutreachController,
     ClassResourcesController,
     ClassFilesController,
     ClassAssessController,
@@ -146,6 +150,8 @@ import { ClassUsersService } from './services/class-users.service';
     ClassAuthService,
     ClassClassroomService,
     ClassFinanceService,
+    ClassOutreachService,
+    ClassOutreachDeliveryService,
     ClassDevicesService,
     ClassChatService,
     ClassProfileService,

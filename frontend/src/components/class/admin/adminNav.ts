@@ -29,6 +29,8 @@ const ITEMS: AdminNavItem[] = [
   { label: 'Notices', href: '/class/admin/notices', permission: 'announcements.manage' },
   { label: 'Forum', href: '/class/admin/forum' },
   { label: 'Messages', href: '/class/admin/messages' },
+  // Email / SMS to students (Super Admin, and Admins given outreach.manage).
+  { label: 'Mail & SMS', href: '/class/admin/outreach', permission: 'outreach.manage' },
   { label: 'Certificates', href: '/class/admin/certificates', permission: 'certificates.manage' },
   { label: 'Payments', href: '/class/admin/payments', permission: 'payments.manage' },
   { label: 'Reports', href: '/class/admin/reports', permission: 'reports.view' },

@@ -34,6 +34,10 @@ export const CLASS_COLLECTIONS = {
   chatImages: 'class_chat_images',
   // Investment & Earning (manual money records).
   financeEntries: 'class_finance_entries',
+  // Mail & SMS to students.
+  outreachCampaigns: 'class_outreach_campaigns',
+  outreachDeliveries: 'class_outreach_deliveries',
+  outreachTemplates: 'class_outreach_templates',
 } as const;
 
 export const CLASS_COOKIE = 'class_token';

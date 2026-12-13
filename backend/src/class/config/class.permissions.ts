@@ -24,6 +24,8 @@ export const CLASS_PERMISSION_CATALOG = [
   // turns them on for the Admins who should see the money.
   { key: 'finance.view', label: 'Investment & Earning — view and reports', group: 'Finance' },
   { key: 'finance.manage', label: 'Investment & Earning — add, edit and delete', group: 'Finance' },
+  // Mail & SMS to students. Also not given to Admins by default.
+  { key: 'outreach.manage', label: 'Mail & SMS — email and SMS to students', group: 'Communication' },
 ] as const;
 
 export type ClassPermission =
@@ -34,7 +36,7 @@ export const ALL_PERMISSIONS: ClassPermission[] =
 
 export const ROLE_DEFAULT_PERMISSIONS: Record<ClassRole, ClassPermission[]> = {
   super_admin: [...ALL_PERMISSIONS],
-  admin: ALL_PERMISSIONS.filter((key) => !key.startsWith('finance.')),
+  admin: ALL_PERMISSIONS.filter((key) => !key.startsWith('finance.') && !key.startsWith('outreach.')),
   teacher: [
     'resources.manage',
     'exams.manage',
