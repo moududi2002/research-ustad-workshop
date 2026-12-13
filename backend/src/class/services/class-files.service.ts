@@ -37,6 +37,7 @@ import { resourceAccess, studentMaySee } from '../utils/class-resource-access';
 import { toObjectId } from '../utils/class-academic-helpers';
 import {
   FILE_PURPOSES,
+  FINANCE_FILE_SCOPE,
   ORPHAN_AFTER_MS,
   QUOTA_STAFF_BYTES,
   QUOTA_STUDENT_BYTES,
@@ -140,6 +141,15 @@ export class ClassFilesService {
   // Who may upload this purpose, and for which batch.
   private async uploadScope(user: ClassSessionUser, input: UploadInput) {
     const { purpose } = input;
+
+    // Invoices of Investment & Earning: Admins with finance.manage.
+    if (purpose === 'finance_invoice') {
+      if ((user.role !== 'admin' && user.role !== 'super_admin') || !this.mayPermission(user, ['finance.manage'])) {
+        throw new ForbiddenException('You do not have permission to upload invoices.');
+      }
+
+      return { batchId: FINANCE_FILE_SCOPE } as Partial<ClassFile> & { batchId: ObjectId };
+    }
 
     if (purpose === 'resource' || purpose === 'resource_instruction' || purpose === 'exam_question_image') {
       const permission = purpose === 'exam_question_image' ? 'exams.manage' : 'resources.manage';
@@ -306,6 +316,11 @@ export class ClassFilesService {
     if (file.ownerId === user.id) return true;
     if (user.role === 'super_admin') return true;
 
+    // Finance invoices: Admins who may see Investment & Earning.
+    if (file.purpose === 'finance_invoice') {
+      return user.role === 'admin' && this.mayPermission(user, ['finance.view', 'finance.manage']);
+    }
+
     if (user.role === 'admin' || user.role === 'teacher') {
       const keys: Record<FilePurpose, string[]> = {
         resource: ['resources.manage'],
@@ -313,6 +328,7 @@ export class ClassFilesService {
         exam_question_image: ['exams.manage'],
         exam_answer: ['evaluation.manage', 'exams.manage'],
         assignment_submission: ['evaluation.manage', 'assignments.manage'],
+        finance_invoice: ['finance.view', 'finance.manage'],
       };
 
       if (!this.mayPermission(user, keys[file.purpose])) return false;

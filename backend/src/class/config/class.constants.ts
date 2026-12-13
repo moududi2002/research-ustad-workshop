@@ -32,6 +32,8 @@ export const CLASS_COLLECTIONS = {
   chatMessages: 'class_chat_messages',
   avatars: 'class_avatars',
   chatImages: 'class_chat_images',
+  // Investment & Earning (manual money records).
+  financeEntries: 'class_finance_entries',
 } as const;
 
 export const CLASS_COOKIE = 'class_token';

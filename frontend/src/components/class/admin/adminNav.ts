@@ -32,6 +32,10 @@ const ITEMS: AdminNavItem[] = [
   { label: 'Certificates', href: '/class/admin/certificates', permission: 'certificates.manage' },
   { label: 'Payments', href: '/class/admin/payments', permission: 'payments.manage' },
   { label: 'Reports', href: '/class/admin/reports', permission: 'reports.view' },
+  // Investment & Earning (Super Admin, and Admins given finance.view).
+  { label: 'Investment', href: '/class/admin/finance/investment', permission: 'finance.view' },
+  { label: 'Earning', href: '/class/admin/finance/earning', permission: 'finance.view' },
+  { label: 'Finance Report', href: '/class/admin/finance/report', permission: 'finance.view' },
   { label: 'Users', href: '/class/super-admin/users', superAdminOnly: true },
   { label: 'Activity Log', href: '/class/super-admin/activity', superAdminOnly: true },
   { label: 'Backup', href: '/class/super-admin/backup', superAdminOnly: true },

@@ -927,6 +927,7 @@ export const FILE_UPLOAD_PURPOSES = [
   'exam_question_image',
   'exam_answer',
   'assignment_submission',
+  'finance_invoice',
 ] as const;
 
 // The text fields that come with the uploaded file (multipart form).

@@ -11,7 +11,9 @@ export type FilePurpose =
   | 'resource_instruction'
   | 'exam_question_image'
   | 'exam_answer'
-  | 'assignment_submission';
+  | 'assignment_submission'
+  // Invoice / receipt of an Investment & Earning record.
+  | 'finance_invoice';
 
 export type FileKind = 'image' | 'pdf' | 'office' | 'archive' | 'text';
 
@@ -66,6 +68,11 @@ export const PURPOSE_RULES: Record<
     extensions: [...IMAGES, ...DOCS, ...TEXTS],
     maxBytes: 10 * MB,
     hint: 'PDF, Word, images, zip or code files. Up to 10 MB.',
+  },
+  finance_invoice: {
+    extensions: [...IMAGES, 'pdf', 'docx', 'xlsx'],
+    maxBytes: 10 * MB,
+    hint: 'PDF, image (JPG / PNG), Word or Excel. Up to 10 MB.',
   },
 };
 

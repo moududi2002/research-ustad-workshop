@@ -20,6 +20,10 @@ export const CLASS_PERMISSION_CATALOG = [
   { key: 'certificates.manage', label: 'Certificates', group: 'Operations' },
   { key: 'payments.manage', label: 'Payments & enrollment', group: 'Operations' },
   { key: 'reports.view', label: 'Reports & analytics', group: 'Operations' },
+  // Investment & Earning. Not given to Admins by default: Super Admin
+  // turns them on for the Admins who should see the money.
+  { key: 'finance.view', label: 'Investment & Earning — view and reports', group: 'Finance' },
+  { key: 'finance.manage', label: 'Investment & Earning — add, edit and delete', group: 'Finance' },
 ] as const;
 
 export type ClassPermission =
@@ -30,7 +34,7 @@ export const ALL_PERMISSIONS: ClassPermission[] =
 
 export const ROLE_DEFAULT_PERMISSIONS: Record<ClassRole, ClassPermission[]> = {
   super_admin: [...ALL_PERMISSIONS],
-  admin: [...ALL_PERMISSIONS],
+  admin: ALL_PERMISSIONS.filter((key) => !key.startsWith('finance.')),
   teacher: [
     'resources.manage',
     'exams.manage',

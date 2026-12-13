@@ -8,9 +8,11 @@ export type FilePurpose =
   | 'resource_instruction'
   | 'exam_question_image'
   | 'exam_answer'
-  | 'assignment_submission';
+  | 'assignment_submission'
+  // Invoice / receipt of an Investment & Earning record (Admin only).
+  | 'finance_invoice';
 
-export type FileRefType = 'resource' | 'exam' | 'exam_attempt' | 'submission';
+export type FileRefType = 'resource' | 'exam' | 'exam_attempt' | 'submission' | 'finance';
 
 export type FileKind = 'image' | 'pdf' | 'office' | 'archive' | 'text';
 
@@ -21,6 +23,7 @@ export interface ClassFile {
   purpose: FilePurpose;
   // Who uploaded it (class user id).
   ownerId: string;
+  // Finance invoices belong to no batch: FINANCE_FILE_SCOPE is used instead.
   batchId: ObjectId;
   // Student uploads belong to one exam / assignment.
   examId?: ObjectId;

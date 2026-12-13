@@ -3,6 +3,7 @@
 // Pure helpers of the file upload: what may be uploaded (checked from the
 // bytes, not from the name), safe names and download headers.
 
+import { ObjectId } from 'mongodb';
 import {
   ClassFile,
   ClassFileInfo,
@@ -35,7 +36,11 @@ export const FILE_PURPOSES: Record<FilePurpose, PurposeRule> = {
   exam_question_image: { label: 'Question image', kinds: ['image'], maxBytes: 5 * MB },
   exam_answer: { label: 'Exam answer file', kinds: ALL_KINDS, maxBytes: 10 * MB },
   assignment_submission: { label: 'Assignment file', kinds: ALL_KINDS, maxBytes: 10 * MB },
+  finance_invoice: { label: 'Invoice', kinds: ['pdf', 'image', 'office'], maxBytes: 10 * MB },
 };
+
+// Finance invoices are not part of any batch; this fixed id stands in for it.
+export const FINANCE_FILE_SCOPE = new ObjectId('000000000000000000000000');
 
 export const FILE_PURPOSE_KEYS = Object.keys(FILE_PURPOSES) as FilePurpose[];
 

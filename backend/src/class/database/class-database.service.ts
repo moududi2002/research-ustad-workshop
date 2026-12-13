@@ -5,6 +5,7 @@ import { Collection } from 'mongodb';
 import * as bcrypt from 'bcrypt';
 
 import { Batch01DatabaseService } from '../../course/batch-01/database/batch-01-database.service';
+import type { ClassFinanceEntry } from '../types/class-finance.types';
 import { CLASS_COLLECTIONS } from '../config/class.constants';
 import {
   ClassAuditLog,
@@ -120,6 +121,12 @@ export class ClassDatabaseService implements OnModuleInit {
     return this.batchDb
       .getDb()
       .collection<ClassEnrollment>(CLASS_COLLECTIONS.enrollments);
+  }
+
+  financeEntries(): Collection<ClassFinanceEntry> {
+    return this.batchDb
+      .getDb()
+      .collection<ClassFinanceEntry>(CLASS_COLLECTIONS.financeEntries);
   }
 
   resources(): Collection<ClassResource> {
@@ -258,6 +265,8 @@ export class ClassDatabaseService implements OnModuleInit {
 
   private async ensureIndexes(): Promise<void> {
     const users = this.users();
+
+    await this.financeEntries().createIndex({ kind: 1, date: -1 }, { name: 'finance_kind_date' });
 
     await users.createIndex(
       { emailNormalized: 1 },
