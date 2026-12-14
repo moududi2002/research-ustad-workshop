@@ -1,3 +1,4 @@
+
 // frontend/src/lib/class/classRoutineApi.ts
 //
 // Routine (class time + live link) and resources.
@@ -5,6 +6,7 @@
 import { classApi } from './classApi';
 import type { SessionStatus } from './classAcademicApi';
 import type { FileInfo } from './classFilesApi';
+import type { AvatarInfo } from './classProfileApi';
 
 /* ---------------------------------------------------------- routine */
 
@@ -26,8 +28,14 @@ export interface RoutineRow {
   meetingUrl: string | null;
   meetingPasscode: string | null;
   teachers: string[];
-  // The same teachers with the link to their profile.
-  teacherLinks?: { id: string; fullName: string; profileUrl: string | null }[];
+
+  // The same teachers with the link to their profile and avatar.
+  teacherLinks?: {
+    id: string;
+    fullName: string;
+    profileUrl: string | null;
+    avatar: AvatarInfo;
+  }[];
 }
 
 export interface BatchRoutine {
@@ -37,12 +45,18 @@ export interface BatchRoutine {
 }
 
 export async function listRoutineBatches() {
-  const { data } = await classApi.get<{ rows: RoutineBatchOption[] }>('/routine/batches');
+  const { data } = await classApi.get<{ rows: RoutineBatchOption[] }>(
+    '/routine/batches',
+  );
+
   return data.rows;
 }
 
 export async function getBatchRoutine(batchId: string) {
-  const { data } = await classApi.get<BatchRoutine>(`/routine/batches/${batchId}`);
+  const { data } = await classApi.get<BatchRoutine>(
+    `/routine/batches/${batchId}`,
+  );
+
   return data;
 }
 
@@ -70,8 +84,16 @@ export interface StudentRoutineRow {
   durationMinutes: number | null;
   status: SessionStatus;
   teachers: string[];
-  teacherLinks?: { id: string; fullName: string; profileUrl: string | null }[];
+
+  teacherLinks?: {
+    id: string;
+    fullName: string;
+    profileUrl: string | null;
+    avatar: AvatarInfo;
+  }[];
+
   hasLink: boolean;
+
   join: {
     open: boolean;
     opensAt: string | null;
@@ -92,7 +114,10 @@ export async function getStudentRoutine() {
 
 /** The live-class link of one class; asked for only when Join is pressed. */
 export async function getClassJoinUrl(sessionId: string) {
-  const { data } = await classApi.post<{ url: string }>(`/learn/join/${encodeURIComponent(sessionId)}`);
+  const { data } = await classApi.post<{ url: string }>(
+    `/learn/join/${encodeURIComponent(sessionId)}`,
+  );
+
   return data.url;
 }
 
@@ -149,24 +174,33 @@ export interface ManagedResource {
   videoId: string | null;
   url: string | null;
   body: string | null;
+
   // type file: the uploaded file
   file: FileInfo | null;
   mux: MuxInfo | null;
   sessionId: string | null;
+
   // A note (.md / .pdf) for the teachers of this class. Students never get it.
   instruction: FileInfo | null;
+
   // A teacher can change only the resources of his own classes.
   canEdit: boolean;
+
   // A teacher may write to the Admin about an Admin's published resource.
   canComment: boolean;
+
   // 'me': made by the person looking; otherwise who made it.
   origin: 'me' | 'admin' | 'teacher';
+
   // Only an Admin / Super Admin gets the name of the teacher who made it.
   creator: { name: string; role: string } | null;
+
   // Published only: who can see it.
   audience: ResourceAudience;
+
   // The class presentation (Presentation Kit) set by the Admin for the class teachers.
   isPresentation: boolean;
+
   comments: ResourceComment[];
   status: ResourceStatus;
   releaseAt: string | null;
@@ -176,18 +210,26 @@ export interface ManagedResource {
 export interface ManageResourcesData {
   batch: { id: string; code: string; name: string };
   sessions: { id: string; title: string }[];
+
   // 'own': a teacher sees the course resources and those of his own classes.
   scope: 'all' | 'own';
+
   rows: ManagedResource[];
 }
 
 export async function listResourceBatches() {
-  const { data } = await classApi.get<{ rows: ResourceBatchOption[] }>('/resources/batches');
+  const { data } = await classApi.get<{ rows: ResourceBatchOption[] }>(
+    '/resources/batches',
+  );
+
   return data.rows;
 }
 
 export async function getManagedResources(batchId: string) {
-  const { data } = await classApi.get<ManageResourcesData>(`/resources/batches/${batchId}`);
+  const { data } = await classApi.get<ManageResourcesData>(
+    `/resources/batches/${batchId}`,
+  );
+
   return data;
 }
 
@@ -197,14 +239,19 @@ export interface ResourceInput {
   type?: ResourceType;
   url?: string;
   body?: string;
+
   // type file: id of the uploaded file
   fileId?: string;
+
   // Admin only. null removes the instruction.
   instructionFileId?: string | null;
+
   // Only sent for a published resource.
   audience?: ResourceAudience;
+
   // Admin only.
   isPresentation?: boolean;
+
   sessionId?: string | null;
   status?: ResourceStatus;
   releaseAt?: string | null;
@@ -225,12 +272,19 @@ export async function saveResource(
 }
 
 export async function addResourceComment(id: string, text: string) {
-  const { data } = await classApi.post<{ comments: ResourceComment[] }>(`/resources/${id}/comments`, { text });
+  const { data } = await classApi.post<{ comments: ResourceComment[] }>(
+    `/resources/${id}/comments`,
+    { text },
+  );
+
   return data.comments;
 }
 
 export async function removeResourceComment(id: string, commentId: string) {
-  const { data } = await classApi.delete<{ comments: ResourceComment[] }>(`/resources/${id}/comments/${commentId}`);
+  const { data } = await classApi.delete<{ comments: ResourceComment[] }>(
+    `/resources/${id}/comments/${commentId}`,
+  );
+
   return data.comments;
 }
 
@@ -251,7 +305,10 @@ export interface StudentResource {
 }
 
 export async function getStudentResources(batchId: string) {
-  const { data } = await classApi.get<{ rows: StudentResource[] }>(`/resources/my/${batchId}`);
+  const { data } = await classApi.get<{ rows: StudentResource[] }>(
+    `/resources/my/${batchId}`,
+  );
+
   return data.rows;
 }
 
@@ -267,12 +324,16 @@ export interface WatchData {
     file: FileInfo | null;
     batchId: string;
   };
+
   mux: MuxPlayback | null;
   viewer: { name: string; studentId: string };
 }
 
 export async function getWatch(id: string) {
-  const { data } = await classApi.get<WatchData>(`/resources/my/watch/${id}`);
+  const { data } = await classApi.get<WatchData>(
+    `/resources/my/watch/${id}`,
+  );
+
   return data;
 }
 
@@ -280,6 +341,7 @@ export async function getWatch(id: string) {
 
 export async function getMuxSetup() {
   const { data } = await classApi.get<MuxSetup>('/resources/mux/status');
+
   return data;
 }
 
@@ -292,27 +354,40 @@ export interface VideoInput {
 }
 
 // Creates the resource and the one time upload address at Mux.
-export async function startVideoUpload(batchId: string, body: VideoInput) {
-  const { data } = await classApi.post<{ resource: ManagedResource; upload: { url: string } }>(
-    `/resources/batches/${batchId}/mux`,
-    body,
-  );
+export async function startVideoUpload(
+  batchId: string,
+  body: VideoInput,
+) {
+  const { data } = await classApi.post<{
+    resource: ManagedResource;
+    upload: { url: string };
+  }>(`/resources/batches/${batchId}/mux`, body);
+
   return data;
 }
 
 export async function syncVideo(id: string) {
-  const { data } = await classApi.post<{ resource: ManagedResource }>(`/resources/${id}/mux-sync`);
+  const { data } = await classApi.post<{ resource: ManagedResource }>(
+    `/resources/${id}/mux-sync`,
+  );
+
   return data.resource;
 }
 
 export async function getVideoPreview(id: string) {
-  const { data } = await classApi.get<{ mux: MuxPlayback; viewer: { name: string; studentId: string } }>(
-    `/resources/${id}/mux-preview`,
-  );
+  const { data } = await classApi.get<{
+    mux: MuxPlayback;
+    viewer: { name: string; studentId: string };
+  }>(`/resources/${id}/mux-preview`);
+
   return data;
 }
 
 export async function createDomainLock() {
-  const { data } = await classApi.post<{ id: string; domains: string[] }>('/resources/mux/domain-lock');
+  const { data } = await classApi.post<{
+    id: string;
+    domains: string[];
+  }>('/resources/mux/domain-lock');
+
   return data;
 }

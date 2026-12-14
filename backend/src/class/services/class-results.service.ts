@@ -65,6 +65,7 @@ export class ClassResultsService {
         userId: student.userId.toHexString(),
         fullName: student.fullName,
         studentId: student.studentId,
+        avatar: student.avatar,
         examScores,
         assignmentScores,
         total,

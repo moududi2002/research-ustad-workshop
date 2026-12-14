@@ -19,6 +19,8 @@ import {
   FiCheckCircle,
 } from 'react-icons/fi';
 
+import Avatar from '../shared/Avatar';
+
 import {
   apiError,
   getPermissionCatalog,
@@ -296,11 +298,30 @@ export default function UsersManager() {
                 return (
                   <tr key={user.id} className="hover:bg-[#F5F8FB]/60">
                     <td className="px-4 py-4">
-                      <p className="font-bold text-slate-900">{user.fullName}</p>
-                      <p className="break-all text-xs text-slate-500">{user.email}</p>
-                      {user.studentId && (
-                        <p className="text-xs font-semibold text-[#3A5A78]">{user.studentId}</p>
-                      )}
+                      <div className="flex items-center gap-3">
+                        <Avatar
+                          userId={user.id}
+                          name={user.fullName}
+                          avatar={user.avatar}
+                          size={44}
+                        />
+
+                        <div className="min-w-0">
+                          <p className="font-bold text-slate-900">
+                            {user.fullName}
+                          </p>
+
+                          <p className="break-all text-xs text-slate-500">
+                            {user.email}
+                          </p>
+
+                          {user.studentId && (
+                            <p className="text-xs font-semibold text-[#3A5A78]">
+                              {user.studentId}
+                            </p>
+                          )}
+                        </div>
+                      </div>
                     </td>
 
                     <td className="px-4 py-4">

@@ -25,6 +25,8 @@ import ThreadFormModal from './ThreadFormModal';
 import ThreadView from './ThreadView';
 import { RoleBadge, ThreadFlags } from './forumUi';
 
+import Avatar from '../shared/Avatar';
+
 const FILTERS: { key: ForumFilter; label: string }[] = [
   { key: 'all', label: 'All' },
   { key: 'open', label: 'Open' },

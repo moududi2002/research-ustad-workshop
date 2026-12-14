@@ -4,6 +4,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import toast from 'react-hot-toast';
+import Avatar from '../../shared/Avatar';
 
 import { apiError } from '@/lib/class/classApi';
 import { toDayInput } from '@/lib/class/dhakaTime';
@@ -214,9 +215,20 @@ export default function BatchFormModal({
             {teachers.map((teacher) => (
               <label key={teacher.id} className="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 text-sm">
                 <input type="checkbox" checked={teacherIds.includes(teacher.id)} onChange={() => toggleTeacher(teacher.id)} className="h-4 w-4 accent-[#3A5A78]" />
+                <Avatar
+                  userId={teacher.id}
+                  name={teacher.fullName}
+                  avatar={teacher.avatar}
+                  size={38}
+                />
+
                 <span className="min-w-0">
-                  <span className="block truncate font-semibold text-slate-800">{teacher.fullName}</span>
-                  <span className="block truncate text-xs text-slate-500">{teacher.email}</span>
+                  <span className="block truncate font-semibold text-slate-800">
+                    {teacher.fullName}
+                  </span>
+                  <span className="block truncate text-xs text-slate-500">
+                    {teacher.email}
+                  </span>
                 </span>
               </label>
             ))}

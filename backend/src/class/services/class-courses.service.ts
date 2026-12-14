@@ -10,6 +10,8 @@ import {
 } from '@nestjs/common';
 import { ObjectId } from 'mongodb';
 
+import { avatarOf } from '../utils/class-profile-helpers';
+
 import { ClassDatabaseService } from '../database/class-database.service';
 import {
   CreateBatchDto,
@@ -445,7 +447,14 @@ export class ClassCoursesService {
       .users()
       .find(
         { role: 'teacher', status: 'active' },
-        { projection: { fullName: 1, email: 1 } },
+        {
+          projection: {
+            fullName: 1,
+            email: 1,
+            avatarV: 1,
+            photoUrl: 1,
+          },
+        },
       )
       .sort({ fullName: 1 })
       .toArray();
@@ -455,6 +464,8 @@ export class ClassCoursesService {
         id: teacher._id.toHexString(),
         fullName: teacher.fullName,
         email: teacher.email,
+        avatar: avatarOf(teacher),
+
       })),
     };
   }

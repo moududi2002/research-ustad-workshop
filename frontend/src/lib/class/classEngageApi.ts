@@ -28,6 +28,8 @@ export interface AttendanceSessionRow {
   excused: number;
 }
 
+import type { AvatarInfo } from './classProfileApi';
+
 export interface AttendanceSessions {
   batch: { id: string; code: string; name: string };
   studentCount: number;
@@ -42,8 +44,19 @@ export async function getAttendanceSessions(batchId: string) {
 }
 
 export interface AttendanceSheet {
-  session: { id: string; title: string; startsAt: string | null; status: string };
-  rows: { userId: string; fullName: string; studentId: string | null; status: AttendanceStatus | null }[];
+  session: {
+    id: string;
+    title: string;
+    startsAt: string | null;
+    status: string;
+  };
+  rows: {
+    userId: string;
+    fullName: string;
+    studentId: string | null;
+    avatar: AvatarInfo;
+    status: AttendanceStatus | null;
+  }[];
 }
 
 export async function getAttendanceSheet(sessionId: string) {
@@ -65,6 +78,7 @@ export interface AttendanceReport {
     userId: string;
     fullName: string;
     studentId: string | null;
+    avatar: AvatarInfo;
     statuses: (AttendanceStatus | null)[];
     attended: number;
     total: number;

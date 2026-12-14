@@ -11,6 +11,8 @@ import {
 } from '@nestjs/common';
 import { ObjectId } from 'mongodb';
 
+import { avatarOf } from '../utils/class-profile-helpers';
+
 import { ClassDatabaseService } from '../database/class-database.service';
 import {
   ClassBatch,
@@ -96,7 +98,15 @@ export class ClassEnrollmentsService {
         .users()
         .find(
           { _id: { $in: rows.map((row) => row.userId) } },
-          { projection: { fullName: 1, email: 1, studentId: 1 } },
+          {
+            projection: {
+              fullName: 1,
+              email: 1,
+              studentId: 1,
+              avatarV: 1,
+              photoUrl: 1,
+            },
+          },
         )
         .toArray(),
       this.db
@@ -125,6 +135,7 @@ export class ClassEnrollmentsService {
           studentId: user?.studentId ?? row.studentId ?? null,
           fullName: user?.fullName ?? 'Unknown student',
           email: user?.email ?? '',
+          avatar: user ? avatarOf(user as any) : null,
           status: row.status,
           source: row.source,
           enrolledAt: row.enrolledAt,

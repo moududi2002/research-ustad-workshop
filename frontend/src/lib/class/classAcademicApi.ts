@@ -4,6 +4,8 @@
 
 import { classApi } from './classApi';
 
+import type { AvatarInfo } from './classProfileApi';
+
 export type CourseStatus = 'draft' | 'published' | 'archived';
 export type BatchStatus = 'upcoming' | 'running' | 'completed';
 export type SessionStatus = 'scheduled' | 'completed' | 'cancelled';
@@ -38,6 +40,8 @@ export interface TeacherOption {
   id: string;
   fullName: string;
   email: string;
+  avatar: AvatarInfo;
+
 }
 
 export interface SessionRow {
@@ -79,6 +83,7 @@ export interface EnrollmentRow {
   studentId: string | null;
   fullName: string;
   email: string;
+  avatar: AvatarInfo;
   status: EnrollmentStatus;
   source: 'manual' | 'sync' | 'auto';
   enrolledAt: string;
@@ -96,6 +101,7 @@ export interface StudentOption {
   fullName: string;
   email: string;
   studentId: string | null;
+  avatar: AvatarInfo;
 }
 
 export interface EnrollResult {

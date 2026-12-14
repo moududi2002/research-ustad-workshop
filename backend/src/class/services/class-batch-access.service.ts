@@ -15,6 +15,8 @@ import { ClassBatch, ClassEnrollment, EnrollmentStatus } from '../types/class-ac
 import { ClassSessionUser } from '../types/class.types';
 import { ClassCoursesService } from './class-courses.service';
 
+import { avatarOf } from '../utils/class-profile-helpers';
+
 @Injectable()
 export class ClassBatchAccessService {
   constructor(
@@ -122,7 +124,15 @@ export class ClassBatchAccessService {
       .users()
       .find(
         { _id: { $in: enrollments.map((e) => e.userId) } },
-        { projection: { fullName: 1, email: 1, studentId: 1 } },
+        {
+          projection: {
+            fullName: 1,
+            email: 1,
+            studentId: 1,
+            avatarV: 1,
+            photoUrl: 1,
+          },
+        },
       )
       .toArray();
 
@@ -137,6 +147,8 @@ export class ClassBatchAccessService {
           fullName: user?.fullName ?? 'Unknown student',
           email: user?.email ?? '',
           studentId: user?.studentId ?? e.studentId ?? null,
+          avatar: user ? avatarOf(user) : null,
+
         };
       })
       .sort((a, b) => a.fullName.localeCompare(b.fullName));

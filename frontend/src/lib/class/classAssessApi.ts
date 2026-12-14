@@ -4,6 +4,7 @@
 
 import { classApi } from './classApi';
 import type { FileInfo } from './classFilesApi';
+import { AvatarInfo } from './classProfileApi';
 
 export type PublishStatus = 'draft' | 'published';
 
@@ -385,6 +386,7 @@ export interface Gradebook {
     userId: string;
     fullName: string;
     studentId: string | null;
+    avatar: AvatarInfo;
     examScores: (number | null)[];
     assignmentScores: (number | null)[];
     total: number;

@@ -11,6 +11,8 @@ import {
 } from '@nestjs/common';
 import { ObjectId } from 'mongodb';
 
+import { avatarOf } from '../utils/class-profile-helpers';
+
 import { ClassDatabaseService } from '../database/class-database.service';
 import {
   CreateModuleDto,
@@ -96,7 +98,14 @@ export class ClassCurriculumService {
           .users()
           .find(
             { _id: { $in: Array.from(teacherIds).map((id) => new ObjectId(id)) } },
-            { projection: { fullName: 1, profileUrl: 1 } },
+            {
+              projection: {
+                fullName: 1,
+                profileUrl: 1,
+                avatarV: 1,
+                photoUrl: 1,
+              },
+            },
           )
           .toArray()
       : [];
@@ -106,6 +115,13 @@ export class ClassCurriculumService {
     );
     const teacherLink = new Map(
       teachers.map((teacher) => [teacher._id.toHexString(), teacher.profileUrl ?? null]),
+    );
+
+    const teacherAvatar = new Map(
+      teachers.map((teacher) => [
+        teacher._id.toHexString(),
+        avatarOf(teacher),
+      ]),
     );
 
     return {
@@ -121,6 +137,7 @@ export class ClassCurriculumService {
               id: id.toHexString(),
               fullName: teacherName.get(id.toHexString()) ?? 'Teacher',
               profileUrl: teacherLink.get(id.toHexString()) ?? null,
+              avatar: teacherAvatar.get(id.toHexString()) ?? null,
             })),
           })),
       })),

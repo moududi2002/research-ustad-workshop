@@ -134,6 +134,7 @@ export class ClassAttendanceService {
         userId: student.userId.toHexString(),
         fullName: student.fullName,
         studentId: student.studentId,
+        avatar: student.avatar,
         status: byUser.get(student.userId.toHexString())?.status ?? null,
       })),
     };
@@ -251,6 +252,7 @@ export class ClassAttendanceService {
           userId: student.userId.toHexString(),
           fullName: student.fullName,
           studentId: student.studentId,
+          avatar: student.avatar,
           statuses,
           ...attendancePercent(statuses),
         };

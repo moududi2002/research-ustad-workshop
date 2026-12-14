@@ -1,3 +1,4 @@
+
 // backend/src/class/services/class-schedule.service.ts
 //
 // Routine: time, duration and live-class link of each class, and what a
@@ -14,6 +15,7 @@ import { ObjectId } from 'mongodb';
 import { ClassDatabaseService } from '../database/class-database.service';
 import { UpdateSessionScheduleDto } from '../dto/class-academic.dto';
 import { ClassSessionUser } from '../types/class.types';
+import { avatarOf } from '../utils/class-profile-helpers';
 import { parseDate, toObjectId } from '../utils/class-academic-helpers';
 import {
   JOIN_OPENS_BEFORE_MINUTES,
@@ -67,21 +69,47 @@ export class ClassScheduleService {
     ]);
 
     const teacherIds = new Set<string>();
-    sessions.forEach((s) => (s.teacherIds ?? []).forEach((id) => teacherIds.add(id.toHexString())));
+
+    sessions.forEach((s) =>
+      (s.teacherIds ?? []).forEach((id) => teacherIds.add(id.toHexString())),
+    );
 
     const teachers = teacherIds.size
       ? await this.db
           .users()
           .find(
-            { _id: { $in: Array.from(teacherIds).map((id) => new ObjectId(id)) } },
-            { projection: { fullName: 1, profileUrl: 1 } },
+            {
+              _id: {
+                $in: Array.from(teacherIds).map((id) => new ObjectId(id)),
+              },
+            },
+            {
+              projection: {
+                fullName: 1,
+                profileUrl: 1,
+                avatarV: 1,
+                photoUrl: 1,
+              },
+            },
           )
           .toArray()
       : [];
 
-    const teacherName = new Map(teachers.map((t) => [t._id.toHexString(), t.fullName]));
-    const teacherUrl = new Map(teachers.map((t) => [t._id.toHexString(), t.profileUrl ?? null]));
-    const moduleInfo = new Map(modules.map((m) => [m._id.toHexString(), m]));
+    const teacherName = new Map(
+      teachers.map((t) => [t._id.toHexString(), t.fullName]),
+    );
+
+    const teacherUrl = new Map(
+      teachers.map((t) => [t._id.toHexString(), t.profileUrl ?? null]),
+    );
+
+    const teacherAvatar = new Map(
+      teachers.map((t) => [t._id.toHexString(), avatarOf(t)]),
+    );
+
+    const moduleInfo = new Map(
+      modules.map((m) => [m._id.toHexString(), m]),
+    );
 
     // Dated classes first (by time), then the ones without a time.
     const rows = sessions
@@ -94,18 +122,24 @@ export class ClassScheduleService {
       .map((session) => ({
         id: session._id.toHexString(),
         title: session.title,
-        moduleTitle: moduleInfo.get(session.moduleId.toHexString())?.title ?? '—',
+        moduleTitle:
+          moduleInfo.get(session.moduleId.toHexString())?.title ?? '—',
         startsAt: session.startsAt ?? null,
         durationMinutes: session.durationMinutes ?? null,
         status: session.status,
         meetingUrl: session.meetingUrl ?? null,
         meetingPasscode: session.meetingPasscode ?? null,
-        teachers: (session.teacherIds ?? []).map((id) => teacherName.get(id.toHexString()) ?? 'Teacher'),
-        // Same teachers with the link to their profile (clickable names).
+
+        teachers: (session.teacherIds ?? []).map(
+          (id) => teacherName.get(id.toHexString()) ?? 'Teacher',
+        ),
+
+        // Same teachers with profile links and avatars.
         teacherLinks: (session.teacherIds ?? []).map((id) => ({
           id: id.toHexString(),
           fullName: teacherName.get(id.toHexString()) ?? 'Teacher',
           profileUrl: teacherUrl.get(id.toHexString()) ?? null,
+          avatar: teacherAvatar.get(id.toHexString()) ?? null,
         })),
       }));
 
@@ -140,8 +174,13 @@ export class ClassScheduleService {
     if (startsAt === null) unset.startsAt = '';
     else if (startsAt) set.startsAt = startsAt;
 
-    if (dto.durationMinutes !== undefined) set.durationMinutes = dto.durationMinutes;
-    if (dto.status !== undefined) set.status = dto.status;
+    if (dto.durationMinutes !== undefined) {
+      set.durationMinutes = dto.durationMinutes;
+    }
+
+    if (dto.status !== undefined) {
+      set.status = dto.status;
+    }
 
     if (dto.meetingUrl !== undefined) {
       if (dto.meetingUrl === null || dto.meetingUrl.trim() === '') {
@@ -168,7 +207,9 @@ export class ClassScheduleService {
 
     await this.db.sessions().updateOne(
       { _id: session._id },
-      Object.keys(unset).length ? { $set: set, $unset: unset } : { $set: set },
+      Object.keys(unset).length
+        ? { $set: set, $unset: unset }
+        : { $set: set },
     );
 
     await this.audit.record({
@@ -177,10 +218,21 @@ export class ClassScheduleService {
       targetType: 'class',
       targetId: session._id.toHexString(),
       targetLabel: session.title,
+
       // The link itself is not written to the log.
       meta: {
-        time: startsAt === null ? 'cleared' : startsAt ? 'set' : undefined,
-        link: 'meetingUrl' in unset ? 'cleared' : set.meetingUrl ? 'set' : undefined,
+        time:
+          startsAt === null
+            ? 'cleared'
+            : startsAt
+              ? 'set'
+              : undefined,
+        link:
+          'meetingUrl' in unset
+            ? 'cleared'
+            : set.meetingUrl
+              ? 'set'
+              : undefined,
         status: dto.status,
       },
       ip,
@@ -204,44 +256,101 @@ export class ClassScheduleService {
       })
       .toArray();
 
-    if (!enrollments.length) return { rows: [], serverNow: now };
+    if (!enrollments.length) {
+      return { rows: [], serverNow: now };
+    }
 
     const [batches, courses] = await Promise.all([
-      this.db.batches().find({ _id: { $in: enrollments.map((e) => e.batchId) } }).toArray(),
-      this.db.courses().find({ _id: { $in: enrollments.map((e) => e.courseId) }, status: 'published' }).toArray(),
+      this.db
+        .batches()
+        .find({
+          _id: { $in: enrollments.map((e) => e.batchId) },
+        })
+        .toArray(),
+
+      this.db
+        .courses()
+        .find({
+          _id: { $in: enrollments.map((e) => e.courseId) },
+          status: 'published',
+        })
+        .toArray(),
     ]);
 
-    const publishedCourse = new Map(courses.map((c) => [c._id.toHexString(), c]));
-    const openBatches = batches.filter((b) => publishedCourse.has(b.courseId.toHexString()));
+    const publishedCourse = new Map(
+      courses.map((c) => [c._id.toHexString(), c]),
+    );
 
-    if (!openBatches.length) return { rows: [], serverNow: now };
+    const openBatches = batches.filter((b) =>
+      publishedCourse.has(b.courseId.toHexString()),
+    );
+
+    if (!openBatches.length) {
+      return { rows: [], serverNow: now };
+    }
 
     const sessions = await this.db
       .sessions()
-      .find({ batchId: { $in: openBatches.map((b) => b._id) }, startsAt: { $type: 'date' } as any })
+      .find({
+        batchId: { $in: openBatches.map((b) => b._id) },
+        startsAt: { $type: 'date' } as any,
+      })
       .sort({ startsAt: 1 })
       .limit(400)
       .toArray();
 
     const [modules, teachers] = await Promise.all([
-      this.db.modules().find({ _id: { $in: sessions.map((s) => s.moduleId) } }).toArray(),
+      this.db
+        .modules()
+        .find({
+          _id: { $in: sessions.map((s) => s.moduleId) },
+        })
+        .toArray(),
+
       this.db
         .users()
         .find(
-          { _id: { $in: sessions.flatMap((s) => s.teacherIds ?? []) } },
-          { projection: { fullName: 1, profileUrl: 1 } },
+          {
+            _id: {
+              $in: sessions.flatMap((s) => s.teacherIds ?? []),
+            },
+          },
+          {
+            projection: {
+              fullName: 1,
+              profileUrl: 1,
+              avatarV: 1,
+              photoUrl: 1,
+            },
+          },
         )
         .toArray(),
     ]);
 
-    const moduleTitle = new Map(modules.map((m) => [m._id.toHexString(), m.title]));
-    const teacherName = new Map(teachers.map((t) => [t._id.toHexString(), t.fullName]));
-    const teacherUrl = new Map(teachers.map((t) => [t._id.toHexString(), t.profileUrl ?? null]));
-    const batchMap = new Map(openBatches.map((b) => [b._id.toHexString(), b]));
+    const moduleTitle = new Map(
+      modules.map((m) => [m._id.toHexString(), m.title]),
+    );
+
+    const teacherName = new Map(
+      teachers.map((t) => [t._id.toHexString(), t.fullName]),
+    );
+
+    const teacherUrl = new Map(
+      teachers.map((t) => [t._id.toHexString(), t.profileUrl ?? null]),
+    );
+
+    const teacherAvatar = new Map(
+      teachers.map((t) => [t._id.toHexString(), avatarOf(t)]),
+    );
+
+    const batchMap = new Map(
+      openBatches.map((b) => [b._id.toHexString(), b]),
+    );
 
     return {
       serverNow: now,
       joinOpensBeforeMinutes: JOIN_OPENS_BEFORE_MINUTES,
+
       rows: sessions
         .filter((s) => s.startsAt)
         .map((session) => {
@@ -251,29 +360,40 @@ export class ClassScheduleService {
           return {
             id: session._id.toHexString(),
             title: session.title,
-            moduleTitle: moduleTitle.get(session.moduleId.toHexString()) ?? '—',
-            courseTitle: publishedCourse.get(batch.courseId.toHexString())?.title ?? '',
+            moduleTitle:
+              moduleTitle.get(session.moduleId.toHexString()) ?? '—',
+            courseTitle:
+              publishedCourse.get(batch.courseId.toHexString())?.title ?? '',
             batchId: batch._id.toHexString(),
             batchCode: batch.code,
             startsAt: session.startsAt!,
             durationMinutes: session.durationMinutes ?? null,
             status: session.status,
-            teachers: (session.teacherIds ?? []).map((id) => teacherName.get(id.toHexString()) ?? 'Teacher'),
-            // Same teachers with the link to their profile (clickable names).
+
+            teachers: (session.teacherIds ?? []).map(
+              (id) => teacherName.get(id.toHexString()) ?? 'Teacher',
+            ),
+
+            // Same teachers with profile links and avatars.
             teacherLinks: (session.teacherIds ?? []).map((id) => ({
               id: id.toHexString(),
               fullName: teacherName.get(id.toHexString()) ?? 'Teacher',
               profileUrl: teacherUrl.get(id.toHexString()) ?? null,
+              avatar: teacherAvatar.get(id.toHexString()) ?? null,
             })),
+
             // false = no link has been added yet
             hasLink: Boolean(session.meetingUrl),
-            // The link itself is never sent here: the "Join class" button asks
-            // for it (POST /class/learn/join/:id) only when it is pressed.
+
+            // The link itself is never sent here: the "Join class" button
+            // asks for it (POST /class/learn/join/:id) only when pressed.
             join: {
               open: window.open && Boolean(session.meetingUrl),
               opensAt: window.opensAt,
               endsAt: window.endsAt,
-              passcode: window.open ? session.meetingPasscode ?? null : null,
+              passcode: window.open
+                ? session.meetingPasscode ?? null
+                : null,
             },
           };
         }),
@@ -293,16 +413,23 @@ export class ClassScheduleService {
     const id = toObjectId(sessionId, 'class');
     const session = await this.db.sessions().findOne({ _id: id });
 
-    if (!session || !session.meetingUrl) throw new NotFoundException('The class link has not been added yet.');
+    if (!session || !session.meetingUrl) {
+      throw new NotFoundException(
+        'The class link has not been added yet.',
+      );
+    }
 
     const me = new ObjectId(user.id);
 
-    if (user.role === 'admin' || user.role === 'super_admin') return { url: session.meetingUrl };
+    if (user.role === 'admin' || user.role === 'super_admin') {
+      return { url: session.meetingUrl };
+    }
 
     if (user.role === 'teacher') {
       if (!(session.teacherIds ?? []).some((t) => t.equals(me))) {
         throw new ForbiddenException('You do not teach this class.');
       }
+
       return { url: session.meetingUrl };
     }
 
@@ -311,12 +438,22 @@ export class ClassScheduleService {
       batchId: session.batchId,
       status: { $in: ['active', 'completed'] },
     });
-    const batch = enrolled ? await this.db.batches().findOne({ _id: session.batchId }) : null;
-    const course = batch
-      ? await this.db.courses().findOne({ _id: batch.courseId, status: 'published' })
+
+    const batch = enrolled
+      ? await this.db.batches().findOne({ _id: session.batchId })
       : null;
 
-    if (!course) throw new ForbiddenException('You are not enrolled in this class.');
+    const course = batch
+      ? await this.db.courses().findOne({
+          _id: batch.courseId,
+          status: 'published',
+        })
+      : null;
+
+    if (!course) {
+      throw new ForbiddenException('You are not enrolled in this class.');
+    }
+
     if (!joinWindow(session, new Date()).open) {
       throw new ForbiddenException('The class link is not open now.');
     }

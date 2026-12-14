@@ -5,6 +5,8 @@
 
 import axios from 'axios';
 
+import type { AvatarInfo } from './classProfileApi';
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
 export const classApi = axios.create({
@@ -158,6 +160,7 @@ export interface ClassUserRecord {
   phone: string | null;
   // Public profile page (clickable teacher name for students).
   profileUrl: string | null;
+  avatar: AvatarInfo;
   teamMemberId: string | null;
   studentId: string | null;
   status: 'active' | 'disabled';

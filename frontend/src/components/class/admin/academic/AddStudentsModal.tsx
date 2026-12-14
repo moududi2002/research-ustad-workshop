@@ -7,6 +7,8 @@
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 
+import Avatar from '../../shared/Avatar';
+
 import { apiError } from '@/lib/class/classApi';
 import {
   enrollStudents,
@@ -126,12 +128,20 @@ export default function AddStudentsModal({
               <li key={student.id}>
                 <label className="flex cursor-pointer items-center gap-3 p-3 text-sm hover:bg-[#F5F8FB]">
                   <input type="checkbox" checked={Boolean(selected[student.id])} onChange={() => toggle(student)} className="h-4 w-4 accent-[#3A5A78]" />
+                  <div className="flex min-w-0 items-center gap-3">
+                    <Avatar
+                      userId={student.id}
+                      name={student.fullName}
+                      avatar={student.avatar}
+                      size={40}
+                    />
                   <span className="min-w-0">
                     <span className="block truncate font-semibold text-slate-800">{student.fullName}</span>
                     <span className="block truncate text-xs text-slate-500">
                       {student.studentId ? `${student.studentId} · ` : ''}{student.email}
                     </span>
                   </span>
+                </div>
                 </label>
               </li>
             ))}

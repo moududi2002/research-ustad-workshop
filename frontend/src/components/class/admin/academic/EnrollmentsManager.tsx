@@ -17,6 +17,8 @@ import {
   FiUsers,
 } from 'react-icons/fi';
 
+import Avatar from '../../shared/Avatar';
+
 import { apiError } from '@/lib/class/classApi';
 import { formatDhaka } from '@/lib/class/dhakaTime';
 import {
@@ -243,8 +245,24 @@ export default function EnrollmentsManager() {
                 {data?.rows.map((row) => (
                   <tr key={row.id} className="hover:bg-[#F5F8FB]/60">
                     <td className="px-4 py-4">
-                      <p className="font-bold text-slate-900">{row.fullName}</p>
-                      <p className="break-all text-xs text-slate-500">{row.email}</p>
+                      <div className="flex items-center gap-3">
+                        <Avatar
+                          userId={row.userId}
+                          name={row.fullName}
+                          avatar={row.avatar}
+                          size={42}
+                        />
+
+                        <div className="min-w-0">
+                          <p className="font-bold text-slate-900">
+                            {row.fullName}
+                          </p>
+
+                          <p className="break-all text-xs text-slate-500">
+                            {row.email}
+                          </p>
+                        </div>
+                      </div>
                     </td>
                     <td className="whitespace-nowrap px-4 py-4 text-xs font-semibold text-[#3A5A78]">{row.studentId ?? '—'}</td>
                     <td className="px-4 py-4"><StatusBadge status={row.status} /></td>

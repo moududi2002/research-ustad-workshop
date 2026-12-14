@@ -7,6 +7,8 @@
 import { useState, type FormEvent } from 'react';
 import toast from 'react-hot-toast';
 
+import Avatar from '../../shared/Avatar';
+
 import { apiError } from '@/lib/class/classApi';
 import { fromDhakaInput, toDhakaInput } from '@/lib/class/dhakaTime';
 import {
@@ -134,7 +136,17 @@ export default function SessionFormModal({
             {teachers.map((teacher) => (
               <label key={teacher.id} className="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 text-sm">
                 <input type="checkbox" checked={teacherIds.includes(teacher.id)} onChange={() => toggleTeacher(teacher.id)} className="h-4 w-4 accent-[#3A5A78]" />
-                <span className="min-w-0 truncate font-semibold text-slate-800">{teacher.fullName}</span>
+                <span className="min-w-0 truncate font-semibold text-slate-800">
+                  <div className="flex items-center gap-2">
+                    <Avatar
+                      userId={teacher.id}
+                      name={teacher.fullName}
+                      avatar={teacher.avatar}
+                      size={38}
+                    />
+                    <span>{teacher.fullName}</span>
+                  </div>
+                </span>
               </label>
             ))}
           </div>

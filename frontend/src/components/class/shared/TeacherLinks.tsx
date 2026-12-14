@@ -2,11 +2,14 @@
 //
 // Teacher names. When the teacher has a profile link, the name is clickable
 // and opens the profile in a new tab; otherwise it is plain text.
+import Avatar from './Avatar';
+import type { AvatarInfo } from '@/lib/class/classProfileApi';
 
 export interface TeacherLinkItem {
   id?: string;
   fullName: string;
   profileUrl?: string | null;
+  avatar?: AvatarInfo;
 }
 
 // Only real web links are made clickable.
@@ -37,10 +40,33 @@ export default function TeacherLinks({
               aria-label={`${teacher.fullName} (opens profile in a new tab)`}
               className="font-semibold text-[#3A5A78] underline decoration-dotted underline-offset-2 hover:text-[#263D55] hover:decoration-solid"
             >
-              {teacher.fullName}
+            {teacher.fullName}
             </a>
-          ) : (
-            teacher.fullName
+            ) : (
+              <span className="inline-flex items-center gap-2">
+              {teacher.id && (
+                <Avatar
+                  userId={teacher.id}
+                  name={teacher.fullName}
+                  avatar={teacher.avatar}
+                  size={26}
+                />
+              )}
+
+              {isWebLink(teacher.profileUrl) ? (
+                <a
+                  href={teacher.profileUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={`View ${teacher.fullName}'s profile`}
+                  className="font-semibold text-[#3A5A78] underline decoration-dotted underline-offset-2"
+                >
+                  {teacher.fullName}
+                </a>
+              ) : (
+                teacher.fullName
+              )}
+            </span>
           )}
         </span>
       ))}

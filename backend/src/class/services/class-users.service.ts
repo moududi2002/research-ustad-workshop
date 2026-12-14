@@ -14,6 +14,8 @@ import {
 import { ObjectId } from 'mongodb';
 import * as bcrypt from 'bcrypt';
 
+import { avatarOf } from '../utils/class-profile-helpers';
+
 import { CLASS_ROLES, ClassRole } from '../config/class.constants';
 import {
   ROLE_DEFAULT_PERMISSIONS,
@@ -57,6 +59,7 @@ export class ClassUsersService {
       email: user.email,
       phone: user.phone || null,
       profileUrl: user.profileUrl || null,
+      avatar: avatarOf(user),
       teamMemberId: user.teamMemberId || null,
       studentId: user.studentId || null,
       status: user.status,

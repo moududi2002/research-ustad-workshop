@@ -8,6 +8,8 @@ import { useEffect, useState, type FormEvent } from 'react';
 import toast from 'react-hot-toast';
 import { FiCheckCircle, FiRefreshCw } from 'react-icons/fi';
 
+import Avatar from '../shared/Avatar';
+
 import { apiError } from '@/lib/class/classApi';
 import {
   ATTENDANCE_LABEL,
@@ -125,9 +127,22 @@ export default function AttendanceSheetModal({
             <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-200">
               {rows.map((row) => (
                 <li key={row.userId} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold text-slate-900">{row.fullName}</p>
-                    <p className="text-xs text-slate-400">{row.studentId ?? ''}</p>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <Avatar
+                      userId={row.userId}
+                      name={row.fullName}
+                      avatar={row.avatar}
+                      size={40}
+                    />
+
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-slate-900">
+                        {row.fullName}
+                      </p>
+                      <p className="text-xs text-slate-400">
+                        {row.studentId ?? ''}
+                      </p>
+                    </div>
                   </div>
 
                   <div role="radiogroup" aria-label={`Attendance of ${row.fullName}`} className="flex gap-1 rounded-xl bg-slate-100 p-1 text-xs font-bold">

@@ -8,6 +8,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { FiDownload, FiEdit3 } from 'react-icons/fi';
 
+import Avatar from '../shared/Avatar';
+
 import { apiError } from '@/lib/class/classApi';
 import {
   ATTENDANCE_LABEL,
@@ -163,8 +165,23 @@ export default function AttendanceManager() {
                 {report.rows.map((row) => (
                   <tr key={row.userId}>
                     <td className="sticky left-0 bg-white px-4 py-3">
-                      <p className="font-semibold text-slate-900">{row.fullName}</p>
-                      <p className="text-xs text-slate-400">{row.studentId ?? ''}</p>
+                      <div className="flex items-center gap-3">
+                        <Avatar
+                          userId={row.userId}
+                          name={row.fullName}
+                          avatar={row.avatar}
+                          size={38}
+                        />
+
+                        <div className="min-w-0">
+                          <p className="whitespace-nowrap font-semibold text-slate-900">
+                            {row.fullName}
+                          </p>
+                          <p className="text-xs text-slate-400">
+                            {row.studentId ?? ''}
+                          </p>
+                        </div>
+                      </div>
                     </td>
                     {row.statuses.map((status, index) => (
                       <td key={index} className="px-3 py-3 text-center">

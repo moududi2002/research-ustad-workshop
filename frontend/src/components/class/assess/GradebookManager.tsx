@@ -11,6 +11,8 @@ import { getGradebook, type Gradebook } from '@/lib/class/classAssessApi';
 import { EmptyBox, ErrorBox, PageHeader, Pill, useBatchData } from './AssessUi';
 import StudentPerformanceModal from './StudentPerformanceModal';
 
+import Avatar from '../shared/Avatar';
+
 // Spreadsheet programs run text starting with = + - @ as a formula.
 const csvCell = (value: string | number | null) => {
   let text = value === null ? '' : String(value);
@@ -107,8 +109,23 @@ export default function GradebookManager() {
               {data.rows.map((row) => (
                 <tr key={row.userId}>
                   <td className="sticky left-0 bg-white px-4 py-3">
-                    <p className="font-semibold text-slate-900">{row.fullName}</p>
-                    <p className="text-xs text-slate-400">{row.studentId ?? ''}</p>
+                    <div className="flex items-center gap-3">
+                      <Avatar
+                        userId={row.userId}
+                        name={row.fullName}
+                        avatar={row.avatar}
+                        size={38}
+                      />
+
+                      <div className="min-w-0">
+                        <p className="whitespace-nowrap font-semibold text-slate-900">
+                          {row.fullName}
+                        </p>
+                        <p className="text-xs text-slate-400">
+                          {row.studentId ?? ''}
+                        </p>
+                      </div>
+                    </div>
                   </td>
                   {[...row.examScores, ...row.assignmentScores].map((score, index) => (
                     <td key={index} className="px-3 py-3 text-slate-700">{score === null ? '—' : score}</td>
