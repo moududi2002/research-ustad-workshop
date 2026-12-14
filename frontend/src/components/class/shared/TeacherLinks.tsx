@@ -1,7 +1,8 @@
 // frontend/src/components/class/shared/TeacherLinks.tsx
 //
-// Teacher names. When the teacher has a profile link, the name is clickable
-// and opens the profile in a new tab; otherwise it is plain text.
+// Teacher names with their picture. When the teacher has a profile link,
+// the name is clickable and opens the profile in a new tab.
+
 import Avatar from './Avatar';
 import type { AvatarInfo } from '@/lib/class/classProfileApi';
 
@@ -27,10 +28,23 @@ export default function TeacherLinks({
   if (teachers.length === 0) return empty ? <>{empty}</> : null;
 
   return (
-    <>
+    <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1.5">
       {teachers.map((teacher, index) => (
-        <span key={`${teacher.id ?? teacher.fullName}-${index}`}>
-          {index > 0 && ', '}
+        <span
+          key={`${teacher.id ?? teacher.fullName}-${index}`}
+          className="inline-flex items-center gap-2"
+        >
+          {/* Picture: always shown (uploaded photo, main-site photo or initials). */}
+          {teacher.id && (
+            <Avatar
+              userId={teacher.id}
+              name={teacher.fullName}
+              avatar={teacher.avatar}
+              size={26}
+            />
+          )}
+
+          {/* Name: a link when the teacher has a profile page. */}
           {isWebLink(teacher.profileUrl) ? (
             <a
               href={teacher.profileUrl}
@@ -40,37 +54,16 @@ export default function TeacherLinks({
               aria-label={`${teacher.fullName} (opens profile in a new tab)`}
               className="font-semibold text-[#3A5A78] underline decoration-dotted underline-offset-2 hover:text-[#263D55] hover:decoration-solid"
             >
-            {teacher.fullName}
+              {teacher.fullName}
             </a>
-            ) : (
-              <span className="inline-flex items-center gap-2">
-              {teacher.id && (
-                <Avatar
-                  userId={teacher.id}
-                  name={teacher.fullName}
-                  avatar={teacher.avatar}
-                  size={26}
-                />
-              )}
-
-              {isWebLink(teacher.profileUrl) ? (
-                <a
-                  href={teacher.profileUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title={`View ${teacher.fullName}'s profile`}
-                  className="font-semibold text-[#3A5A78] underline decoration-dotted underline-offset-2"
-                >
-                  {teacher.fullName}
-                </a>
-              ) : (
-                teacher.fullName
-              )}
-            </span>
+          ) : (
+            teacher.fullName
           )}
+
+          {index < teachers.length - 1 && <span aria-hidden="true">,</span>}
         </span>
       ))}
-    </>
+    </span>
   );
 }
 
