@@ -244,38 +244,40 @@ export const class01Slides: FcSlide[] = [
     instruction:
       'Scan the QR and answer all six on your phone. Then we reveal the answers one by one.',
     minutes: 5,
+   
     items: [
       {
-        text: 'What does the term “h-index” mean?',
+        text: 'What is the capital of Japan?',
         answer: 'search',
-        why: 'The definition already exists — one lookup answers it.',
+        why: 'This is a factual question with a fixed answer that can be found quickly from existing sources.',
       },
       {
-        text: 'Can a lightweight CNN running on a low-cost phone detect rice-leaf disease as accurately as a large model?',
+        text: 'Does listening to music while studying help students remember information better?',
         answer: 'research',
-        why: 'Needs data, an experiment and analysis — the answer is unknown.',
+        why: 'This requires systematic investigation and evidence to understand whether music affects memory.',
       },
       {
-        text: 'When was icddr,b established under its present name?',
+        text: 'How many days are there in a leap year?',
         answer: 'search',
-        why: 'A historical fact that is already recorded.',
+        why: 'This is a straightforward factual question with a definite answer.',
       },
       {
-        text: 'Does Bangla-language feedback from an AI tutor improve first-year students’ programming scores?',
+        text: 'Does regular exercise improve sleep quality?',
         answer: 'research',
-        why: 'Requires a study design, participants and comparison.',
+        why: 'This requires collecting and analyzing evidence to understand the relationship between exercise and sleep.',
       },
       {
-        text: 'Which file formats does Google Scholar let you export citations in?',
+        text: 'Who wrote Romeo and Juliet?',
         answer: 'search',
-        why: 'Documented information — check the help page.',
+        why: 'The author is a well-established historical fact that can be found in existing sources.',
       },
       {
-        text: 'Why do flood-warning SMS alerts reach some households in a district but not others?',
+        text: 'Why do some people learn a new skill faster than others?',
         answer: 'research',
-        why: 'An open problem: needs field data and investigation.',
+        why: 'This requires investigating different factors and analyzing evidence to explain the differences.',
       },
     ],
+
     notes:
       'Keep it fast. Ask one or two participants to justify an “R” answer — what would they need to collect?',
   },

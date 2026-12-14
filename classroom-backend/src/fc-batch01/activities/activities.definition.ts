@@ -146,44 +146,46 @@ export const FC_BATCH01_ACTIVITIES: ActivityDefinition[] = [
       { id: 'search', label: 'Search', hint: 'The answer already exists — look it up' },
       { id: 'research', label: 'Research', hint: 'Unknown — needs a study to find out' },
     ],
-    items: [
-      {
-        id: 'q1',
-        text: 'What does the term “h-index” mean?',
-        answer: 'search',
-        why: 'The definition already exists — one lookup answers it.',
-      },
-      {
-        id: 'q2',
-        text: 'Can a lightweight CNN running on a low-cost phone detect rice-leaf disease as accurately as a large model?',
-        answer: 'research',
-        why: 'Needs data, an experiment and analysis — the answer is unknown.',
-      },
-      {
-        id: 'q3',
-        text: 'When was icddr,b established under its present name?',
-        answer: 'search',
-        why: 'A historical fact that is already recorded.',
-      },
-      {
-        id: 'q4',
-        text: 'Does Bangla-language feedback from an AI tutor improve first-year students’ programming scores?',
-        answer: 'research',
-        why: 'Requires a study design, participants and comparison.',
-      },
-      {
-        id: 'q5',
-        text: 'Which file formats does Google Scholar let you export citations in?',
-        answer: 'search',
-        why: 'Documented information — check the help page.',
-      },
-      {
-        id: 'q6',
-        text: 'Why do flood-warning SMS alerts reach some households in a district but not others?',
-        answer: 'research',
-        why: 'An open problem: needs field data and investigation.',
-      },
-    ],
+    
+  items: [
+    {
+      id: 'q1',
+      text: 'What is the capital of Japan?',
+      answer: 'search',
+      why: 'This is a factual question with a fixed answer that can be found quickly from existing sources.',
+    },
+    {
+      id: 'q2',
+      text: 'Does listening to music while studying help students remember information better?',
+      answer: 'research',
+      why: 'This requires systematic investigation and evidence to understand whether music affects memory.',
+    },
+    {
+      id: 'q3',
+      text: 'How many days are there in a leap year?',
+      answer: 'search',
+      why: 'This is a straightforward factual question with a definite answer.',
+    },
+    {
+      id: 'q4',
+      text: 'Does regular exercise improve sleep quality?',
+      answer: 'research',
+      why: 'This requires collecting and analyzing evidence to understand the relationship between exercise and sleep.',
+    },
+    {
+      id: 'q5',
+      text: 'Who wrote Romeo and Juliet?',
+      answer: 'search',
+      why: 'The author is a well-established historical fact that can be found in existing sources.',
+    },
+    {
+      id: 'q6',
+      text: 'Why do some people learn a new skill faster than others?',
+      answer: 'research',
+      why: 'This requires investigating different factors and analyzing evidence to explain the differences.',
+    },
+  ],
+
   },
   {
     kind: 'finer',
