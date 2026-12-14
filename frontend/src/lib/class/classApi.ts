@@ -191,6 +191,9 @@ export interface TemporaryCredentials {
 export interface AuditLogRow {
   id: string;
   action: string;
+  // Who did it (older servers do not send these two).
+  actorId?: string | null;
+  actorAvatar?: AvatarInfo;
   actorName: string | null;
   actorRole: string | null;
   targetType: string | null;

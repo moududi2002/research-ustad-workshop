@@ -32,6 +32,7 @@ import { escapeRegex } from '../utils/class-helpers';
 import { ClassAuditService } from './class-audit.service';
 import { dhakaDate } from './class-certificates.service';
 import { lastMonths } from './class-reports.service';
+import { avatarOf } from '../utils/class-profile-helpers';
 
 const RECEIVED: PaymentStatus[] = ['paid', 'confirmed'];
 const STATUS_FILTERS = ['all', 'received', 'paid', 'confirmed', 'awaiting', 'draft'] as const;
@@ -298,7 +299,14 @@ export class ClassPaymentsService {
       return {
         ...this.toRow(r),
         canReceipt: r.status === 'confirmed',
-        lms: { account: Boolean(user), disabled: user?.status === 'disabled', batches: mine },
+        lms: {
+          account: Boolean(user),
+          disabled: user?.status === 'disabled',
+          batches: mine,
+          // The account and its picture (no account = initials only).
+          userId: user ? user._id.toHexString() : null,
+          avatar: user ? avatarOf(user) : null,
+        },
       };
     });
   }

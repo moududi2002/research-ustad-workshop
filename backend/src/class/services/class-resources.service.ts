@@ -46,6 +46,8 @@ import { ClassFilesService } from './class-files.service';
 import { ClassMuxService } from './class-mux.service';
 import { throttle } from '../utils/rate-limit';
 import { ClassFile, ClassFileInfo } from '../types/class-file.types';
+import { avatarLookup } from '../utils/class-avatar-lookup';
+import { avatarOf, type AvatarInfo } from '../utils/class-profile-helpers';
 
 interface ManageExtra {
   canEdit: boolean;
@@ -53,10 +55,10 @@ interface ManageExtra {
   instruction: ClassFileInfo | null;
   origin: 'me' | 'admin' | 'teacher';
   creator: { name: string; role: string } | null;
-  comments: Array<{ id: string; name: string; role: string; text: string; at: Date; mine: boolean }>;
+  comments: Array<{ id: string; userId: string; name: string; role: string; text: string; at: Date; mine: boolean; avatar: AvatarInfo }>;
 }
 
-type Creators = Map<string, { role: CreatorRole; name: string; userRole: string }>;
+type Creators = Map<string, { role: CreatorRole; name: string; userRole: string; avatar: AvatarInfo }>;
 
 @Injectable()
 export class ClassResourcesService {
@@ -211,7 +213,8 @@ export class ClassResourcesService {
     const ids = [
       ...new Set(
         resources
-          .map((r) => r.createdBy)
+          // Makers and the people who commented (their pictures are shown).
+          .flatMap((r) => [r.createdBy, ...(r.comments ?? []).map((c) => c.userId)])
           .filter((id): id is string => !!id && ObjectId.isValid(id)),
       ),
     ];
@@ -223,7 +226,12 @@ export class ClassResourcesService {
     return new Map(
       users.map((u) => [
         u._id.toHexString(),
-        { role: (u.role === 'teacher' ? 'teacher' : 'admin') as CreatorRole, name: u.fullName, userRole: u.role },
+        {
+          role: (u.role === 'teacher' ? 'teacher' : 'admin') as CreatorRole,
+          name: u.fullName,
+          userRole: u.role,
+          avatar: avatarOf(u),
+        },
       ]),
     );
   }
@@ -312,11 +320,13 @@ export class ClassResourcesService {
         .filter((c) => staff || c.userId === user.id || c.role !== 'teacher')
         .map((c) => ({
           id: c.id,
+          userId: c.userId,
           name: c.name,
           role: c.role,
           text: c.text,
           at: c.at,
           mine: c.userId === user.id,
+          avatar: ctx.creators.get(c.userId)?.avatar ?? null,
         })),
     });
   }
@@ -875,13 +885,22 @@ export class ClassResourcesService {
     return this.commentList(user, left);
   }
 
-  private commentList(user: ClassSessionUser, list: ResourceComment[]) {
+  private async commentList(user: ClassSessionUser, list: ResourceComment[]) {
     const staff = this.isStaffAdmin(user);
+    const shown = list.filter((c) => staff || c.userId === user.id || c.role !== 'teacher');
+    const pictures = await avatarLookup(this.db, shown.map((c) => c.userId));
 
     return {
-      comments: list
-        .filter((c) => staff || c.userId === user.id || c.role !== 'teacher')
-        .map((c) => ({ id: c.id, name: c.name, role: c.role, text: c.text, at: c.at, mine: c.userId === user.id })),
+      comments: shown.map((c) => ({
+        id: c.id,
+        userId: c.userId,
+        name: c.name,
+        role: c.role,
+        text: c.text,
+        at: c.at,
+        mine: c.userId === user.id,
+        avatar: pictures.get(c.userId) ?? null,
+      })),
     };
   }
 

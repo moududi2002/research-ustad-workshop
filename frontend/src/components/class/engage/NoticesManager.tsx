@@ -19,6 +19,7 @@ import { formatDhaka } from '@/lib/class/dhakaTime';
 import { EmptyBox, ErrorBox, PageHeader, Pill, useBatchData } from '../assess/AssessUi';
 import NoticeFormModal from './NoticeFormModal';
 import SendNoticeModal from './SendNoticeModal';
+import Avatar from '../shared/Avatar';
 
 export default function NoticesManager() {
   const { batches, batchId, setBatchId, data, loading, error, load, noBatches, noBatchText } =
@@ -87,7 +88,10 @@ export default function NoticesManager() {
                       {notice.pinned && <span className="rounded-full bg-rose-50 px-3 py-1 font-bold text-[#B07468]">Pinned</span>}
                       {notice.scope === 'all' && <span className="rounded-full bg-indigo-50 px-3 py-1 font-bold text-indigo-700">All batches</span>}
                       {scheduled && <span className="rounded-full bg-sky-50 px-3 py-1 font-bold text-sky-700">Shows {formatDhaka(notice.publishAt)}</span>}
-                      <span className="text-slate-400">{notice.createdByName} · {formatDhaka(notice.createdAt)}</span>
+                      <span className="inline-flex items-center gap-1.5 text-slate-400">
+                        <Avatar userId={notice.createdById ?? ''} name={notice.createdByName} avatar={notice.createdByAvatar ?? null} size={20} />
+                        {notice.createdByName} · {formatDhaka(notice.createdAt)}
+                      </span>
                     </p>
                   </div>
 

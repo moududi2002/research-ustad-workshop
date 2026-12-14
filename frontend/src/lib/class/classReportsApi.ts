@@ -3,6 +3,7 @@
 // Reports and analytics (read only).
 
 import { classApi } from './classApi';
+import type { AvatarInfo } from './classProfileApi';
 
 export interface ReportBatchOption {
   id: string;
@@ -62,6 +63,7 @@ export interface BatchReportRow {
   userId: string;
   fullName: string;
   studentId: string | null;
+  avatar?: AvatarInfo;
   attendance: { attended: number; total: number; percent: number | null };
   resultPercent: number | null;
   examsTaken: number;
@@ -125,7 +127,7 @@ export interface BatchReport {
     submitRate: number | null;
     average: number | null;
   }[];
-  top: { userId: string; fullName: string; studentId: string | null; resultPercent: number | null }[];
+  top: { userId: string; fullName: string; studentId: string | null; avatar?: AvatarInfo; resultPercent: number | null }[];
   rows: BatchReportRow[];
 }
 

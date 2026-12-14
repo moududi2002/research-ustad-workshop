@@ -121,7 +121,10 @@ export interface ManagedNotice {
   pinned: boolean;
   status: 'draft' | 'published';
   publishAt: string | null;
+  // Older servers do not send the id and picture.
+  createdById?: string | null;
   createdByName: string;
+  createdByAvatar?: AvatarInfo;
   createdAt: string;
   canEdit: boolean;
 }
@@ -165,6 +168,8 @@ export interface StudentNotice {
   pinned: boolean;
   batchCode: string | null;
   by: string;
+  byId?: string | null;
+  byAvatar?: AvatarInfo;
   at: string;
 }
 

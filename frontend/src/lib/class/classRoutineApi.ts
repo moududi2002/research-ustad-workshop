@@ -159,6 +159,9 @@ export type ResourceAudience = 'all' | 'students' | 'teachers';
 
 export interface ResourceComment {
   id: string;
+  // Older servers do not send these two.
+  userId?: string;
+  avatar?: AvatarInfo;
   name: string;
   role: string;
   text: string;

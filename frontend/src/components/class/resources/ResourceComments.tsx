@@ -17,6 +17,7 @@ import {
   type ManagedResource,
   type ResourceComment,
 } from '@/lib/class/classRoutineApi';
+import Avatar from '../shared/Avatar';
 
 export default function ResourceComments({
   resource,
@@ -75,9 +76,12 @@ export default function ResourceComments({
           {comments.map((c) => (
             <div key={c.id} className={`rounded-xl px-4 py-3 text-sm ${c.role === 'teacher' ? 'bg-[#F5F8FB]' : 'bg-[#FBF3F0]'}`}>
               <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
-                <span>
-                  <strong className="text-slate-800">{c.mine ? 'You' : c.name}</strong>
-                  {c.role !== 'teacher' && ' · Admin'} · {formatDhaka(c.at)}
+                <span className="flex min-w-0 items-center gap-2">
+                  {c.userId && <Avatar userId={c.userId} name={c.name} avatar={c.avatar} size={26} />}
+                  <span className="min-w-0">
+                    <strong className="text-slate-800">{c.mine ? 'You' : c.name}</strong>
+                    {c.role !== 'teacher' && ' · Admin'} · {formatDhaka(c.at)}
+                  </span>
                 </span>
                 {(c.mine || canDeleteAny) && (
                   <button type="button" aria-label="Delete comment" onClick={() => void remove(c.id)} className="text-red-500 hover:text-red-700">
@@ -85,7 +89,7 @@ export default function ResourceComments({
                   </button>
                 )}
               </div>
-              <p className="mt-1 whitespace-pre-wrap wrap-break-word text-slate-800">{c.text}</p>
+              <p className={`mt-1 whitespace-pre-wrap wrap-break-word text-slate-800 ${c.userId ? 'pl-9' : ''}`}>{c.text}</p>
             </div>
           ))}
 

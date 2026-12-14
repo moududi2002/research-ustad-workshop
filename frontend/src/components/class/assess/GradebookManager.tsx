@@ -12,6 +12,7 @@ import { EmptyBox, ErrorBox, PageHeader, Pill, useBatchData } from './AssessUi';
 import StudentPerformanceModal from './StudentPerformanceModal';
 
 import Avatar from '../shared/Avatar';
+import type { AvatarInfo } from '@/lib/class/classProfileApi';
 
 // Spreadsheet programs run text starting with = + - @ as a formula.
 const csvCell = (value: string | number | null) => {
@@ -57,7 +58,7 @@ function downloadCsv(book: Gradebook) {
 export default function GradebookManager() {
   const { batches, batchId, setBatchId, data, loading, error, load, noBatches, noBatchText } =
     useBatchData(getGradebook, 'results');
-  const [viewing, setViewing] = useState<{ userId: string; name: string } | null>(null);
+  const [viewing, setViewing] = useState<{ userId: string; name: string; avatar?: AvatarInfo; studentId?: string | null } | null>(null);
 
   return (
     <div className="space-y-6">
@@ -136,7 +137,7 @@ export default function GradebookManager() {
                     {row.grade ? <Pill tone={row.grade.passed ? 'passed' : 'failed'}>{row.grade.letter}</Pill> : '—'}
                   </td>
                   <td className="px-4 py-3 text-right">
-                    <button type="button" onClick={() => setViewing({ userId: row.userId, name: row.fullName })} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50">
+                    <button type="button" onClick={() => setViewing({ userId: row.userId, name: row.fullName, avatar: row.avatar, studentId: row.studentId })} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50">
                       <FiBarChart2 aria-hidden="true" /> Progress
                     </button>
                   </td>
@@ -148,7 +149,7 @@ export default function GradebookManager() {
       )}
 
       {viewing && data && (
-        <StudentPerformanceModal batchId={data.batch.id} userId={viewing.userId} name={viewing.name} onClose={() => setViewing(null)} />
+        <StudentPerformanceModal batchId={data.batch.id} userId={viewing.userId} name={viewing.name} avatar={viewing.avatar} studentId={viewing.studentId} onClose={() => setViewing(null)} />
       )}
     </div>
   );

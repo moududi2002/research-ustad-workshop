@@ -193,6 +193,7 @@ export class ClassReportsService {
         userId: row.userId,
         fullName: row.fullName,
         studentId: row.studentId ?? null,
+        avatar: row.avatar ?? null,
         attendance: { attended: row.attended, total: row.total, percent: row.percent },
         resultPercent,
         examsTaken: Math.min(examsTaken.get(row.userId) ?? 0, exams.length),
@@ -211,7 +212,7 @@ export class ClassReportsService {
       .filter((r) => r.resultPercent !== null)
       .sort((a, b) => (b.resultPercent as number) - (a.resultPercent as number))
       .slice(0, 5)
-      .map((r) => ({ userId: r.userId, fullName: r.fullName, studentId: r.studentId, resultPercent: r.resultPercent }));
+      .map((r) => ({ userId: r.userId, fullName: r.fullName, studentId: r.studentId, avatar: r.avatar, resultPercent: r.resultPercent }));
 
     return {
       batch: { id: batch._id.toHexString(), code: batch.code, name: batch.name, status: batch.status },

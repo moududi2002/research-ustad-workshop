@@ -8,6 +8,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ClassDatabaseService } from '../database/class-database.service';
 import { ClassAuditLog, ClassSessionUser } from '../types/class.types';
 import { escapeRegex } from '../utils/class-helpers';
+import { avatarLookup } from '../utils/class-avatar-lookup';
 
 export type AuditEntry = Omit<ClassAuditLog, '_id' | 'createdAt'>;
 
@@ -81,6 +82,9 @@ export class ClassAuditService {
       this.db.auditLogs().countDocuments(filter),
     ]);
 
+    // Pictures of the people who did the actions.
+    const pictures = await avatarLookup(this.db, rows.map((row) => row.actorId));
+
     return {
       page,
       pageSize: limit,
@@ -88,6 +92,8 @@ export class ClassAuditService {
       rows: rows.map((row) => ({
         id: String(row._id),
         action: row.action,
+        actorId: row.actorId || null,
+        actorAvatar: (row.actorId && pictures.get(String(row.actorId))) || null,
         actorName: row.actorName || null,
         actorRole: row.actorRole || null,
         targetType: row.targetType || null,

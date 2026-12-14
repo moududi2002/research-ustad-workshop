@@ -27,6 +27,7 @@ import { formatDay } from '@/lib/class/dhakaTime';
 import { EmptyBox, ErrorBox } from '../assess/AssessUi';
 import { ChartCard, ColumnChart, Stat } from '../reports/ReportCharts';
 import { ReceiptButton, StatusPill, taka } from './paymentUi';
+import Avatar from '../shared/Avatar';
 
 const ENVS: { key: PaymentEnv; label: string }[] = [
   { key: 'live', label: 'Live' },
@@ -317,9 +318,14 @@ export default function PaymentsManager() {
                 {list.rows.map((row) => (
                   <tr key={row.id} className="align-top hover:bg-[#F5F8FB]/60">
                     <td className="px-4 py-3.5">
-                      <p className="wrap-break-word font-semibold text-slate-800">{row.fullName}</p>
-                      <p className="font-mono text-xs text-slate-500">{row.registrationId}</p>
-                      <p className="break-all text-xs text-slate-400">{row.email}</p>
+                      <div className="flex items-start gap-3">
+                        <Avatar userId={row.lms.userId ?? ''} name={row.fullName} avatar={row.lms.avatar ?? null} size={36} />
+                        <div className="min-w-0">
+                          <p className="wrap-break-word font-semibold text-slate-800">{row.fullName}</p>
+                          <p className="font-mono text-xs text-slate-500">{row.registrationId}</p>
+                          <p className="break-all text-xs text-slate-400">{row.email}</p>
+                        </div>
+                      </div>
                     </td>
                     <td className="whitespace-nowrap px-4 py-3.5">
                       <p className="font-bold text-slate-900">{taka(row.amount, overview?.currency)}</p>

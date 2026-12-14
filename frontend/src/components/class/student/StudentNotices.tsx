@@ -13,6 +13,7 @@ import { formatDhaka } from '@/lib/class/dhakaTime';
 import { EmptyBox, ErrorBox } from '../assess/AssessUi';
 import ClassShell from '../shared/ClassShell';
 import { STUDENT_NAV } from './studentNav';
+import Avatar from '../shared/Avatar';
 
 export default function StudentNotices() {
   const [rows, setRows] = useState<StudentNotice[] | null>(null);
@@ -51,7 +52,9 @@ export default function StudentNotices() {
                   <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
                     {notice.pinned && <span className="rounded-full bg-rose-50 px-3 py-1 font-bold text-[#B07468]">Pinned</span>}
                     <span>{notice.batchCode ?? 'All batches'}</span>
-                    <span>· {notice.by}</span>
+                    <span className="inline-flex items-center gap-1.5">
+                      · <Avatar userId={notice.byId ?? ''} name={notice.by} avatar={notice.byAvatar ?? null} size={20} /> {notice.by}
+                    </span>
                     <span>· {formatDhaka(notice.at)}</span>
                   </p>
                   <p className="mt-3 whitespace-pre-line wrap-break-word text-sm leading-7 text-slate-700">{notice.body}</p>

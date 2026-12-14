@@ -12,16 +12,22 @@ import { getStudentPerformance, type BatchPerformance } from '@/lib/class/classP
 import ModalFrame from '../shared/ModalFrame';
 import PerformanceView from '../shared/PerformanceView';
 import { ErrorBox } from './AssessUi';
+import type { AvatarInfo } from '@/lib/class/classProfileApi';
+import Avatar from '../shared/Avatar';
 
 export default function StudentPerformanceModal({
   batchId,
   userId,
   name,
+  avatar,
+  studentId,
   onClose,
 }: {
   batchId: string;
   userId: string;
   name: string;
+  avatar?: AvatarInfo;
+  studentId?: string | null;
   onClose: () => void;
 }) {
   const [data, setData] = useState<BatchPerformance | null>(null);
@@ -45,6 +51,14 @@ export default function StudentPerformanceModal({
         </button>
       }
     >
+      <div className="flex items-center gap-3 rounded-2xl bg-[#F5F8FB] p-3">
+        <Avatar userId={userId} name={name} avatar={avatar} size={48} />
+        <div className="min-w-0">
+          <p className="truncate font-bold text-[#263D55]">{name}</p>
+          {studentId && <p className="font-mono text-xs text-slate-500">{studentId}</p>}
+        </div>
+      </div>
+
       <ErrorBox message={error} />
 
       {!data && !error && (

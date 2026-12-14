@@ -21,6 +21,7 @@ import { downloadCsv } from '@/lib/class/csv';
 import { formatDhaka } from '@/lib/class/dhakaTime';
 import { EmptyBox, ErrorBox, PageHeader, Pill, useBatchData } from '../assess/AssessUi';
 import { BUCKET_TONES, BucketBars, ChartCard, ColumnChart, percentText, Stat } from './ReportCharts';
+import Avatar from '../shared/Avatar';
 
 const monthName = (value: string) => {
   const [year, month] = value.split('-').map(Number);
@@ -310,8 +311,9 @@ function BatchReportView({ initialBatchId }: { initialBatchId: string }) {
               </h3>
               <ul className="mt-3 grid gap-2 sm:grid-cols-2">
                 {attention.map((r) => (
-                  <li key={r.userId} className="flex items-center justify-between gap-3 rounded-xl bg-white px-4 py-3 text-sm shadow-xs">
-                    <span className="min-w-0">
+                  <li key={r.userId} className="flex items-center gap-3 rounded-xl bg-white px-4 py-3 text-sm shadow-xs">
+                    <Avatar userId={r.userId} name={r.fullName} avatar={r.avatar} size={36} />
+                    <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold text-slate-900">{r.fullName}</span>
                       <span className="text-xs text-slate-500">
                         {r.reasons.map((x) => REASON_LABEL[x]).join(' · ')} — attendance {percentText(r.attendance.percent)}, result {percentText(r.resultPercent)}
@@ -329,6 +331,7 @@ function BatchReportView({ initialBatchId }: { initialBatchId: string }) {
                 {data.top.map((s, index) => (
                   <li key={s.userId} className="flex items-center gap-3 text-sm">
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#F5F8FB] text-xs font-extrabold text-[#3A5A78]">{index + 1}</span>
+                    <Avatar userId={s.userId} name={s.fullName} avatar={s.avatar} size={30} />
                     <span className="min-w-0 flex-1 truncate font-semibold text-slate-900">{s.fullName}</span>
                     <span className="font-bold text-[#263D55]">{percentText(s.resultPercent)}</span>
                   </li>
@@ -341,8 +344,13 @@ function BatchReportView({ initialBatchId }: { initialBatchId: string }) {
             {data.rows.map((r) => (
               <tr key={r.userId}>
                 <td className="px-4 py-3">
-                  <p className="font-semibold text-slate-900">{r.fullName}</p>
-                  <p className="text-xs text-slate-400">{r.studentId ?? ''}</p>
+                  <div className="flex items-center gap-3">
+                    <Avatar userId={r.userId} name={r.fullName} avatar={r.avatar} size={34} />
+                    <div className="min-w-0">
+                      <p className="font-semibold text-slate-900">{r.fullName}</p>
+                      <p className="text-xs text-slate-400">{r.studentId ?? ''}</p>
+                    </div>
+                  </div>
                 </td>
                 <td className={`px-4 py-3 font-bold ${r.reasons.includes('low_attendance') ? 'text-red-600' : 'text-[#263D55]'}`}>{percentText(r.attendance.percent)}</td>
                 <td className={`px-4 py-3 font-bold ${r.reasons.includes('low_result') ? 'text-red-600' : 'text-[#263D55]'}`}>{percentText(r.resultPercent)}</td>

@@ -17,6 +17,8 @@ import { ClassSessionUser } from '../types/class.types';
 import { parseDate, toObjectId } from '../utils/class-academic-helpers';
 import { ClassAuditService } from './class-audit.service';
 import { ClassBatchAccessService } from './class-batch-access.service';
+import { avatarLookup } from '../utils/class-avatar-lookup';
+import type { AvatarInfo } from '../utils/class-profile-helpers';
 
 @Injectable()
 export class ClassNoticesService {
@@ -26,7 +28,7 @@ export class ClassNoticesService {
     private readonly access: ClassBatchAccessService,
   ) {}
 
-  private toManage(notice: ClassNotice, user: ClassSessionUser) {
+  private toManage(notice: ClassNotice, user: ClassSessionUser, pictures: Map<string, AvatarInfo>) {
     const global = notice.batchId === null;
 
     return {
@@ -37,7 +39,9 @@ export class ClassNoticesService {
       pinned: notice.pinned,
       status: notice.status,
       publishAt: notice.publishAt ?? null,
+      createdById: notice.createdBy ?? null,
       createdByName: notice.createdByName,
+      createdByAvatar: pictures.get(notice.createdBy ?? '') ?? null,
       createdAt: notice.createdAt,
       // A teacher can read "all batches" notices but not change them.
       canEdit: !global || this.access.isStaffAdmin(user),
@@ -62,10 +66,12 @@ export class ClassNoticesService {
       .find({ $or: [{ batchId: batch._id }, { batchId: null }] })
       .toArray();
 
+    const pictures = await avatarLookup(this.db, notices.map((n) => n.createdBy));
+
     return {
       batch: { id: batch._id.toHexString(), code: batch.code, name: batch.name },
       canWriteGlobal: this.access.isStaffAdmin(user),
-      rows: this.order(notices).map((n) => this.toManage(n, user)),
+      rows: this.order(notices).map((n) => this.toManage(n, user, pictures)),
     };
   }
 
@@ -109,7 +115,7 @@ export class ClassNoticesService {
       ip,
     });
 
-    return { notice: this.toManage(doc, user) };
+    return { notice: this.toManage(doc, user, await avatarLookup(this.db, [doc.createdBy])) };
   }
 
   private async findForManage(user: ClassSessionUser, id: string) {
@@ -168,7 +174,7 @@ export class ClassNoticesService {
 
     const fresh = await this.db.notices().findOne({ _id: notice._id });
 
-    return { notice: this.toManage(fresh!, user) };
+    return { notice: this.toManage(fresh!, user, await avatarLookup(this.db, [fresh!.createdBy])) };
   }
 
   async remove(user: ClassSessionUser, id: string, ip: string) {
@@ -225,6 +231,8 @@ export class ClassNoticesService {
       notices.filter((n) => !n.publishAt || n.publishAt.getTime() <= now),
     ).slice(0, 100);
 
+    const pictures = await avatarLookup(this.db, rows.map((n) => n.createdBy));
+
     return {
       rows: rows.map((n) => ({
         id: n._id.toHexString(),
@@ -233,6 +241,8 @@ export class ClassNoticesService {
         pinned: n.pinned,
         batchCode: n.batchId ? code.get(n.batchId.toHexString()) ?? '' : null,
         by: n.createdByName,
+        byId: n.createdBy ?? null,
+        byAvatar: pictures.get(n.createdBy ?? '') ?? null,
         at: n.publishAt ?? n.createdAt,
       })),
     };

@@ -3,6 +3,7 @@
 // Payments (read only) for Admin and the student's own payment.
 
 import { classApi } from './classApi';
+import type { AvatarInfo } from './classProfileApi';
 
 export type PaymentStatus = 'draft' | 'initiating' | 'pending' | 'paid' | 'confirmed';
 export type PaymentEnv = 'live' | 'sandbox' | 'all';
@@ -55,7 +56,7 @@ export interface PaymentRow {
   confirmedAt: string | null;
   createdAt: string | null;
   canReceipt: boolean;
-  lms: { account: boolean; disabled: boolean; batches: string[] };
+  lms: { account: boolean; disabled: boolean; batches: string[]; userId?: string | null; avatar?: AvatarInfo };
 }
 
 export interface PaymentsList {

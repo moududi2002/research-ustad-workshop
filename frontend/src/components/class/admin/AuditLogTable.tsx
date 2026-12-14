@@ -18,6 +18,7 @@ import {
   type AuditLogPage,
 } from '@/lib/class/classApi';
 import { ROLE_LABEL } from '../shared/classRoles';
+import Avatar from '../shared/Avatar';
 
 const PAGE_SIZE = 25;
 
@@ -244,12 +245,19 @@ export default function AuditLogTable() {
                     </td>
 
                     <td className="px-4 py-3.5">
-                      <p className="font-semibold text-slate-800">{row.actorName || '—'}</p>
-                      {row.actorRole && (
-                        <p className="text-xs text-slate-400">
-                          {ROLE_LABEL[row.actorRole as keyof typeof ROLE_LABEL] ?? row.actorRole}
-                        </p>
-                      )}
+                      <div className="flex items-center gap-3">
+                        {row.actorName && (
+                          <Avatar userId={row.actorId ?? ''} name={row.actorName} avatar={row.actorAvatar ?? null} size={32} />
+                        )}
+                        <div className="min-w-0">
+                          <p className="font-semibold text-slate-800">{row.actorName || '—'}</p>
+                          {row.actorRole && (
+                            <p className="text-xs text-slate-400">
+                              {ROLE_LABEL[row.actorRole as keyof typeof ROLE_LABEL] ?? row.actorRole}
+                            </p>
+                          )}
+                        </div>
+                      </div>
                     </td>
 
                     <td className="break-all px-4 py-3.5 text-xs text-slate-600">
