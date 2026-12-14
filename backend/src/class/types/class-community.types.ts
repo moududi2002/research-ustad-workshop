@@ -4,7 +4,18 @@
 
 import { ObjectId } from 'mongodb';
 
+import { AvatarInfo } from '../utils/class-profile-helpers';
+
 export type ForumAuthorRole = 'student' | 'teacher' | 'admin' | 'super_admin';
+
+// Who wrote a thread or a reply, as the API sends it. The picture is read
+// from the user when the page is opened, it is never stored with the text.
+export interface ForumAuthorView {
+  authorId: string;
+  authorName: string;
+  authorRole: Exclude<ForumAuthorRole, 'super_admin'>;
+  avatar: AvatarInfo;
+}
 
 // A discussion in one batch.
 export interface ClassForumThread {

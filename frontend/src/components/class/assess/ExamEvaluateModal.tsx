@@ -20,6 +20,7 @@ import {
 } from '@/lib/class/classAssessApi';
 import { formatBytes } from '@/lib/class/classFilesApi';
 import { formatDhaka } from '@/lib/class/dhakaTime';
+import Avatar from '../shared/Avatar';
 import ClassFileImage from '../shared/ClassFileImage';
 import FileDownloadButton from '../shared/FileDownloadButton';
 import ModalFrame, { inputClass } from '../shared/ModalFrame';
@@ -207,12 +208,15 @@ export default function ExamEvaluateModal({
       {detail && (
         <>
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#F5F8FB] p-4 text-sm">
-            <div>
-              <p className="font-bold text-[#263D55]">{detail.exam.title}</p>
-              <p className="text-xs text-slate-500">
-                {detail.student.studentId ?? ''} · submitted {formatDhaka(detail.submittedAt)}
-                {detail.autoSubmitted ? ' (time over)' : ''}
-              </p>
+            <div className="flex min-w-0 items-center gap-3">
+              <Avatar userId={detail.student.userId} name={detail.student.fullName} avatar={detail.student.avatar} size={44} />
+              <div className="min-w-0">
+                <p className="font-bold text-[#263D55]">{detail.exam.title}</p>
+                <p className="text-xs text-slate-500">
+                  {detail.student.studentId ?? ''} · submitted {formatDhaka(detail.submittedAt)}
+                  {detail.autoSubmitted ? ' (time over)' : ''}
+                </p>
+              </div>
             </div>
             <p className="text-right">
               <span className="font-display text-2xl font-extrabold text-[#263D55]">{show(detail.score)}</span>

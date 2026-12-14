@@ -282,6 +282,7 @@ export class ClassAssignmentsService {
         userId: student.userId.toHexString(),
         fullName: student.fullName,
         studentId: student.studentId,
+        avatar: student.avatar,
         submitted: Boolean(sub),
         submissionId: sub ? sub._id.toHexString() : null,
         text: sub?.text ?? '',

@@ -4,6 +4,7 @@
 // time it is opened or downloaded, and arrives here as a file in memory.
 
 import { classApi } from './classApi';
+import type { AvatarInfo } from './classProfileApi';
 
 export type DeliveryStatus = 'queued' | 'sending' | 'sent' | 'failed' | 'skipped';
 
@@ -45,6 +46,7 @@ export interface CertificateStudentRow {
   fullName: string;
   studentId: string | null;
   email: string;
+  avatar: AvatarInfo;
   attendance: { attended: number; total: number; percent: number | null };
   // null = nothing graded in the batch yet.
   resultPercent: number | null;
@@ -69,6 +71,8 @@ export async function getCertificateStudents(batchId: string) {
 }
 
 export interface CertificateRecord extends MyCertificate {
+  userId: string;
+  avatar: AvatarInfo;
   studentId: string | null;
   email: string;
   phone: string | null;

@@ -23,10 +23,12 @@ import {
   ClassForumPost,
   ClassForumThread,
   ForumAuthorRole,
+  ForumAuthorView,
 } from '../types/class-community.types';
 import { ClassSessionUser } from '../types/class.types';
 import { toObjectId } from '../utils/class-academic-helpers';
 import { escapeRegex } from '../utils/class-helpers';
+import { AvatarInfo, avatarOf } from '../utils/class-profile-helpers';
 import { throttle } from '../utils/rate-limit';
 import { ClassAuditService } from './class-audit.service';
 import { ClassBatchAccessService } from './class-batch-access.service';
@@ -42,6 +44,8 @@ interface ForumAccess {
   // Staff who manage this batch. They can pin, lock and delete.
   moderator: boolean;
 }
+
+type AvatarMap = Map<string, AvatarInfo>;
 
 @Injectable()
 export class ClassForumService {
@@ -92,16 +96,80 @@ export class ClassForumService {
     return authorId === user.id;
   }
 
-  private badgeOf(role: ForumAuthorRole) {
+  private badgeOf(role: ForumAuthorRole): ForumAuthorView['authorRole'] {
     return role === 'super_admin' ? 'admin' : role;
   }
 
+  // Pictures of all authors on the page, read together (never one by one).
+  private async authorAvatars(
+    viewer: ClassSessionUser,
+    batchId: ObjectId,
+    items: Pick<ClassForumPost, 'authorId'>[],
+  ): Promise<AvatarMap> {
+    const ids = [...new Set(items.map((item) => item.authorId))]
+      .filter((id) => ObjectId.isValid(id))
+      .map((id) => new ObjectId(id));
+
+    if (!ids.length) return new Map();
+
+    const users = await this.db
+      .users()
+      .find(
+        { _id: { $in: ids } },
+        { projection: { role: 1, avatarV: 1, photoUrl: 1 } },
+      )
+      .toArray();
+
+    // Same rule as ClassProfileService.openAvatar: a student sees the staff
+    // and the classmates, but not a student who is no longer in the batch.
+    const classmates = new Set<string>();
+
+    if (viewer.role === 'student') {
+      const enrollments = await this.db
+        .enrollments()
+        .find(
+          { batchId, userId: { $in: ids }, status: { $in: ['active', 'completed'] } },
+          { projection: { userId: 1 } },
+        )
+        .toArray();
+
+      for (const e of enrollments) classmates.add(e.userId.toHexString());
+    }
+
+    return new Map(
+      users.map((author) => {
+        const id = author._id.toHexString();
+
+        const visible =
+          viewer.role !== 'student' ||
+          author.role !== 'student' ||
+          id === viewer.id ||
+          classmates.has(id);
+
+        return [id, visible ? avatarOf(author) : null];
+      }),
+    );
+  }
+
   /* ------------------------------------------------------------ views */
+
+  private authorView(
+    item: Pick<ClassForumPost, 'authorId' | 'authorName' | 'authorRole'>,
+    avatars: AvatarMap,
+  ): ForumAuthorView {
+    return {
+      authorId: item.authorId,
+      authorName: item.authorName,
+      authorRole: this.badgeOf(item.authorRole),
+      avatar: avatars.get(item.authorId) ?? null,
+    };
+  }
 
   private threadView(
     thread: ClassForumThread,
     user: ClassSessionUser,
     moderator: boolean,
+    avatars: AvatarMap,
   ) {
     const mine = this.isMine(user, thread.authorId);
 
@@ -110,8 +178,7 @@ export class ClassForumService {
       batchId: thread.batchId.toHexString(),
       title: thread.title,
       body: thread.body,
-      authorName: thread.authorName,
-      authorRole: this.badgeOf(thread.authorRole),
+      ...this.authorView(thread, avatars),
       mine,
       pinned: thread.pinned,
       locked: thread.locked,
@@ -131,14 +198,18 @@ export class ClassForumService {
     };
   }
 
-  private postView(post: ClassForumPost, user: ClassSessionUser, moderator: boolean) {
+  private postView(
+    post: ClassForumPost,
+    user: ClassSessionUser,
+    moderator: boolean,
+    avatars: AvatarMap,
+  ) {
     const mine = this.isMine(user, post.authorId);
 
     return {
       id: post._id.toHexString(),
       body: post.body,
-      authorName: post.authorName,
-      authorRole: this.badgeOf(post.authorRole),
+      ...this.authorView(post, avatars),
       mine,
       createdAt: post.createdAt,
       edited: Boolean(post.editedAt),
@@ -219,6 +290,8 @@ export class ClassForumService {
       .limit(PAGE_SIZE)
       .toArray();
 
+    const avatars = await this.authorAvatars(user, scope.batchId, rows);
+
     return {
       batch: { id: scope.batchId.toHexString(), code: scope.code },
       moderator: scope.moderator,
@@ -226,7 +299,7 @@ export class ClassForumService {
       pageSize: PAGE_SIZE,
       total,
       rows: rows.map((t) => {
-        const view = this.threadView(t, user, scope.moderator);
+        const view = this.threadView(t, user, scope.moderator, avatars);
 
         // The list shows a short preview, not the whole text.
         return { ...view, body: view.body.slice(0, 200) };
@@ -257,10 +330,12 @@ export class ClassForumService {
       .limit(MAX_POSTS)
       .toArray();
 
+    const avatars = await this.authorAvatars(user, scope.batchId, [thread, ...posts]);
+
     return {
       batch: { id: scope.batchId.toHexString(), code: scope.code },
-      thread: this.threadView(thread, user, scope.moderator),
-      posts: posts.map((p) => this.postView(p, user, scope.moderator)),
+      thread: this.threadView(thread, user, scope.moderator, avatars),
+      posts: posts.map((p) => this.postView(p, user, scope.moderator, avatars)),
     };
   }
 
@@ -299,7 +374,9 @@ export class ClassForumService {
     const result = await this.db.forumThreads().insertOne(doc);
     doc._id = result.insertedId;
 
-    return { thread: this.threadView(doc, user, scope.moderator) };
+    const avatars = await this.authorAvatars(user, scope.batchId, [doc]);
+
+    return { thread: this.threadView(doc, user, scope.moderator, avatars) };
   }
 
   async reply(user: ClassSessionUser, threadId: string, body: string) {
@@ -336,7 +413,9 @@ export class ClassForumService {
       },
     );
 
-    return { post: this.postView(doc, user, scope.moderator) };
+    const avatars = await this.authorAvatars(user, scope.batchId, [doc]);
+
+    return { post: this.postView(doc, user, scope.moderator, avatars) };
   }
 
   async editThread(user: ClassSessionUser, id: string, dto: UpdateThreadDto) {
@@ -360,8 +439,9 @@ export class ClassForumService {
     await this.db.forumThreads().updateOne({ _id: thread._id }, { $set: set });
 
     const fresh = await this.findThread(id);
+    const avatars = await this.authorAvatars(user, scope.batchId, [fresh]);
 
-    return { thread: this.threadView(fresh, user, scope.moderator) };
+    return { thread: this.threadView(fresh, user, scope.moderator, avatars) };
   }
 
   async editPost(user: ClassSessionUser, id: string, body: string) {
@@ -384,7 +464,9 @@ export class ClassForumService {
 
     const fresh = await this.db.forumPosts().findOne({ _id: post._id });
 
-    return { post: this.postView(fresh!, user, scope.moderator) };
+    const avatars = await this.authorAvatars(user, scope.batchId, [fresh!]);
+
+    return { post: this.postView(fresh!, user, scope.moderator, avatars) };
   }
 
   async setState(
@@ -438,8 +520,9 @@ export class ClassForumService {
     }
 
     const fresh = await this.findThread(id);
+    const avatars = await this.authorAvatars(user, scope.batchId, [fresh]);
 
-    return { thread: this.threadView(fresh, user, scope.moderator) };
+    return { thread: this.threadView(fresh, user, scope.moderator, avatars) };
   }
 
   async removeThread(user: ClassSessionUser, id: string, ip: string) {

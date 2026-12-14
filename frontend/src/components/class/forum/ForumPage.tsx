@@ -20,12 +20,11 @@ import {
 } from '@/lib/class/classCommunityApi';
 import { formatDhaka } from '@/lib/class/dhakaTime';
 import { EmptyBox, ErrorBox } from '../assess/AssessUi';
+import Avatar from '../shared/Avatar';
 import { timeAgo } from '../shared/NotificationBell';
 import ThreadFormModal from './ThreadFormModal';
 import ThreadView from './ThreadView';
 import { RoleBadge, ThreadFlags } from './forumUi';
-
-import Avatar from '../shared/Avatar';
 
 const FILTERS: { key: ForumFilter; label: string }[] = [
   { key: 'all', label: 'All' },
@@ -223,6 +222,7 @@ export default function ForumPage() {
                 <p className="mt-1 wrap-break-word font-bold text-slate-900">{thread.title}</p>
                 <p className="mt-1 line-clamp-2 wrap-break-word text-sm text-slate-500">{thread.body}</p>
                 <p className="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                  <Avatar userId={thread.authorId} name={thread.authorName} avatar={thread.avatar} size={32} />
                   <span className="font-semibold text-slate-700">{thread.authorName}</span>
                   <RoleBadge role={thread.authorRole} />
                   <span title={formatDhaka(thread.lastPostAt)}>· active {timeAgo(thread.lastPostAt)}</span>

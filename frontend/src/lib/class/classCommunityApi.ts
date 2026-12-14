@@ -3,6 +3,7 @@
 // Forum, notification bell and notice email / SMS.
 
 import { classApi } from './classApi';
+import type { AvatarInfo } from './classProfileApi';
 
 /* ------------------------------------------------------------ forum */
 
@@ -20,7 +21,9 @@ export interface ForumThread {
   batchId: string;
   title: string;
   body: string;
+  authorId: string;
   authorName: string;
+  avatar: AvatarInfo;
   authorRole: ForumRole;
   mine: boolean;
   pinned: boolean;
@@ -41,7 +44,9 @@ export interface ForumThread {
 export interface ForumPost {
   id: string;
   body: string;
+  authorId: string;
   authorName: string;
+  avatar: AvatarInfo;
   authorRole: ForumRole;
   mine: boolean;
   createdAt: string;

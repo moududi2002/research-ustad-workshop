@@ -11,6 +11,7 @@ import { apiError } from '@/lib/class/classApi';
 import { getExamAttempts, type ExamAttempts } from '@/lib/class/classAssessApi';
 import { formatDhaka } from '@/lib/class/dhakaTime';
 import { awayText } from '@/lib/class/classPerformanceApi';
+import Avatar from '../shared/Avatar';
 import { useClassUser } from '../shared/ClassGuard';
 import ModalFrame from '../shared/ModalFrame';
 import ExamEvaluateModal from './ExamEvaluateModal';
@@ -105,8 +106,13 @@ export default function ExamAttemptsModal({
                 {data.rows.map((row) => (
                   <tr key={row.userId}>
                     <td className="px-3 py-3">
-                      <p className="font-semibold text-slate-900">{row.fullName}</p>
-                      <p className="text-xs text-slate-400">{row.studentId ?? ''}</p>
+                      <div className="flex items-center gap-3">
+                        <Avatar userId={row.userId} name={row.fullName} avatar={row.avatar} size={38} />
+                        <div className="min-w-0">
+                          <p className="font-semibold text-slate-900">{row.fullName}</p>
+                          <p className="text-xs text-slate-400">{row.studentId ?? ''}</p>
+                        </div>
+                      </div>
                     </td>
                     <td className="px-3 py-3">
                       <Pill tone={row.state} />

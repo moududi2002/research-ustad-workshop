@@ -21,6 +21,7 @@ import {
   type SubmissionVersion,
 } from '@/lib/class/classAssessApi';
 import { formatDhaka } from '@/lib/class/dhakaTime';
+import Avatar from '../shared/Avatar';
 import ModalFrame from '../shared/ModalFrame';
 import { ErrorBox, Pill } from './AssessUi';
 
@@ -113,9 +114,12 @@ function GradeRow({
   return (
     <li className="p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <p className="font-semibold text-slate-900">{row.fullName}</p>
-          <p className="text-xs text-slate-400">{row.studentId ?? ''}</p>
+        <div className="flex items-center gap-3">
+          <Avatar userId={row.userId} name={row.fullName} avatar={row.avatar} size={38} />
+          <div className="min-w-0">
+            <p className="font-semibold text-slate-900">{row.fullName}</p>
+            <p className="text-xs text-slate-400">{row.studentId ?? ''}</p>
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {!row.submitted && <Pill tone="not_submitted" />}

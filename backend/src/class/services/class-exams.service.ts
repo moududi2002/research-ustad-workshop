@@ -48,6 +48,7 @@ import { ClassBatchAccessService } from './class-batch-access.service';
 import { ClassFilesService } from './class-files.service';
 import { parseFileRef } from '../utils/class-file-helpers';
 import { applyEvents, proctorSummary } from '../utils/class-proctor-helpers';
+import { avatarOf } from '../utils/class-profile-helpers';
 import { throttle } from '../utils/rate-limit';
 
 // Answers are accepted a little after the deadline (network delay).
@@ -611,6 +612,7 @@ export class ClassExamsService {
         userId: student.userId.toHexString(),
         fullName: student.fullName,
         studentId: student.studentId,
+        avatar: student.avatar,
         state: !attempt
           ? 'not_started'
           : !submitted
@@ -681,7 +683,10 @@ export class ClassExamsService {
     await this.finalizeExpired(exam);
 
     const attempt = await this.submittedAttempt(exam, userId);
-    const student = await this.db.users().findOne({ _id: attempt.userId });
+    const student = await this.db.users().findOne(
+      { _id: attempt.userId },
+      { projection: { fullName: 1, studentId: 1, avatarV: 1, photoUrl: 1 } },
+    );
     const questions = attemptQuestions(exam, attempt.questionIds);
     const marking = markAttempt(exam, questions, attempt.answers, attempt.manual);
     const infos = await this.files.infoMap(this.fileAnswerIds(questions, attempt.answers));
@@ -698,6 +703,7 @@ export class ClassExamsService {
         userId,
         fullName: student?.fullName ?? 'Student',
         studentId: attempt.studentId ?? student?.studentId ?? null,
+        avatar: student ? avatarOf(student) : null,
       },
       submittedAt: attempt.submittedAt,
       autoSubmitted: attempt.autoSubmitted === true,

@@ -31,6 +31,7 @@ import {
 } from '@/lib/class/classCommunityApi';
 import { formatDhaka } from '@/lib/class/dhakaTime';
 import { ErrorBox } from '../assess/AssessUi';
+import Avatar from '../shared/Avatar';
 import { inputClass } from '../shared/ModalFrame';
 import ThreadFormModal from './ThreadFormModal';
 import { RoleBadge, ThreadFlags } from './forumUi';
@@ -175,6 +176,7 @@ export default function ThreadView({
             <h1 className="mt-2 wrap-break-word font-display text-xl font-extrabold text-[#263D55]">{thread.title}</h1>
 
             <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+              <Avatar userId={thread.authorId} name={thread.authorName} avatar={thread.avatar} size={40} />
               <span className="font-bold text-slate-700">{thread.authorName}</span>
               <RoleBadge role={thread.authorRole} />
               <span>· {formatDhaka(thread.createdAt)}</span>
@@ -255,6 +257,7 @@ export default function ThreadView({
                   }`}
                 >
                   <p className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                    <Avatar userId={post.authorId} name={post.authorName} avatar={post.avatar} size={36} />
                     <span className="font-bold text-slate-700">{post.authorName}</span>
                     <RoleBadge role={post.authorRole} />
                     <span>· {formatDhaka(post.createdAt)}</span>

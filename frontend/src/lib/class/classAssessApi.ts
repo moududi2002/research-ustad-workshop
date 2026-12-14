@@ -148,6 +148,7 @@ export interface ExamAttemptRow {
   userId: string;
   fullName: string;
   studentId: string | null;
+  avatar: AvatarInfo;
   state: 'not_started' | 'in_progress' | 'submitted' | 'needs_review';
   score: number | null;
   provisionalScore: number | null;
@@ -229,7 +230,7 @@ export interface MonitorLog {
 
 export interface AttemptDetail {
   exam: { id: string; title: string; totalMarks: number; passMarks: number; negativeMarking: number };
-  student: { userId: string; fullName: string; studentId: string | null };
+  student: { userId: string; fullName: string; studentId: string | null; avatar: AvatarInfo };
   submittedAt: string;
   autoSubmitted: boolean;
   monitorSubmitted: boolean;
@@ -339,6 +340,7 @@ export interface SubmissionRow {
   userId: string;
   fullName: string;
   studentId: string | null;
+  avatar: AvatarInfo;
   submitted: boolean;
   submissionId: string | null;
   text: string;

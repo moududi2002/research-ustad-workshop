@@ -26,6 +26,7 @@ import {
 } from '@/lib/class/classCertificateApi';
 import { downloadCsv } from '@/lib/class/csv';
 import { EmptyBox, ErrorBox, PageHeader, Pill, useBatchData } from '../assess/AssessUi';
+import Avatar from '../shared/Avatar';
 import ModalFrame, { Field, FormError, inputClass } from '../shared/ModalFrame';
 import CertificateViewerModal from './CertificateViewerModal';
 import { DeliveryPill, useCertificateDownload } from './certificateUi';
@@ -225,8 +226,13 @@ export default function CertificatesManager() {
                       />
                     </td>
                     <td className="px-4 py-3">
-                      <p className="font-semibold text-slate-900">{row.fullName}</p>
-                      <p className="text-xs text-slate-400">{row.studentId ?? ''}</p>
+                      <div className="flex items-center gap-3">
+                        <Avatar userId={row.userId} name={row.fullName} avatar={row.avatar} size={38} />
+                        <div className="min-w-0">
+                          <p className="font-semibold text-slate-900">{row.fullName}</p>
+                          <p className="text-xs text-slate-400">{row.studentId ?? ''}</p>
+                        </div>
+                      </div>
                     </td>
                     <td className="px-4 py-3">
                       {row.attendance.percent === null ? (
@@ -294,6 +300,7 @@ export default function CertificatesManager() {
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="min-w-0">
                       <p className="flex flex-wrap items-center gap-2 font-bold text-slate-900">
+                        <Avatar userId={record.userId} name={record.fullName} avatar={record.avatar} size={38} />
                         {record.fullName}
                         <Pill tone={record.status === 'issued' ? 'published' : 'failed'}>
                           {record.status === 'issued' ? 'Issued' : 'Revoked'}

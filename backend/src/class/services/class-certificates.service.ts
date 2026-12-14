@@ -23,6 +23,7 @@ import { IssueCertificatesDto } from '../dto/class-certificate.dto';
 import { ClassCertificate } from '../types/class-certificate.types';
 import { ClassSessionUser } from '../types/class.types';
 import { toObjectId } from '../utils/class-academic-helpers';
+import { avatarOf } from '../utils/class-profile-helpers';
 import { ClassAttendanceService } from './class-attendance.service';
 import { ClassAuditService } from './class-audit.service';
 import { ClassBatchAccessService } from './class-batch-access.service';
@@ -188,6 +189,7 @@ export class ClassCertificatesService {
         fullName: student.fullName,
         studentId: student.studentId,
         email: student.email,
+        avatar: student.avatar,
         attendance: {
           attended: a?.attended ?? 0,
           total: a?.total ?? 0,
@@ -224,9 +226,23 @@ export class ClassCertificatesService {
       .sort({ createdAt: -1 })
       .toArray();
 
+    // Read from the users, not the enrollments: a student who left the batch
+    // still has a record here.
+    const users = await this.db
+      .users()
+      .find(
+        { _id: { $in: certs.map((c) => c.userId) } },
+        { projection: { avatarV: 1, photoUrl: 1 } },
+      )
+      .toArray();
+
+    const avatars = new Map(users.map((u) => [u._id.toHexString(), avatarOf(u)]));
+
     return {
       rows: certs.map((c) => ({
         ...this.card(c),
+        userId: c.userId.toHexString(),
+        avatar: avatars.get(c.userId.toHexString()) ?? null,
         studentId: c.studentId ?? null,
         email: c.email,
         phone: c.phone ?? null,

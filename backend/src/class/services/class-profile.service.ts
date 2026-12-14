@@ -226,9 +226,34 @@ export class ClassProfileService {
     return { avatar: avatarOf(user) };
   }
 
+  // Both students are enrolled in at least one common batch.
+  private async areClassmates(viewerId: string, other: ObjectId) {
+    const mine = await this.db
+      .enrollments()
+      .find(
+        { userId: new ObjectId(viewerId), status: { $in: ['active', 'completed'] } },
+        { projection: { batchId: 1 } },
+      )
+      .toArray();
+
+    if (!mine.length) return false;
+
+    const shared = await this.db.enrollments().findOne(
+      {
+        batchId: { $in: mine.map((e) => e.batchId) },
+        userId: other,
+        status: { $in: ['active', 'completed'] },
+      },
+      { projection: { _id: 1 } },
+    );
+
+    return Boolean(shared);
+  }
+
   // Who may see an uploaded picture: the owner, every staff member, and
   // anyone for a staff member's picture (students see their teachers).
-  // A student's picture is private to the student and the staff.
+  // A student's picture is also open to the classmates: students who share a
+  // batch with them. Any other student gets "not found".
   async openAvatar(viewer: ClassSessionUser, userId: string) {
     if (!ObjectId.isValid(userId)) throw new NotFoundException('Picture not found.');
 
@@ -240,7 +265,10 @@ export class ClassProfileService {
         .users()
         .findOne({ _id: owner }, { projection: { role: 1 } });
 
-      if (!target || target.role === 'student') {
+      if (
+        !target ||
+        (target.role === 'student' && !(await this.areClassmates(viewer.id, owner)))
+      ) {
         throw new NotFoundException('Picture not found.');
       }
     }
