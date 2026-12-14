@@ -65,6 +65,7 @@ export async function removeAvatar() {
 /* Uploaded pictures are fetched with the login cookie and kept in memory, one per version. */
 const pictures = new Map<string, Promise<string>>();
 
+
 export function avatarObjectUrl(userId: string, v: number): Promise<string> {
   const key = `${userId}:${v}`;
   const known = pictures.get(key);
@@ -72,15 +73,18 @@ export function avatarObjectUrl(userId: string, v: number): Promise<string> {
   if (known) return known;
 
   const made = classApi
-    .get<Blob>(`/profile/avatar/${userId}`, { responseType: 'blob' })
+    .get<Blob>(
+      `/profile/avatar/${userId}?v=${encodeURIComponent(String(v))}`,
+      { responseType: 'blob' },
+    )
     .then(({ data }) => URL.createObjectURL(data));
 
   pictures.set(key, made);
-  // A failure is not kept: the next try asks again.
   made.catch(() => pictures.delete(key));
 
   return made;
 }
+
 
 /** Shrinks a chosen picture to a centered 256x256 JPEG (small and square). */
 export async function squarePicture(file: File, size = 256): Promise<Blob> {
