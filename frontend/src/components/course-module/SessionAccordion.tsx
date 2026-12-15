@@ -4,13 +4,93 @@
 
 import { useState } from 'react';
 import { FiChevronDown } from 'react-icons/fi';
-import type { CourseSession } from '@/data/researchFoundationCourse';
+import { teamProfileUrl, type CourseSession, type Speaker, type TeamPerson } from '@/data/researchFoundationCourse';
 
 interface SessionAccordionProps {
   sessions: CourseSession[];
 }
 
 const pad = (value: number) => String(value).padStart(2, '0');
+
+// Photo of a speaker (the name as initials if the photo cannot load).
+function SpeakerPhoto({ person, size = 56 }: { person: TeamPerson; size?: number }) {
+  const [failed, setFailed] = useState(false);
+  const initials = person.name
+    .replace(/^(dr|mr|md|mrs|ms)\.?\s+/i, '')
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join('')
+    .toUpperCase();
+
+  return (
+    <a
+      href={teamProfileUrl(person)}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={`${person.name}: view profile`}
+      className="block shrink-0 overflow-hidden rounded-full ring-2 ring-white shadow-sm transition hover:ring-[#C99589]"
+      style={{ width: size, height: size }}
+    >
+      {failed ? (
+        <span className="grid h-full w-full place-items-center bg-[#E8EEF4] text-sm font-bold text-[#263D55]">{initials}</span>
+      ) : (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={person.image}
+          alt={person.name}
+          width={size}
+          height={size}
+          loading="lazy"
+          onError={() => setFailed(true)}
+          className="h-full w-full object-cover"
+        />
+      )}
+    </a>
+  );
+}
+
+const nameLink =
+  'underline decoration-[#C99589]/60 decoration-2 underline-offset-4 transition hover:text-[#3A5A78] hover:decoration-[#3A5A78]';
+
+function SpeakerBlock({ label, speaker }: { label: string; speaker: Speaker }) {
+  const people = speaker.people ?? [];
+
+  return (
+    <div className="flex items-start gap-4">
+      {people.length > 0 && (
+        <div className="flex -space-x-3">
+          {people.map((p) => (
+            <SpeakerPhoto key={p.id} person={p} size={people.length > 1 ? 48 : 56} />
+          ))}
+        </div>
+      )}
+      <div className="min-w-0">
+        <dt className="text-xs font-bold uppercase tracking-widest text-slate-500">{label}</dt>
+        <dd className="mt-1.5 font-semibold text-[#263D55]">
+          {people.length === 1 ? (
+            <a href={teamProfileUrl(people[0])} target="_blank" rel="noopener noreferrer" className={nameLink}>
+              {speaker.name}
+            </a>
+          ) : people.length > 1 ? (
+            people.map((p, i) => (
+              <span key={p.id}>
+                {i > 0 && (i === people.length - 1 ? ' and ' : ', ')}
+                <a href={teamProfileUrl(p)} target="_blank" rel="noopener noreferrer" className={nameLink}>
+                  {p.name}
+                </a>
+              </span>
+            ))
+          ) : (
+            speaker.name
+          )}
+        </dd>
+        <dd className="text-sm text-slate-500">{speaker.role}</dd>
+        <dd className="text-sm text-slate-600">{speaker.designation}</dd>
+      </div>
+    </div>
+  );
+}
 
 export default function SessionAccordion({ sessions }: SessionAccordionProps) {
   const [openNumber, setOpenNumber] = useState<number | null>(sessions[0]?.number ?? null);
@@ -116,27 +196,8 @@ export default function SessionAccordion({ sessions }: SessionAccordionProps) {
                     </div>
 
                     <dl className="mt-6 grid gap-5 sm:grid-cols-2">
-                      <div>
-                        <dt className="text-xs font-bold uppercase tracking-widest text-slate-500">
-                          Keynote Speaker
-                        </dt>
-                        <dd className="mt-1.5 font-semibold text-[#263D55]">
-                          {session.keynote.name}
-                        </dd>
-                        <dd className="text-sm text-slate-500">{session.keynote.role}</dd>
-                        <dd className="text-sm text-slate-600">{session.keynote.designation}</dd>
-                      </div>
-
-                      <div>
-                        <dt className="text-xs font-bold uppercase tracking-widest text-slate-500">
-                          Guest Speaker
-                        </dt>
-                        <dd className="mt-1.5 font-semibold text-[#263D55]">
-                          {session.guest.name}
-                        </dd>
-                        <dd className="text-sm text-slate-500">{session.guest.role}</dd>
-                        <dd className="text-sm text-slate-600">{session.guest.designation}</dd>
-                      </div>
+                      <SpeakerBlock label="Keynote Speaker" speaker={session.keynote} />
+                      <SpeakerBlock label="Guest Speaker" speaker={session.guest} />
                     </dl>
                   </div>
                 </div>

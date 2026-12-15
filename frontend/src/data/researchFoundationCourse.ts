@@ -6,10 +6,36 @@
 
 export const COURSE_BASE_PATH = '/research-foundation-course-2026';
 
+// A person on the team page of researchustad.org (photo + profile link).
+export interface TeamPerson {
+  id: string;
+  name: string;
+  image: string;
+}
+
+const TEAM_SITE = 'https://researchustad.org/team-members';
+const PHOTO = (file: string) => `https://api.researchustad.org/upload/${file}`;
+
+export const teamProfileUrl = (person: TeamPerson) => `${TEAM_SITE}/${person.id}`;
+
+// Team page ids and photos of the speakers.
+export const TEAM = {
+  anichur: { id: '6971f1c09bf3269a4c43457d', name: 'Anichur Rahman', image: PHOTO('file-1791742797428-74814027.jpg') },
+  musa: { id: '69731c899bf3269a4c434763', name: 'Dr. Abu Saleh Musa Miah', image: PHOTO('file-1769158308587-118999114.jpg') },
+  dipanjali: { id: '69731d2a9bf3269a4c43477b', name: 'Dipanjali Kundu', image: PHOTO('file-1769152218968-253893543.jpg') },
+  jahidul: { id: '697342979bf3269a4c434a66', name: 'Md. Jahidul Islam', image: PHOTO('file-1769162616181-148810370.jpg') },
+  arafat: { id: '697344649bf3269a4c434aa6', name: 'N H M Arafat', image: PHOTO('file-1769163009861-271610997.jpg') },
+  mahir: { id: '697345e09bf3269a4c434b00', name: 'Mahir', image: PHOTO('file-1787300064095-461683548.jpg') },
+  tashrif: { id: '697345ba9bf3269a4c434af8', name: 'Tashrif', image: PHOTO('file-1786961990360-515864696.jpg') },
+  saikat: { id: '6973438b9bf3269a4c434a82', name: 'Saikat Islam Khan', image: PHOTO('file-1769162888124-819928437.jpg') },
+} satisfies Record<string, TeamPerson>;
+
 export interface Speaker {
   name: string;
   role: string;
   designation: string;
+  // Who to show (photo + link). Two people share one slot in Session 04.
+  people?: TeamPerson[];
 }
 
 export interface SessionDate {
@@ -83,8 +109,8 @@ export const COURSE_SESSIONS: CourseSession[] = [
       'Building a Personal Research Career Roadmap',
     ],
     activity: 'Mapping Your Research Goals',
-    keynote: { name: 'Anichur Rahman', role: 'Founder & CEO, Research Ustad', designation: 'PhD Student, Georgia Southern University, USA' },
-    guest: { name: 'Dr. Abu Saleh Musa Miah', role: 'Advisor, Research Ustad', designation: 'Postdoctoral Researcher, The University of Aizu , Japan' },
+    keynote: { name: 'Anichur Rahman', role: 'Founder & CEO, Research Ustad', designation: 'PhD Student, Georgia Southern University, USA', people: [TEAM.anichur] },
+    guest: { name: 'Dr. Abu Saleh Musa Miah', role: 'Advisor, Research Ustad', designation: 'Postdoctoral Researcher, The University of Aizu , Japan', people: [TEAM.musa] },
   },
   {
     number: 2,
@@ -107,8 +133,8 @@ export const COURSE_SESSIONS: CourseSession[] = [
       'Avoiding Summary-Only Literature Reviews',
     ],
     activity: 'Identify a Research Gap from Selected Papers',
-    keynote: { name: 'Dipanjali Kundu', role: 'Advisor, Research Ustad', designation: 'Lecturer, Dept. of CSE, NITER' },
-    guest: { name: 'Md. Jahidul Islam', role: 'Advisor, Research Ustad', designation: 'Ph.D. Student (Applied Computing) at Georgia Southern University, USA'},
+    keynote: { name: 'Dipanjali Kundu', role: 'Advisor, Research Ustad', designation: 'Lecturer, Dept. of CSE, NITER', people: [TEAM.dipanjali] },
+    guest: { name: 'Md. Jahidul Islam', role: 'Advisor, Research Ustad', designation: 'Ph.D. Student (Applied Computing) at Georgia Southern University, USA', people: [TEAM.jahidul] },
   },
   {
     number: 3,
@@ -134,8 +160,8 @@ export const COURSE_SESSIONS: CourseSession[] = [
       'Common Mistakes in Research Methodology and Proposal Writing',
     ],
     activity: 'Design a Methodology for a Sample Research Problem',
-    keynote: { name: 'Dr. Abu Saleh Musa Miah', role: 'Advisor, Research Ustad', designation: 'Postdoctoral Researcher, The University of Aizu , Japan' },
-    guest: { name: 'Mr. NHM Arafat', role: 'Mentor, Research Ustad ', designation: 'Ph.D. Candidate, University of Toledo, USA' },
+    keynote: { name: 'Dr. Abu Saleh Musa Miah', role: 'Advisor, Research Ustad', designation: 'Postdoctoral Researcher, The University of Aizu , Japan', people: [TEAM.musa] },
+    guest: { name: 'Mr. NHM Arafat', role: 'Mentor, Research Ustad ', designation: 'Ph.D. Candidate, University of Toledo, USA', people: [TEAM.arafat] },
   },
   {
     number: 4,
@@ -157,8 +183,8 @@ export const COURSE_SESSIONS: CourseSession[] = [
     ],
     activity:
       'Participants will explore a sample dataset and understand a complete research workflow from dataset to experimental evaluation.',
-    keynote: { name: 'Mr. Mahir and Tashrif', role: 'Team Lead, Research Ustad', designation: 'Research Co-Ordinator' },
-    guest: { name: 'Anichur Rahman', role: 'Founder & CEO, Research Ustad', designation: 'PhD Student, Georgia Southern University, USA' },
+    keynote: { name: 'Mr. Mahir and Tashrif', role: 'Team Lead, Research Ustad', designation: 'Research Co-Ordinator', people: [TEAM.mahir, TEAM.tashrif] },
+    guest: { name: 'Anichur Rahman', role: 'Founder & CEO, Research Ustad', designation: 'PhD Student, Georgia Southern University, USA', people: [TEAM.anichur] },
   },
   {
     number: 5,
@@ -180,8 +206,8 @@ export const COURSE_SESSIONS: CourseSession[] = [
     ],
     activity:
       'Live demonstration of an AI-assisted research workflow from idea to literature review.',
-    keynote: { name: 'Md. Jahidul Islam', role: 'Advisor, Research Ustad ', designation: 'Ph.D. Student (Applied Computing) at Georgia Southern University, USA' },
-    guest: { name: 'Saikat Islam Khan', role: 'Advisor, Research Ustad', designation: 'Graduate Research Assistant at Rensselaer Polytechnic Institute, USA' },
+    keynote: { name: 'Md. Jahidul Islam', role: 'Advisor, Research Ustad ', designation: 'Ph.D. Student (Applied Computing) at Georgia Southern University, USA', people: [TEAM.jahidul] },
+    guest: { name: 'Saikat Islam Khan', role: 'Advisor, Research Ustad', designation: 'Graduate Research Assistant at Rensselaer Polytechnic Institute, USA', people: [TEAM.saikat] },
   },
 ];
 
