@@ -20,6 +20,8 @@ const ITEMS: AdminNavItem[] = [
   { label: 'Courses', href: '/class/admin/courses', permission: 'courses.manage' },
   { label: 'Programs', href: '/class/admin/programs', permission: 'courses.manage' },
   { label: 'Enrollments', href: '/class/admin/enrollments', permission: 'students.manage' },
+  // Students asking for a new email / one more name change.
+  { label: 'Profile requests', href: '/class/admin/profile-requests', permission: 'students.manage' },
   { label: 'Routine', href: '/class/admin/routine', permission: 'routines.manage' },
   { label: 'Resources', href: '/class/admin/resources', permission: 'resources.manage' },
   { label: 'Exams', href: '/class/admin/exams', permission: 'exams.manage' },

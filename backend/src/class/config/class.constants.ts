@@ -38,6 +38,8 @@ export const CLASS_COLLECTIONS = {
   outreachCampaigns: 'class_outreach_campaigns',
   outreachDeliveries: 'class_outreach_deliveries',
   outreachTemplates: 'class_outreach_templates',
+  // Students asking to change their account email.
+  emailRequests: 'class_email_requests',
 } as const;
 
 export const CLASS_COOKIE = 'class_token';

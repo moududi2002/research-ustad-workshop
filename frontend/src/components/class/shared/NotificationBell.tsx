@@ -9,7 +9,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { IconType } from 'react-icons';
-import {
+import { FiUser,
   FiAward,
   FiBell,
   FiCheckCircle,
@@ -38,6 +38,7 @@ const ICONS: Record<NotificationType, IconType> = {
   forum_reply: FiMessageSquare,
   forum_thread: FiMessageSquare,
   submission: FiInbox,
+  profile_request: FiUser,
 };
 
 const POLL_MS = 90_000;

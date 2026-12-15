@@ -223,6 +223,9 @@ export class ClassStudentRegistryService {
       }
 
       for (const field of PROFILE_FIELDS) {
+        // What the student changed in the LMS stays.
+        if (record.selfEdited?.includes(field)) continue;
+
         const value = (person as any)[field];
 
         if (value && value !== (record as any)[field]) set[field] = value;

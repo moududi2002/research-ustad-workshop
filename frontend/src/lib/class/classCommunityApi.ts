@@ -140,7 +140,8 @@ export type NotificationType =
   | 'certificate'
   | 'forum_reply'
   | 'forum_thread'
-  | 'submission';
+  | 'submission'
+  | 'profile_request';
 
 export interface NotificationItem {
   key: string;

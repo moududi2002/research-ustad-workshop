@@ -32,6 +32,9 @@ export interface ClassUser {
 
   // Optional short name the person chose (shown next to the real name).
   nickname?: string;
+  // Students may change their full name this many more times (missing = 1).
+  // An Admin can give one more; the student is not told that this is possible.
+  nameChangesLeft?: number;
   // Photo from the main site (team page). Used until the person uploads one.
   photoUrl?: string;
   // Set when the person uploaded their own photo (its version number).

@@ -37,6 +37,9 @@ export interface ClassStudentRecord {
   programs: ClassStudentProgramEntry[];
 
   createdAt: Date;
+  // Profile fields the student changed in the LMS: the registry sync keeps
+  // these and never takes older values from the registration forms again.
+  selfEdited?: string[];
   updatedAt: Date;
 }
 

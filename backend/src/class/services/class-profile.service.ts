@@ -1,8 +1,8 @@
 // backend/src/class/services/class-profile.service.ts
 //
-// "My profile": every person has one. Registration details are shown but can
-// never be changed here. Only two things are the person's own: a nickname and
-// a picture. The picture comes from the team page of the main site until the
+// "My profile": every person has one. Everyone has a nickname and a picture;
+// students also change their own details (class-student-profile.service).
+// The picture comes from the team page of the main site until the
 // person uploads another one.
 
 import {
@@ -26,6 +26,7 @@ import {
 import { throttle } from '../utils/rate-limit';
 import { ClassAuditService } from './class-audit.service';
 import { ClassTeamMembersService } from './class-team-members.service';
+import { ACADEMIC_STATUSES } from './class-student-profile.service';
 
 export interface IncomingAvatar {
   size: number;
@@ -96,7 +97,7 @@ export class ClassProfileService {
         ? await this.db.students().findOne({ studentId: user.studentId })
         : null;
 
-    // Everything below "details" is fixed: it is only shown.
+    // "details" is shown; students change it with PATCH /class/profile/details.
     return {
       id: user._id.toHexString(),
       role: user.role,
@@ -117,6 +118,10 @@ export class ClassProfileService {
         profileUrl: user.profileUrl ?? null,
         joinedAt: user.createdAt,
       },
+      // Students edit these themselves (the name only while allowed).
+      editable: isStudent
+        ? { canChangeName: (user.nameChangesLeft ?? 1) > 0, academicStatuses: ACADEMIC_STATUSES }
+        : null,
     };
   }
 

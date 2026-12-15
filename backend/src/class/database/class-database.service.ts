@@ -48,6 +48,7 @@ import {
   ClassNoticeDelivery,
   ClassNotificationState,
 } from '../types/class-community.types';
+import type { ClassEmailRequest } from '../types/class-email-request.types';
 
 /**
  * Reuses the shared MongoDB connection of Batch-01 (no second client) and
@@ -144,6 +145,10 @@ export class ClassDatabaseService implements OnModuleInit {
     return this.batchDb
       .getDb()
       .collection<ClassOutreachDelivery>(CLASS_COLLECTIONS.outreachDeliveries);
+  }
+
+  emailRequests(): Collection<ClassEmailRequest> {
+    return this.batchDb.getDb().collection<ClassEmailRequest>(CLASS_COLLECTIONS.emailRequests);
   }
 
   outreachTemplates(): Collection<ClassOutreachTemplate> {
@@ -300,6 +305,9 @@ export class ClassDatabaseService implements OnModuleInit {
     await this.outreachDeliveries().createIndex({ campaignId: 1, status: 1 }, { name: 'outreach_campaign' });
     await this.outreachDeliveries().createIndex({ status: 1, startedAt: 1 }, { name: 'outreach_stuck' });
     await this.outreachTemplates().createIndex({ updatedAt: -1 }, { name: 'outreach_template_updated' });
+
+    await this.emailRequests().createIndex({ status: 1, createdAt: -1 }, { name: 'email_request_status' });
+    await this.emailRequests().createIndex({ userId: 1, createdAt: -1 }, { name: 'email_request_user' });
 
     await users.createIndex(
       { emailNormalized: 1 },

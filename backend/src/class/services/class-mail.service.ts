@@ -109,6 +109,45 @@ export class ClassMailService {
     await this.send(to, 'Your Research Ustad password reset code', html);
   }
 
+  // Code to confirm a new account email (after an Admin approved the change).
+  async sendEmailChangeCode(to: string, name: string, code: string) {
+    const html = this.layout(
+      'Confirm your new email',
+      `
+        <p style="font-size:16px;line-height:26px;">Dear <strong>${this.escape(name)}</strong>,</p>
+        <p style="font-size:15px;line-height:26px;">
+          Your request to use this address for your Research Ustad account was approved.
+          Enter this code in your profile to finish. It expires in 30 minutes.
+        </p>
+        ${this.codeBox(code)}
+        <p style="font-size:13px;line-height:22px;color:#64748b;">
+          If you did not ask for this, ignore this email. Never share this code with anyone.
+        </p>
+      `,
+    );
+
+    await this.send(to, 'Confirm your new Research Ustad email', html);
+  }
+
+  // Sent to the OLD address after the change, so the owner notices.
+  async sendEmailChanged(to: string, name: string, newEmail: string) {
+    const html = this.layout(
+      'Your account email was changed',
+      `
+        <p style="font-size:16px;line-height:26px;">Dear <strong>${this.escape(name)}</strong>,</p>
+        <p style="font-size:15px;line-height:26px;">
+          The email of your Research Ustad account is now <strong>${this.escape(newEmail)}</strong>.
+          From now on, log in and receive messages with that address.
+        </p>
+        <p style="font-size:13px;line-height:22px;color:#64748b;">
+          If you did not make this change, contact Research Ustad right away.
+        </p>
+      `,
+    );
+
+    await this.send(to, 'Your Research Ustad account email was changed', html);
+  }
+
   // Sent when a Super Admin creates an account or resets a password.
   async sendTemporaryPassword(
     to: string,

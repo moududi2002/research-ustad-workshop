@@ -31,6 +31,7 @@ import {
 import { ClassAuditService } from './class-audit.service';
 import { ClassMailService } from './class-mail.service';
 import { ClassTeamMembersService } from './class-team-members.service';
+import { ClassStudentProfileService, type DetailChanges } from './class-student-profile.service';
 
 const ROLE_LABEL: Record<ClassRole, string> = {
   super_admin: 'Super Admin',
@@ -48,6 +49,7 @@ export class ClassUsersService {
     private readonly mail: ClassMailService,
     private readonly audit: ClassAuditService,
     private readonly team: ClassTeamMembersService,
+    private readonly profiles: ClassStudentProfileService,
   ) {}
 
   // Never expose the hash or login counters.
@@ -379,6 +381,13 @@ export class ClassUsersService {
     }
 
     await this.db.users().updateOne({ _id: user._id }, update);
+
+    // Name / phone: every other copy of the person too (registry,
+    // registration forms, certificates, posts).
+    const details: DetailChanges = {};
+    if (set.fullName !== undefined) details.fullName = set.fullName as string;
+    if (set.phone !== undefined) details.phone = set.phone as string;
+    if (Object.keys(details).length) await this.profiles.syncDetails(user, details, false);
 
     const updated = await this.db.users().findOne({ _id: user._id });
 

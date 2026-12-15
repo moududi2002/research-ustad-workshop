@@ -1,6 +1,6 @@
 // frontend/src/lib/class/classProfileApi.ts
 //
-// "My profile": read-only registration details, nickname and picture.
+// "My profile": details (students edit their own), nickname and picture.
 
 import { classApi, type ClassRole } from './classApi';
 
@@ -29,6 +29,91 @@ export interface MyProfile {
     profileUrl: string | null;
     joinedAt: string;
   };
+  // Students only (older servers: missing).
+  editable?: { canChangeName: boolean; academicStatuses: string[] } | null;
+}
+
+export type DetailField = 'fullName' | 'phone' | 'university' | 'department' | 'academicStatus';
+
+export async function saveMyDetails(changes: Partial<Record<DetailField, string>>) {
+  const { data } = await classApi.patch<{ changed: DetailField[] }>('/profile/details', changes);
+  return data.changed;
+}
+
+export interface EmailRequest {
+  id: string;
+  newEmail: string;
+  reason: string;
+  status: 'pending' | 'approved' | 'done' | 'rejected' | 'cancelled';
+  note: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+  codeSentAt: string | null;
+  completedAt: string | null;
+}
+
+export async function getMyEmailRequest() {
+  const { data } = await classApi.get<EmailRequest | null>('/profile/email-request');
+  return data || null;
+}
+
+export async function requestEmailChange(newEmail: string, reason: string) {
+  const { data } = await classApi.post<EmailRequest>('/profile/email-request', { newEmail, reason });
+  return data;
+}
+
+export async function cancelEmailChange() {
+  const { data } = await classApi.delete<EmailRequest>('/profile/email-request');
+  return data;
+}
+
+export async function sendEmailChangeCode() {
+  const { data } = await classApi.post<{ sentTo: string; minutes: number }>('/profile/email-request/code');
+  return data;
+}
+
+export async function confirmEmailChange(code: string) {
+  const { data } = await classApi.post<{ email: string }>('/profile/email-request/confirm', { code });
+  return data;
+}
+
+/* Admin: email requests and the name-change permission. */
+
+export interface AdminEmailRequest extends EmailRequest {
+  userId: string;
+  studentId: string | null;
+  fullName: string;
+  currentEmail: string;
+  decidedByName: string | null;
+}
+
+export async function listEmailRequests(status: string) {
+  const { data } = await classApi.get<{ rows: AdminEmailRequest[]; pending: number }>('/profile/requests', {
+    params: status ? { status } : {},
+  });
+  return data;
+}
+
+export async function decideEmailRequest(id: string, approve: boolean, note: string) {
+  const { data } = await classApi.post<AdminEmailRequest>(`/profile/requests/${id}/decide`, { approve, note });
+  return data;
+}
+
+export interface NameLockStudent {
+  id: string;
+  fullName: string;
+  email: string;
+  studentId: string | null;
+  canChangeName: boolean;
+}
+
+export async function searchStudentsForName(q: string) {
+  const { data } = await classApi.get<NameLockStudent[]>('/profile/students', { params: { q } });
+  return data;
+}
+
+export async function allowNameChange(userId: string) {
+  await classApi.post(`/profile/students/${userId}/allow-name-change`);
 }
 
 // Sent after the profile changed, so the menu updates without a reload.

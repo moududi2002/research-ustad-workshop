@@ -1,7 +1,7 @@
 // frontend/src/components/class/account/ProfilePage.tsx
 //
-// "My profile". The registration details are only shown (they are fixed).
-// The person can set a nickname and change the picture, nothing else.
+// "My profile": picture and nickname for everyone. Students also edit their
+// own details (StudentDetails); staff details are only shown.
 
 'use client';
 
@@ -23,6 +23,7 @@ import {
 import { ErrorBox } from '../assess/AssessUi';
 import Avatar from '../shared/Avatar';
 import { ROLE_LABEL } from '../shared/classRoles';
+import StudentDetails from './StudentDetails';
 
 const NICKNAME_OK = /^[\p{L}\p{M}\p{N} .'_-]*$/u;
 
@@ -159,7 +160,9 @@ export default function ProfilePage() {
       <div>
         <h1 className="font-display text-2xl font-extrabold text-[#263D55]">My profile</h1>
         <p className="mt-1 text-sm text-slate-500">
-          You can set a nickname and change your photo. Everything else is fixed.
+          {student
+            ? 'Your photo, nickname and details. Keep them up to date: they are used everywhere in Research Ustad.'
+            : 'You can set a nickname and change your photo. Everything else is fixed.'}
         </p>
       </div>
 
@@ -238,55 +241,59 @@ export default function ProfilePage() {
         </form>
       </section>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-soft sm:p-6">
-        <div className="flex items-center gap-2">
-          <FiLock aria-hidden="true" className="text-slate-400" />
-          <h2 className="font-bold text-slate-900">{student ? 'Registration details' : 'Account details'}</h2>
-        </div>
-        <p className="mt-1 text-xs text-slate-500">
-          These come from {student ? 'your registration' : 'your account'} and cannot be changed here. Please contact the Research Ustad team if something is wrong.
-        </p>
+      {student && profile.editable ? (
+        <StudentDetails profile={profile} onSaved={load} />
+      ) : (
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-soft sm:p-6">
+          <div className="flex items-center gap-2">
+            <FiLock aria-hidden="true" className="text-slate-400" />
+            <h2 className="font-bold text-slate-900">{student ? 'Registration details' : 'Account details'}</h2>
+          </div>
+          <p className="mt-1 text-xs text-slate-500">
+            These come from {student ? 'your registration' : 'your account'} and cannot be changed here. Please contact the Research Ustad team if something is wrong.
+          </p>
 
-        <dl className="mt-3 divide-y divide-slate-100" data-testid="details">
-          <Row label="Full name" value={d.fullName} />
-          {student && <Row label="Student ID" value={d.studentId} />}
-          <Row label="Email" value={d.email} />
-          <Row label="Phone" value={d.phone} />
-          {student && (
-            <>
-              <Row label="University" value={d.university} />
-              <Row label="Department" value={d.department} />
-              <Row label="Academic status" value={d.academicStatus} />
+          <dl className="mt-3 divide-y divide-slate-100" data-testid="details">
+            <Row label="Full name" value={d.fullName} />
+            {student && <Row label="Student ID" value={d.studentId} />}
+            <Row label="Email" value={d.email} />
+            <Row label="Phone" value={d.phone} />
+            {student && (
+              <>
+                <Row label="University" value={d.university} />
+                <Row label="Department" value={d.department} />
+                <Row label="Academic status" value={d.academicStatus} />
+                <Row
+                  label="Registrations"
+                  value={
+                    d.programs.length > 0 && (
+                      <span className="flex flex-wrap gap-2">
+                        {d.programs.map((p) => (
+                          <span key={`${p.key}-${p.registrationId}`} className="rounded-lg bg-[#F5F8FB] px-2.5 py-1 text-xs font-bold text-[#3A5A78]">
+                            {p.key} · {p.registrationId}
+                          </span>
+                        ))}
+                      </span>
+                    )
+                  }
+                />
+              </>
+            )}
+            {!student && d.profileUrl && (
               <Row
-                label="Registrations"
+                label="Public profile"
                 value={
-                  d.programs.length > 0 && (
-                    <span className="flex flex-wrap gap-2">
-                      {d.programs.map((p) => (
-                        <span key={`${p.key}-${p.registrationId}`} className="rounded-lg bg-[#F5F8FB] px-2.5 py-1 text-xs font-bold text-[#3A5A78]">
-                          {p.key} · {p.registrationId}
-                        </span>
-                      ))}
-                    </span>
-                  )
+                  <a href={d.profileUrl} target="_blank" rel="noopener noreferrer" className="text-[#3A5A78] underline">
+                    {d.profileUrl}
+                  </a>
                 }
               />
-            </>
-          )}
-          {!student && d.profileUrl && (
-            <Row
-              label="Public profile"
-              value={
-                <a href={d.profileUrl} target="_blank" rel="noopener noreferrer" className="text-[#3A5A78] underline">
-                  {d.profileUrl}
-                </a>
-              }
-            />
-          )}
-          <Row label="Role" value={ROLE_LABEL[profile.role]} />
-          <Row label="Joined" value={formatDhaka(d.joinedAt)} />
-        </dl>
-      </section>
+            )}
+            <Row label="Role" value={ROLE_LABEL[profile.role]} />
+            <Row label="Joined" value={formatDhaka(d.joinedAt)} />
+          </dl>
+        </section>
+      )}
     </div>
   );
 }

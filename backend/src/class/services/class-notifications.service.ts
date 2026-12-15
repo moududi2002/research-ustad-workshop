@@ -24,7 +24,8 @@ export type NotificationType =
   | 'certificate'
   | 'forum_reply'
   | 'forum_thread'
-  | 'submission';
+  | 'submission'
+  | 'profile_request';
 
 interface Item {
   // Stable key, so the page can use it as a React key.
@@ -101,6 +102,8 @@ export class ClassNotificationsService {
         ? await this.forStudent(user, since)
         : await this.forStaff(user, since);
 
+    items.push(...(await this.emailRequests(user, since)));
+
     const seen = await this.seenAt(user);
 
     const rows = items
@@ -113,6 +116,47 @@ export class ClassNotificationsService {
       unread: rows.filter((r) => r.unread).length,
       rows,
     };
+  }
+
+  /* ------------------------------------------------ email change requests */
+
+  // Admins (students.manage): new requests. Students: their request decided.
+  private async emailRequests(user: ClassSessionUser, since: Date): Promise<Item[]> {
+    if (user.role === 'student') {
+      const rows = await this.db
+        .emailRequests()
+        .find({ userId: new ObjectId(user.id), status: { $in: ['approved', 'rejected'] }, decidedAt: { $gte: since } })
+        .limit(5)
+        .toArray();
+
+      return rows.map((r) => ({
+        key: `email-request:${r._id.toHexString()}:${r.status}`,
+        type: 'profile_request' as const,
+        title: r.status === 'approved' ? 'Email change approved' : 'Email change not approved',
+        text: r.status === 'approved' ? `Confirm ${r.newEmail} with the code from your profile.` : clip(r.note || 'Open your profile for details.'),
+        at: r.decidedAt!,
+        href: '/class/student/profile',
+      }));
+    }
+
+    const allowed = user.role === 'super_admin' || (user.role === 'admin' && user.permissions.includes('students.manage'));
+    if (!allowed) return [];
+
+    const rows = await this.db
+      .emailRequests()
+      .find({ status: 'pending', createdAt: { $gte: since } })
+      .sort({ createdAt: -1 })
+      .limit(20)
+      .toArray();
+
+    return rows.map((r) => ({
+      key: `email-request:${r._id.toHexString()}`,
+      type: 'profile_request' as const,
+      title: `${r.fullName} asks to change the email`,
+      text: `${r.currentEmail} → ${r.newEmail}`,
+      at: r.createdAt,
+      href: '/class/admin/profile-requests',
+    }));
   }
 
   /* --------------------------------------------------------- student */
