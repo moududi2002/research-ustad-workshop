@@ -151,7 +151,7 @@ export default function LoginForm({ portal }: { portal?: LoginPortal }) {
       {isStudent ? (
         <div className="mt-7 border-t border-slate-100 pt-6 text-center text-sm text-slate-600">
           New student?{' '}
-          <Link href="/login/register" className="font-bold text-[#3A5A78] hover:underline">
+          <Link href={withNext('/login/register', currentNext())} className="font-bold text-[#3A5A78] hover:underline">
             Create your account
           </Link>
         </div>

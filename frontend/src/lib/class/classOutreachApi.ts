@@ -57,7 +57,7 @@ export interface OutreachPerson {
 }
 
 export interface RecipientQuery {
-  source: 'course' | 'program' | 'all';
+  source: 'course' | 'program' | 'all' | 'invite';
   courseId?: string;
   batchId?: string;
   programKey?: string;
@@ -205,8 +205,10 @@ export interface SendInput {
 }
 
 export async function sendOutreach(input: SendInput) {
-  const listed = input.people.filter((p) => p.source !== 'manual').map((p) => p.id);
-  const manual = input.people.filter((p) => p.source === 'manual').map(personFields);
+  // "u:" / "r:" people are rebuilt by the server; everyone else is sent as given.
+  const isListed = (p: OutreachPerson) => /^[ur]:/.test(p.id);
+  const listed = input.people.filter(isListed).map((p) => p.id);
+  const manual = input.people.filter((p) => !isListed(p)).map(personFields);
 
   const { data } = await classApi.post<OutreachCampaign>('/outreach/campaigns', {
     ...messageBody(input.message),

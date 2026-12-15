@@ -60,6 +60,7 @@ import {
   renderCampaignEmail,
   renderCampaignSms,
 } from './class-outreach-delivery.service';
+import { ClassPaymentsService } from './class-payments.service';
 
 const EMAIL = /^[^\s@<>(),;:"]+@[^\s@<>(),;:"]+\.[^\s@<>(),;:"]{2,}$/;
 const MAX_SMS_LENGTH = 1000;
@@ -128,6 +129,7 @@ export class ClassOutreachService {
     private readonly db: ClassDatabaseService,
     private readonly audit: ClassAuditService,
     private readonly delivery: ClassOutreachDeliveryService,
+    private readonly payments: ClassPaymentsService,
   ) {}
 
   /* ============================================================ audience */
@@ -212,6 +214,47 @@ export class ClassOutreachService {
     programKey?: string;
     status?: string;
   }): Promise<{ people: OutreachPerson[]; label: string }> {
+    // Paid & confirmed for Batch-01 but no LMS account yet: the people to
+    // invite. Their details come from the registration form, so they are
+    // sent as typed people ("m:" ids) and need no account.
+    if (query.source === 'invite') {
+      const rows = await this.payments.withoutAccount();
+      const records = rows.length
+        ? await this.db
+            .students()
+            .find({
+              $or: [
+                { emailNormalized: { $in: rows.map((r: any) => emailKey(r.email)) } },
+                { aliases: { $in: rows.map((r: any) => r.registrationId).filter(Boolean) } },
+              ],
+            })
+            .toArray()
+        : [];
+      const program = programOf('rfc-2026');
+
+      const people: OutreachPerson[] = rows.map((r: any) => {
+        const record =
+          records.find((x) => x.emailNormalized === emailKey(r.email)) ??
+          records.find((x) => r.registrationId && x.aliases?.includes(r.registrationId));
+
+        return {
+          id: `m:invite:${r.registrationId || r._id.toHexString()}`,
+          source: 'registration',
+          name: clip(r.fullName || record?.fullName, 120),
+          email: emailKey(r.email || record?.email),
+          phone: localPhone(r.whatsapp || record?.phone),
+          studentId: record?.studentId || '',
+          registrationId: clip(r.registrationId, 40),
+          university: clip(r.universityName || record?.university, 160),
+          department: clip(r.department || record?.department, 120),
+          course: program?.title ?? 'Research Foundation Course-2026',
+          batch: program?.shortTitle ?? 'Batch-01',
+        };
+      });
+
+      return { people, label: 'Batch-01 confirmed — no LMS account' };
+    }
+
     if (query.source === 'program') {
       const program = programOf(String(query.programKey || ''));
       if (!program) throw new BadRequestException('Choose a program.');

@@ -9,7 +9,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
-import { FiDownload, FiRefreshCw, FiSearch } from 'react-icons/fi';
+import { FiDownload, FiRefreshCw, FiSearch, FiSend } from 'react-icons/fi';
 
 import { apiError } from '@/lib/class/classApi';
 import {
@@ -28,6 +28,7 @@ import { EmptyBox, ErrorBox } from '../assess/AssessUi';
 import { ChartCard, ColumnChart, Stat } from '../reports/ReportCharts';
 import { ReceiptButton, StatusPill, taka } from './paymentUi';
 import Avatar from '../shared/Avatar';
+import { useClassUser } from '../shared/ClassGuard';
 
 const ENVS: { key: PaymentEnv; label: string }[] = [
   { key: 'live', label: 'Live' },
@@ -55,6 +56,8 @@ const monthLabel = (month: string) => {
 };
 
 export default function PaymentsManager() {
+  const me = useClassUser();
+  const canMessage = me.role === 'super_admin' || me.permissions.includes('outreach.manage');
   const [env, setEnv] = useState<PaymentEnv>('live');
   const [status, setStatus] = useState<PaymentStatusFilter>('received');
   const [lms, setLms] = useState<PaymentFilters['lms']>('');
@@ -195,6 +198,23 @@ export default function PaymentsManager() {
             <Stat label="With an LMS account" value={overview.lms.withAccount} hint="Confirmed students who can log in" tone="good" />
             <Stat label="No LMS account yet" value={overview.lms.withoutAccount} hint="Confirmed, but never registered" tone={overview.lms.withoutAccount ? 'warn' : 'normal'} />
           </section>
+
+          {overview.lms.withoutAccount > 0 && canMessage && (
+            <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+              <div className="min-w-0 flex-1 text-sm text-amber-900">
+                <p className="font-bold">
+                  {overview.lms.withoutAccount} confirmed {overview.lms.withoutAccount === 1 ? 'student has' : 'students have'} no LMS account yet.
+                </p>
+                <p className="text-amber-800">Send them a short message with the student dashboard link so they create an account and update their profile.</p>
+              </div>
+              <Link
+                href="/class/admin/outreach/compose?invite=lms"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#263D55] px-5 py-3 text-sm font-bold text-white hover:bg-[#1d3045]"
+              >
+                <FiSend aria-hidden="true" /> Message them
+              </Link>
+            </div>
+          )}
 
           <section className="grid gap-4 lg:grid-cols-3">
             <div className="lg:col-span-2">

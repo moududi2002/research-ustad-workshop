@@ -330,6 +330,19 @@ export class ClassPaymentsService {
     return { page, pageSize: limit, total, rows: await this.withLms(rows) };
   }
 
+  // Confirmed (live) students who never created an LMS account, for the
+  // "create your account" message in Mail & SMS.
+  async withoutAccount() {
+    const filter = await this.buildFilter({ status: 'received', lms: 'none' });
+
+    return this.db
+      .batchRegistrations()
+      .find(filter)
+      .sort({ fullName: 1 })
+      .limit(EXPORT_LIMIT)
+      .toArray();
+  }
+
   // Every row of the current filter, for the CSV (it is an audit event).
   async exportRows(user: ClassSessionUser, query: PaymentQuery, ip: string) {
     const filter = await this.buildFilter(query);

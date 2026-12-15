@@ -9,7 +9,7 @@
 
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import {
   FiAlertTriangle,
@@ -24,6 +24,7 @@ import {
   FiPhone,
   FiSearch,
   FiUserCheck,
+  FiUserPlus,
   FiUsers,
   FiX,
 } from 'react-icons/fi';
@@ -43,7 +44,7 @@ import { inputClass } from '../shared/ModalFrame';
 
 export type Picked = OutreachPerson & { ctx: string; ctxLabel: string };
 
-type Source = 'course' | 'program' | 'all' | 'paste';
+export type Source = 'course' | 'program' | 'all' | 'invite' | 'paste';
 
 const PAGE = 50;
 
@@ -89,13 +90,19 @@ export default function RecipientPicker({
   channel,
   picked,
   setPicked,
+  initialSource,
+  selectAllFirst = false,
 }: {
   audience: OutreachAudience;
   channel: OutreachChannel;
   picked: Record<string, Picked>;
+  // Open on this list ("invite" from the Payments page) and pick everyone in it once.
+  initialSource?: Source;
+  selectAllFirst?: boolean;
   setPicked: React.Dispatch<React.SetStateAction<Record<string, Picked>>>;
 }) {
-  const [source, setSource] = useState<Source>(audience.courses.length ? 'course' : 'all');
+  const [source, setSource] = useState<Source>(initialSource ?? (audience.courses.length ? 'course' : 'all'));
+  const autoPicked = useRef(!selectAllFirst);
   const [courseId, setCourseId] = useState(audience.courses[0]?.id ?? '');
   const [batchId, setBatchId] = useState('');
   const [status, setStatus] = useState<NonNullable<RecipientQuery['status']>>('active');
@@ -116,6 +123,7 @@ export default function RecipientPicker({
   const ctx = useMemo(() => {
     if (source === 'course') return `course:${courseId}:${batchId}`;
     if (source === 'program') return `program:${programKey}`;
+    if (source === 'invite') return 'invite';
     if (source === 'all') return 'all';
     return 'manual';
   }, [source, courseId, batchId, programKey]);
@@ -137,13 +145,25 @@ export default function RecipientPicker({
         ? { source, courseId, batchId: batchId || undefined, status }
         : source === 'program'
           ? { source, programKey }
-          : { source: 'all' };
+          : source === 'invite'
+            ? { source: 'invite' }
+            : { source: 'all' };
 
     getOutreachRecipients(query)
       .then((data) => {
         if (!alive) return;
         setList(data.people);
         setListLabel(data.label);
+        // Coming from Payments: everyone in the list is chosen once.
+        if (!autoPicked.current) {
+          autoPicked.current = true;
+          const context = source === 'invite' ? 'invite' : ctx;
+          setPicked((old) => {
+            const next = { ...old };
+            for (const p of data.people) next[p.id] ??= { ...p, ctx: context, ctxLabel: data.label };
+            return next;
+          });
+        }
       })
       .catch((e) => alive && toast.error(apiError(e, 'Could not load the list.')))
       .finally(() => alive && setLoading(false));
@@ -226,10 +246,11 @@ export default function RecipientPicker({
   return (
     <div className="space-y-5">
       {/* Source */}
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <SourceButton active={source === 'course'} icon={FiBookOpen} title="By course" text="Students of a course or one batch" onClick={() => setSource('course')} />
         <SourceButton active={source === 'program'} icon={FiLayers} title="By registration" text="Workshop / course registrants, even without an account" onClick={() => setSource('program')} />
         <SourceButton active={source === 'all'} icon={FiUsers} title="All students" text={`${audience.allStudents.toLocaleString('en-IN')} student accounts`} onClick={() => setSource('all')} />
+        <SourceButton active={source === 'invite'} icon={FiUserPlus} title="No LMS account" text="Batch-01 confirmed students who never created an account" onClick={() => setSource('invite')} />
         <SourceButton active={source === 'paste'} icon={FiEdit3} title="Type or paste" text="Emails, phones, Student IDs — one per line" onClick={() => setSource('paste')} />
       </div>
 

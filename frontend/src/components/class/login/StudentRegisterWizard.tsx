@@ -20,6 +20,7 @@ import {
   studentVerifyOtp,
   type StudentProfile,
 } from '@/lib/class/classApi';
+import { currentNext, withNext } from '@/lib/class/loginNext';
 
 const STEPS = ['Student ID', 'Verify email', 'Create account'];
 
@@ -74,7 +75,7 @@ export default function StudentRegisterWizard() {
   useEffect(() => {
     if (step !== 'done') return;
 
-    const timer = window.setTimeout(() => router.replace('/login'), 3500);
+    const timer = window.setTimeout(() => router.replace(withNext('/login', currentNext())), 3500);
 
     return () => window.clearTimeout(timer);
   }, [step, router]);

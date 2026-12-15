@@ -72,6 +72,30 @@ const EMPTY: Draft = {
 
 const STEPS = ['People', 'Message', 'Review & send'];
 
+// ?invite=lms (from Payments): ready-made "create your LMS account" message.
+const DASHBOARD_URL = 'https://workshop.researchustad.org/class/student';
+
+const INVITE: Partial<Draft> = {
+  channel: 'sms',
+  smsBody:
+    `Dear {{first_name|Student}}, all Research Foundation Course classes, class links & resources will be in our LMS. ` +
+    `Create your account with ID {{registration_id}} & update your profile: ${DASHBOARD_URL} -Research Ustad`,
+  subject: '{{first_name|Student}}, create your Research Ustad LMS account',
+  preheader: 'All classes, class links and resources will be in the LMS.',
+  emailBody:
+    '<p>Dear {{name|Student}},</p>' +
+    '<p>Thank you for joining <strong>Research Foundation Course-2026 (Batch-01)</strong>. All our classes will run through the ' +
+    'Research Ustad LMS: the class links, slides and resources will be given there.</p>' +
+    '<p>You have not created your LMS account yet. It takes two minutes:</p>' +
+    '<ol><li>Open your student dashboard with the button below.</li>' +
+    '<li>Tap <strong>Create your account</strong> and enter your ID: <strong>{{registration_id}}</strong></li>' +
+    '<li>Verify your email with the code we send, set a password, then update your profile (photo, phone, university).</li></ol>' +
+    '<p>Please do it before the first class.</p>',
+  ctaOn: true,
+  ctaLabel: 'Open student dashboard',
+  ctaUrl: DASHBOARD_URL,
+};
+
 function readDraft(): Draft {
   try {
     const raw = window.localStorage.getItem(DRAFT_KEY);
@@ -91,6 +115,7 @@ export default function OutreachComposer() {
   const user = useClassUser();
   const router = useRouter();
   const params = useSearchParams();
+  const inviting = params.get('invite') === 'lms';
 
   const [audience, setAudience] = useState<OutreachAudience | null>(null);
   const [error, setError] = useState('');
@@ -129,6 +154,11 @@ export default function OutreachComposer() {
 
     const templateId = params.get('template');
     const fromId = params.get('from');
+
+    if (inviting) {
+      setDraft({ ...EMPTY, ...INVITE });
+      return;
+    }
 
     if (templateId) {
       listOutreachTemplates()
@@ -399,7 +429,23 @@ export default function OutreachComposer() {
       )}
 
       {/* Step 1 */}
-      {step === 0 && <RecipientPicker audience={audience} channel={channel} picked={picked} setPicked={setPicked} />}
+      {inviting && step === 0 && (
+        <div className="rounded-2xl border border-[#E7D3CD] bg-[#FBF4F1] p-4 text-sm leading-6 text-slate-700">
+          <b className="text-[#263D55]">Invite to the LMS.</b> Everyone confirmed for Batch-01 without an LMS account is already chosen, and a
+          short SMS (and an email version) with the student dashboard link is written for you. Check the list, then press Next.
+        </div>
+      )}
+
+      {step === 0 && (
+        <RecipientPicker
+          audience={audience}
+          channel={channel}
+          picked={picked}
+          setPicked={setPicked}
+          initialSource={inviting ? 'invite' : undefined}
+          selectAllFirst={inviting}
+        />
+      )}
 
       {/* Step 2 */}
       {step === 1 && (
