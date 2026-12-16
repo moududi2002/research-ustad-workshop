@@ -10,6 +10,7 @@ import {
   HiOutlineArrowRight,
   HiOutlineClock,
   HiOutlineCheckCircle,
+  HiOutlineGlobeAmericas,
 } from 'react-icons/hi2';
 
 import LoginMenu from '@/components/class/login/LoginMenu';
@@ -17,6 +18,7 @@ import Footer from '@/components/Footer';
 import PayFooter from '@/components/PayFooter';
 import Reveal from '@/components/course-module/Reveal';
 import { COURSE_SLUG } from '@/data/course01';
+import { USA_WORKSHOP, USA_WORKSHOP_PATH } from '@/data/usaUndergradWorkshop';
 
 const FOUNDATION_PATH = '/research-foundation-course-2026';
 
@@ -32,6 +34,8 @@ interface Program {
   available: boolean;
   badge: string;
   lessons: string;
+  // Shown on the card when set (taka).
+  price?: { now: number; was: number };
 }
 
 // Courses first: Batch-01 is the primary call to action.
@@ -65,6 +69,21 @@ const programs: Program[] = [
     lessons: '24 Classes · 8 Modules',
   },
   {
+    number: '02',
+    category: 'Workshop',
+    title: 'Undergraduate Study in the USA',
+    subtitle: 'From Admission to Scholarship',
+    description:
+      'A practical two-part workshop for HSC students: university search, scholarships, Common App, financial aid and the F-1 visa, with live demonstrations.',
+    icon: HiOutlineGlobeAmericas,
+    href: USA_WORKSHOP_PATH,
+    featured: true,
+    available: true,
+    badge: '50% OFF · Coming Soon',
+    lessons: '2 Live Sessions · 4 Hours',
+    price: { now: USA_WORKSHOP.price, was: USA_WORKSHOP.regularPrice },
+  },
+  {
     number: '01',
     category: 'Workshop',
     title: 'Research to Higher Study',
@@ -93,7 +112,7 @@ const programs: Program[] = [
     lessons: 'To Be Announced',
   },
   {
-    number: '02',
+    number: '03',
     category: 'Workshop',
     title: 'Upcoming Research Workshop',
     subtitle: 'More learning opportunities ahead',
@@ -304,9 +323,15 @@ export default function Home() {
                     {program.description}
                   </p>
 
-                  <div className="mt-7 flex items-center gap-2 border-t border-slate-100 pt-5 text-sm text-slate-600">
+                  <div className="mt-7 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-5 text-sm text-slate-600">
                     <HiOutlineClock className="h-5 w-5 text-[#3A5A78]" />
                     {program.lessons}
+                    {program.price && (
+                      <span className="ml-auto flex items-baseline gap-2">
+                        <span className="font-display text-xl font-extrabold text-[#263D55]">৳{program.price.now}</span>
+                        <span className="text-sm text-slate-400 line-through">৳{program.price.was}</span>
+                      </span>
+                    )}
                   </div>
 
                   <div
