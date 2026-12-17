@@ -66,13 +66,14 @@ export const speakers: Record<'anichur' | 'musa' | 'dipanjali' | 'jahidul' | 'ar
     image: '/images/fc-batch01/speakers/musa-miah.png',
     highlights: [
       {
-        label: 'Current position',
-        value: 'Lecturer',
+        label: 'Current Position',
+        value: 'Faculty Member',
         detail: 'Department of Computer Science & Engineering, University of Rajshahi',
       },
       {
         label: 'Previous Position',
         value: 'Postdoctoral Fellow',
+        detail: 'The University of Aizu, Japan .',
       },
       {
         label: 'Role at Research Ustad',
