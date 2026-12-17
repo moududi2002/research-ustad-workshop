@@ -357,8 +357,8 @@ export const class01Slides: FcSlide[] = [
     ],
     stats: [
       {
-        value: '3% vs 20–30%',
-        label: 'Historical reports of case-fatality in 1971 refugee camps (ORS vs IV-only settings)',
+        value: '~30% vs ~3%',
+        label: 'Historical reports of cholera case-fatality in refugee settings and ORT-treated patients in 1971. These figures are not from a controlled comparison.',
       },
       { value: '70 million+', label: 'Children possibly saved, 1982–2019 (icddr,b estimate)' },
     ],

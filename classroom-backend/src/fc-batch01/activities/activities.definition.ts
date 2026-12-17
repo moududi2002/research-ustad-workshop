@@ -204,8 +204,7 @@ export const FC_BATCH01_ACTIVITIES: ActivityDefinition[] = [
           R: { pass: true, why: 'AI’s impact matters for policy, jobs and education.' },
         },
         verdict:
-          
-          'Fails E. Collecting private messages without informed consent is unethical. A redesigned study must include informed consent, appropriate ethics approval where required, privacy protection and secure data handling.',
+        'Interesting and relevant, but too broad to be feasible and not novel as stated. Narrow it: which AI, which effect, on whom, measured how?',
       },
       {
         id: 'q2',
@@ -254,7 +253,7 @@ export const FC_BATCH01_ACTIVITIES: ActivityDefinition[] = [
           R: { pass: true, why: 'Helping struggling students early is relevant to every university.' },
         },
         verdict:
-          'Fails E — no consent, no study. Re-design with informed consent and anonymised, voluntarily shared data.',
+        'Fails E. Collecting private messages without informed consent is unethical. A redesigned study must include informed consent, appropriate ethics approval where required, privacy protection and secure data handling.',
       },
     ],
   },
