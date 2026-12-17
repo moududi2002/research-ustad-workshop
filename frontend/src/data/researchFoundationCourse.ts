@@ -110,7 +110,7 @@ export const COURSE_SESSIONS: CourseSession[] = [
     ],
     activity: 'Mapping Your Research Goals',
     keynote: { name: 'Anichur Rahman', role: 'Founder & CEO, Research Ustad', designation: 'PhD Student, Georgia Southern University, USA', people: [TEAM.anichur] },
-    guest: { name: 'Dr. Abu Saleh Musa Miah', role: 'Advisor, Research Ustad', designation: 'Postdoctoral Researcher, The University of Aizu , Japan', people: [TEAM.musa] },
+    guest: { name: 'Dr. Abu Saleh Musa Miah', role: 'Advisor, Research Ustad', designation: 'Former Postdoctoral Fellow · Lecturer, Department of CSE, University of Rajshahi', people: [TEAM.musa] },
   },
   {
     number: 2,
@@ -160,7 +160,7 @@ export const COURSE_SESSIONS: CourseSession[] = [
       'Common Mistakes in Research Methodology and Proposal Writing',
     ],
     activity: 'Design a Methodology for a Sample Research Problem',
-    keynote: { name: 'Dr. Abu Saleh Musa Miah', role: 'Advisor, Research Ustad', designation: 'Postdoctoral Researcher, The University of Aizu , Japan', people: [TEAM.musa] },
+    keynote: { name: 'Dr. Abu Saleh Musa Miah', role: 'Advisor, Research Ustad', designation: 'Former Postdoctoral Fellow · Lecturer, Department of CSE, University of Rajshahi', people: [TEAM.musa] },
     guest: { name: 'Mr. NHM Arafat', role: 'Mentor, Research Ustad ', designation: 'Ph.D. Candidate, University of Toledo, USA', people: [TEAM.arafat] },
   },
   {
