@@ -379,23 +379,25 @@ export function StatChart({ slide }: { slide: StatChartSlide }) {
 export function Taxonomy({ slide }: { slide: TaxonomySlide }) {
   return (
     <SlideFrame eyebrow={slide.eyebrow} title={slide.title}>
-      <div className="grid grid-cols-4 gap-4">
+      {/* Equal cards: each stretches to the tallest, so every topic stays inside. */}
+      <div className="grid grid-cols-4 items-stretch gap-4">
         {slide.groups.map((g, i) => (
-          <Reveal key={g.title} delay={0.12 + i * 0.12}>
-            <article className="h-[338px] rounded-3xl border border-border bg-surface p-5 shadow-sm">
+          <Reveal key={g.title} delay={0.12 + i * 0.12} className="h-full">
+            <article className="flex h-full flex-col rounded-3xl border border-border bg-surface p-5 shadow-sm">
               <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-white">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-white">
                   <Icon name={g.icon} className="h-5 w-5" />
                 </span>
-                <div>
+                <div className="min-w-0">
                   <p className="font-mono text-[11px] text-foreground-subtle">{String.fromCharCode(65 + i)}</p>
-                  <h3 className="font-sans text-[18px] font-bold leading-tight">{g.title}</h3>
+                  {/* One line, even for "Purpose & Study Design". */}
+                  <h3 className="whitespace-nowrap font-sans text-[17px] font-bold leading-tight tracking-tight">{g.title}</h3>
                 </div>
               </div>
-              <p className="mt-2 text-[13px] italic text-foreground-subtle">{g.question}</p>
-              <ul className="mt-3 space-y-2">
+              <p className="mt-2 min-h-[2.5em] text-[13px] italic leading-snug text-foreground-subtle">{g.question}</p>
+              <ul className="mt-2.5 space-y-1.5">
                 {g.items.map((it) => (
-                  <li key={it.name} className="rounded-xl bg-background/70 px-3 py-2">
+                  <li key={it.name} className="rounded-xl bg-background/70 px-3 py-1.5">
                     <p className="text-[14.5px] font-semibold leading-tight">{it.name}</p>
                     {it.detail && <p className="text-[12.5px] leading-snug text-foreground-muted">{it.detail}</p>}
                   </li>
