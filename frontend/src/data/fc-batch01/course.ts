@@ -58,7 +58,8 @@ export const speakers: Record<'anichur' | 'musa' | 'dipanjali' | 'jahidul' | 'ar
     role: 'Guest Speaker',
     designations: [
       'Advisor, Research Ustad',
-      'Postdoctoral Researcher, The University of Aizu, Japan',
+      'Former Postdoctoral Fellow',
+      'Lecturer, Department of CSE, University of Rajshahi',
     ],
     // Add a photo at /public/images/fc-batch01/speakers/musa-miah.png
     // and set `image` to show it instead of the monogram.
@@ -66,8 +67,12 @@ export const speakers: Record<'anichur' | 'musa' | 'dipanjali' | 'jahidul' | 'ar
     highlights: [
       {
         label: 'Current position',
-        value: 'Postdoctoral Researcher',
-        detail: 'The University of Aizu, Japan',
+        value: 'Lecturer',
+        detail: 'Department of Computer Science & Engineering, University of Rajshahi',
+      },
+      {
+        label: 'Previous Position',
+        value: 'Postdoctoral Fellow',
       },
       {
         label: 'Role at Research Ustad',

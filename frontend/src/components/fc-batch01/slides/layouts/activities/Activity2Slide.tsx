@@ -276,11 +276,14 @@ function Row({ k, item, revealed }: { k: (typeof FINER_KEYS)[number]; item: Fine
             animate={{ scale: 1, opacity: 1 }}
             className={cn(
               'inline-flex rounded-full px-2.5 py-0.5 text-[12px] font-bold',
-              exp.pass ? 'bg-accent-soft text-accent' : 'bg-danger/10 text-danger',
+              exp.depends
+                            ? 'bg-highlight/10 text-highlight'
+                            : exp.pass
+                              ? 'bg-accent-soft text-accent'
+                              : 'bg-danger/10 text-danger',
             )}
           >
-            {exp.pass ? 'Pass' : 'Fail'}
-            {exp.depends ? '*' : ''}
+            {exp.depends ? 'Review' : exp.pass ? 'Pass' : 'Fail'}
           </motion.span>
         )}
       </span>

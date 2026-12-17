@@ -204,21 +204,40 @@ export const FC_BATCH01_ACTIVITIES: ActivityDefinition[] = [
           R: { pass: true, why: 'AI’s impact matters for policy, jobs and education.' },
         },
         verdict:
-          'Interesting and relevant, but too broad to be feasible and not novel as stated. Narrow it: which AI, which effect, on whom, measured how?',
+          
+          'Fails E. Collecting private messages without informed consent is unethical. A redesigned study must include informed consent, appropriate ethics approval where required, privacy protection and secure data handling.',
       },
       {
         id: 'q2',
         question:
           'Can Explainable AI improve the reliability of automated brain tumor classification from MRI?',
         expected: {
-          F: { pass: true, why: 'Public MRI datasets and open-source explainability tools make a focused student study possible.' },
-          I: { pass: true, why: 'Doctors need to trust AI decisions — explanations address exactly that.' },
-          N: { pass: true, why: 'Novel only if it targets a clear gap, e.g. a new explanation method or reliability measure — check the literature.', depends: true },
-          E: { pass: true, why: 'Uses existing de-identified images; still follow dataset licences and ethics rules.', depends: true },
-          R: { pass: true, why: 'Reliable, explainable diagnosis support matters for patients and clinicians.' },
+          F: {
+            pass: true,
+            depends: true,
+            why: 'Potentially feasible, but feasibility cannot be confirmed until dataset availability, access permissions, data quality, computational resources and project scope are checked.',
+          },
+          I: {
+            pass: true,
+            why: 'Doctors need to trust AI decisions — explanations address exactly that.',
+          },
+          N: {
+            pass: true,
+            depends: true,
+            why: 'Novelty cannot be established without a proper literature review to identify the existing research gap.',
+          },
+          E: {
+            pass: true,
+            depends: true,
+            why: 'Ethical acceptability depends on dataset licences, data permissions, privacy requirements and applicable ethics policies.',
+          },
+          R: {
+            pass: true,
+            why: 'Reliable, explainable diagnosis support matters for patients and clinicians.',
+          },
         },
         verdict:
-          'Strong question. To make it fully feasible, name the dataset, the explainability method and how “reliability” will be measured.',
+          'Promising research question, but not yet fully validated. Feasibility requires checking the dataset and available resources. Novelty must be established through a literature review. Ethics and data-use requirements must also be verified.',
       },
       {
         id: 'q3',
@@ -228,7 +247,10 @@ export const FC_BATCH01_ACTIVITIES: ActivityDefinition[] = [
           F: { pass: true, why: 'Technically the data could be gathered and modelled.' },
           I: { pass: true, why: 'Predicting who needs support early is an interesting goal.' },
           N: { pass: true, why: 'Using chat text for early warning is less studied than grades or attendance.', depends: true },
-          E: { pass: false, why: 'Collecting private messages without informed consent violates privacy — no ethics board would approve it.' },
+          E: {
+            pass: false,
+            why: 'Collecting private messages without informed consent violates privacy. Any redesigned study must obtain appropriate ethics approval where required, protect participants’ privacy, and ensure secure data storage and access.',
+          },
           R: { pass: true, why: 'Helping struggling students early is relevant to every university.' },
         },
         verdict:

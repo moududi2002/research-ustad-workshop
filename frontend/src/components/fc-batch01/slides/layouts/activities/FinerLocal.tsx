@@ -53,7 +53,13 @@ export function FinerLocal({ slide }: { slide: ActivityFinerSlide }) {
               </div>
               <div className="flex justify-end gap-1.5">
                 {LETTERS.map((l) => (
-                  <LetterChip key={l} letter={l} on={c.scores[l]} verdict />
+                  <LetterChip
+                    key={l}
+                    letter={l}
+                    on={c.scores[l]}
+                    verdict
+                    conditional={c.conditional?.includes(l)}
+                  />
                 ))}
               </div>
             </div>
@@ -152,7 +158,13 @@ export function FinerLocal({ slide }: { slide: ActivityFinerSlide }) {
                 <div className="flex items-center gap-3">
                   <div className="flex gap-1">
                     {LETTERS.map((l) => (
-                      <LetterChip key={l} letter={l} on={cand.scores[l]} verdict />
+                      <LetterChip
+                    key={l}
+                    letter={l}
+                    on={cand.scores[l]}
+                    verdict
+                    conditional={cand.conditional?.includes(l)}
+                  />
                     ))}
                   </div>
                   <span className="text-[13px] font-semibold text-foreground-muted">
@@ -175,12 +187,28 @@ export function FinerLocal({ slide }: { slide: ActivityFinerSlide }) {
   );
 }
 
-function LetterChip({ letter, on, verdict }: { letter: string; on: boolean; verdict?: boolean }) {
+function LetterChip({
+  letter,
+  on,
+  verdict,
+  conditional,
+}: {
+  letter: string;
+  on: boolean;
+  verdict?: boolean;
+  conditional?: boolean;
+}) {
   return (
     <span
       className={cn(
         'flex h-8 w-8 items-center justify-center rounded-lg font-serif text-[16px] font-bold',
-        on ? 'bg-accent text-white' : verdict ? 'bg-danger/10 text-danger line-through' : 'bg-surface-muted text-foreground-subtle',
+        conditional
+          ? 'bg-highlight/10 text-highlight'
+          : on
+            ? 'bg-accent text-white'
+            : verdict
+              ? 'bg-danger/10 text-danger line-through'
+              : 'bg-surface-muted text-foreground-subtle',
       )}
     >
       {letter}

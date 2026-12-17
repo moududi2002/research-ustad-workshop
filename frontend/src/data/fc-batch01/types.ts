@@ -260,6 +260,7 @@ export interface ActivityFinerSlide extends Base {
     question: string;
     verdict: string;
     scores: Record<'F' | 'I' | 'N' | 'E' | 'R', boolean>;
+  conditional?: ('F' | 'I' | 'N' | 'E' | 'R')[];
   }[];
 }
 

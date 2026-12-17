@@ -340,7 +340,7 @@ export const class01Slides: FcSlide[] = [
     eyebrow: 'Topic 02 · Research with real impact',
     title: 'A Dhaka laboratory, salt, sugar and water',
     subtitle:
-      'Oral rehydration therapy (ORS) was developed in the late 1960s at the Cholera Research Laboratory in Dhaka — today’s icddr,b — and, in parallel, in Calcutta.',
+      'Oral rehydration therapy (ORT), using oral rehydration solution (ORS), was developed in the late 1960s at the Cholera Research Laboratory in Dhaka — today’s icddr,b — and, in parallel, in Calcutta.',
     timeline: [
       {
         year: '1968',
@@ -348,7 +348,7 @@ export const class01Slides: FcSlide[] = [
       },
       {
         year: '1971',
-        text: 'Liberation War refugee camps: a camp led by Dr Dilip Mahalanabis gives ORS widely — about 3% case-fatality vs 20–30% where only IV fluids were used.',
+        text: 'Historical reports from Liberation War refugee camps described approximately 3% case-fatality in camps using ORS, compared with 20–30% in settings relying on IV fluids alone. These figures come from historical reports, not a controlled experiment.',
       },
       {
         year: '1978',
@@ -356,7 +356,10 @@ export const class01Slides: FcSlide[] = [
       },
     ],
     stats: [
-      { value: '3% vs 20–30%', label: 'Case-fatality in 1971 camps (ORS vs IV only)' },
+      {
+        value: '3% vs 20–30%',
+        label: 'Historical reports of case-fatality in 1971 refugee camps (ORS vs IV-only settings)',
+      },
       { value: '70 million+', label: 'Children possibly saved, 1982–2019 (icddr,b estimate)' },
     ],
     quote: {
@@ -415,8 +418,8 @@ export const class01Slides: FcSlide[] = [
         ],
       },
       {
-        title: 'Purpose',
-        question: 'Why is it done?',
+        title: 'Purpose & Study Design',
+        question: 'Why is it done, and how is the study conducted?',
         icon: 'target',
         items: [
           { name: 'Basic', detail: 'New knowledge & theory' },
@@ -523,15 +526,16 @@ export const class01Slides: FcSlide[] = [
         question:
           'Can Explainable AI improve the reliability of automated brain tumor classification from MRI?',
         scores: { F: true, I: true, N: true, E: true, R: true },
-        verdict:
-          'Strong. To make it fully feasible, name the dataset, the explainability method and how “reliability” will be measured.',
+          conditional: ['F', 'N', 'E'],
+          verdict:
+            'Promising, but not yet fully validated. Feasibility depends on dataset availability and resources. Novelty requires a proper literature review to establish the research gap. Ethical and data-use requirements must also be verified.',
       },
       {
         question:
           'Can students’ private chat messages, collected without their consent, predict who will fail an exam?',
         scores: { F: true, I: true, N: true, E: false, R: true },
         verdict:
-          'Fails E — no consent, no study. Re-design with informed consent and anonymised, voluntarily shared data.',
+          'Fails E. A redesigned study requires informed consent, appropriate ethics approval where required, privacy protection and secure data handling.',
       },
     ],
     notes:
@@ -549,7 +553,7 @@ export const class01Slides: FcSlide[] = [
       { title: 'Research problem', detail: 'Find a meaningful, unanswered question', icon: 'target' },
       { title: 'Literature review', detail: 'Study prior work, find the gaps', icon: 'book' },
       { title: 'Research questions', detail: 'Questions, objectives, hypotheses', icon: 'flag' },
-      { title: 'Methodology', detail: 'Methods, data sources, study design', icon: 'compass' },
+      { title: 'Methodology', detail: 'Methods, data sources, study design, and ethics approval (where required)', icon: 'compass' },
       { title: 'Data / experiment', detail: 'Collect data or run experiments', icon: 'database' },
       { title: 'Data analysis', detail: 'Analyse, interpret, evaluate', icon: 'chart' },
       { title: 'Write the paper', detail: 'Manuscript with proper references', icon: 'edit' },
@@ -622,7 +626,8 @@ export const class01Slides: FcSlide[] = [
         { name: 'GPT-3.5', value: 55 },
         { name: 'GPT-4', value: 18 },
       ],
-      caption: '636 citations from 84 short reviews on 42 topics.',
+      caption:
+        '636 citations from 84 short reviews on 42 topics. Findings from a 2023 study; not representative of all current AI models.',
     },
     keyMessage: 'AI can assist your research, but it cannot replace your academic responsibility.',
     sources: [SRC.walters, SRC.cope],
