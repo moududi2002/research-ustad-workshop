@@ -409,6 +409,98 @@ export class ClassScheduleService {
    *   Student             : enrolled, published course, join window open
    * Students and teachers never get the link in any list.
    */
+  // Every class of every batch for Admin / Super Admin (Live classes page).
+  // The link itself is not sent: it is asked for only when Join is pressed.
+  async staffClasses() {
+    const now = new Date();
+
+    const sessions = await this.db
+      .sessions()
+      .find({ startsAt: { $type: 'date' } as any })
+      .sort({ startsAt: 1 })
+      .limit(1000)
+      .toArray();
+
+    const batchIds = Array.from(
+      new Set(sessions.map((s) => s.batchId.toHexString())),
+    ).map((id) => new ObjectId(id));
+
+    const teacherIds = new Set<string>();
+    sessions.forEach((s) =>
+      (s.teacherIds ?? []).forEach((id) => teacherIds.add(id.toHexString())),
+    );
+
+    const [batches, modules, teachers] = await Promise.all([
+      this.db.batches().find({ _id: { $in: batchIds } }).toArray(),
+      this.db
+        .modules()
+        .find({ _id: { $in: sessions.map((s) => s.moduleId) } })
+        .toArray(),
+      teacherIds.size
+        ? this.db
+            .users()
+            .find(
+              {
+                _id: {
+                  $in: Array.from(teacherIds).map((id) => new ObjectId(id)),
+                },
+              },
+              { projection: { fullName: 1, avatarV: 1, photoUrl: 1 } },
+            )
+            .toArray()
+        : Promise.resolve([]),
+    ]);
+
+    const courses = await this.db
+      .courses()
+      .find({ _id: { $in: batches.map((b) => b.courseId) } })
+      .toArray();
+
+    const courseTitle = new Map(
+      courses.map((c) => [c._id.toHexString(), c.title]),
+    );
+    const batchInfo = new Map(batches.map((b) => [b._id.toHexString(), b]));
+    const moduleTitle = new Map(
+      modules.map((m) => [m._id.toHexString(), m.title]),
+    );
+    const teacher = new Map(teachers.map((t) => [t._id.toHexString(), t]));
+
+    const rows = sessions
+      .filter((s) => batchInfo.has(s.batchId.toHexString()))
+      .map((s) => {
+        const batch = batchInfo.get(s.batchId.toHexString())!;
+
+        return {
+          id: s._id.toHexString(),
+          title: s.title,
+          moduleTitle: moduleTitle.get(s.moduleId.toHexString()) ?? '—',
+          startsAt: s.startsAt ?? null,
+          durationMinutes: s.durationMinutes ?? null,
+          status: s.status,
+          hasMeetingLink: Boolean(s.meetingUrl),
+          meetingPasscode: s.meetingPasscode ?? null,
+          batch: {
+            id: batch._id.toHexString(),
+            code: batch.code,
+            name: batch.name,
+            status: batch.status,
+          },
+          courseTitle: courseTitle.get(batch.courseId.toHexString()) ?? '',
+          teachers: (s.teacherIds ?? []).map((id) => {
+            const t = teacher.get(id.toHexString());
+
+            return {
+              id: id.toHexString(),
+              fullName: t?.fullName ?? 'Teacher',
+              avatar: t ? avatarOf(t) : null,
+            };
+          }),
+        };
+      });
+
+    return { rows, serverNow: now };
+  }
+
   async joinUrl(user: ClassSessionUser, sessionId: string) {
     const id = toObjectId(sessionId, 'class');
     const session = await this.db.sessions().findOne({ _id: id });

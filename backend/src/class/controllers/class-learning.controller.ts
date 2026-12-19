@@ -1,6 +1,6 @@
 // backend/src/class/controllers/class-learning.controller.ts
 //
-// Student and teacher side (read only).
+// Student and teacher side (read only), and the Admin live-class list.
 
 import { Controller, Get, HttpCode, HttpStatus, Param, Post, Req, UseGuards } from '@nestjs/common';
 import { Request } from 'express';
@@ -44,6 +44,13 @@ export class ClassLearningController {
   @ClassRoles('teacher')
   myTeaching(@Req() req: Request) {
     return this.learning.myTeaching(userOf(req));
+  }
+
+  // Every class with a time, for the Admin "Live classes" page.
+  @Get('live-classes')
+  @ClassRoles('admin', 'super_admin')
+  liveClasses() {
+    return this.schedule.staffClasses();
   }
 
   // The live-class link, only when the Join button is pressed.

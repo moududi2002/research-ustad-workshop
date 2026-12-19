@@ -16,6 +16,8 @@ const ITEMS: AdminNavItem[] = [
   { label: 'Dashboard', href: '/class/admin' },
   // Slides of the courses (every Admin / Super Admin).
   { label: 'Classroom', href: '/class/classroom' },
+  // Start / join any class with its Zoom / Meet link (every Admin / Super Admin).
+  { label: 'Live Classes', href: '/class/admin/live-classes' },
   { label: 'Classroom Management', href: '/class/admin/classroom' },
   { label: 'Courses', href: '/class/admin/courses', permission: 'courses.manage' },
   { label: 'Programs', href: '/class/admin/programs', permission: 'courses.manage' },
