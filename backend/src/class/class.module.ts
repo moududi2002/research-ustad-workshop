@@ -7,6 +7,7 @@ import { AuthModule } from '../auth/auth.module';
 import { CertificatesModule } from '../certificates/certificates.module';
 import { PaymentReceiptsModule } from '../payment-receipts/payment-receipts.module';
 import { Batch01Module } from '../course/batch-01/batch-01.module';
+import { Batch02Module } from '../course/batch-02/batch-02.module';
 import { Registration } from '../registrations/registration.entity';
 import { ClassAuthGuard } from './auth/class-auth.guard';
 import { ClassAcademicController } from './controllers/class-academic.controller';
@@ -55,6 +56,8 @@ import { ClassStudentRegistrationController } from './controllers/class-student-
 import { ClassDatabaseService } from './database/class-database.service';
 import { ClassAssignmentsService } from './services/class-assignments.service';
 import { ClassBatchAccessService } from './services/class-batch-access.service';
+import { ClassBatchManagementController } from './controllers/class-batch-management.controller';
+import { ClassBatchManagementService } from './services/class-batch-management.service';
 import { ClassFilesService } from './services/class-files.service';
 import { ClassExamsService } from './services/class-exams.service';
 import { ClassResultsService } from './services/class-results.service';
@@ -103,6 +106,7 @@ import { ClassUsersService } from './services/class-users.service';
   imports: [
     // Shared MongoDB connection + confirmed Batch-01 enrollments.
     Batch01Module,
+    Batch02Module,
     // JwtService.
     AuthModule,
     // CertificatePdfService (the Workshop-01 certificate renderer).
@@ -146,10 +150,12 @@ import { ClassUsersService } from './services/class-users.service';
     ClassBackupController,
     ClassProgramsController,
     ClassProgramsLearnController,
+    ClassBatchManagementController,
   ],
   providers: [
     ClassDatabaseService,
     ClassAuditService,
+    ClassBatchManagementService,
     ClassAuthService,
     ClassClassroomService,
     ClassFinanceService,

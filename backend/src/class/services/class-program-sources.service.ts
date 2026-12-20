@@ -5,12 +5,14 @@
 //
 //   workshop-01  MySQL  registrations            (everyone who registered)
 //   rfc-2026     Mongo  batch_01_registrations   (confirmed, live payments)
+//   rfc-2026-b02 Mongo  batch_02_registrations   (confirmed, live payments)
 
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 
 import { BATCH_01_COURSE_ID } from '../../course/batch-01/config/batch-01.defaults';
+import { BATCH_02_COURSE_ID } from '../../course/batch-02/config/batch-02.defaults';
 import { Registration } from '../../registrations/registration.entity';
 import { ClassDatabaseService } from '../database/class-database.service';
 
@@ -52,12 +54,13 @@ export class ClassProgramSourcesService {
   ) {}
 
   async members(): Promise<ProgramMember[]> {
-    const [workshop, course] = await Promise.all([
+    const [workshop, course, batch02] = await Promise.all([
       this.workshopMembers(),
       this.courseMembers(),
+      this.batch02Members(),
     ]);
 
-    return [...workshop, ...course];
+    return [...workshop, ...course, ...batch02];
   }
 
   private async workshopMembers(): Promise<ProgramMember[]> {
@@ -104,6 +107,34 @@ export class ClassProgramSourcesService {
         academicStatus: text(row.academicStatus),
         at: asDate(row.confirmedAt, row.paidAt, row.createdAt),
         refId: row._id ? String(row._id) : undefined,
+      }));
+  }
+
+  // Batch-02: same shape as Batch-01, its own collection and program key.
+  private async batch02Members(): Promise<ProgramMember[]> {
+    const rows = await this.db
+      .batch02Registrations()
+      .find({
+        courseId: BATCH_02_COURSE_ID,
+        status: 'confirmed',
+        // A sandbox payment is a test, not a student.
+        environment: { $ne: 'sandbox' },
+      })
+      .toArray();
+
+    return rows
+      .filter((row: any) => text(row.email) && text(row.registrationId))
+      .map((row: any) => ({
+        programKey: 'rfc-2026-b02',
+        registrationId: String(row.registrationId).trim().toUpperCase(),
+        email: String(row.email).trim(),
+        emailNormalized: String(row.email).trim().toLowerCase(),
+        fullName: text(row.fullName) ?? String(row.email),
+        phone: text(row.whatsapp),
+        university: text(row.universityName),
+        department: text(row.department),
+        academicStatus: text(row.academicStatus),
+        at: asDate(row.confirmedAt, row.paidAt, row.createdAt),
       }));
   }
 }

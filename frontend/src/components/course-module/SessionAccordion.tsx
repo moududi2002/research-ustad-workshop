@@ -12,6 +12,10 @@ interface SessionAccordionProps {
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
+// One id per row (a class split into parts has the same number twice).
+const rowId = (session: CourseSession) =>
+  session.part ? `${session.number}-${session.part}` : String(session.number);
+
 // Photo of a speaker (the name as initials if the photo cannot load).
 function SpeakerPhoto({ person, size = 56 }: { person: TeamPerson; size?: number }) {
   const [failed, setFailed] = useState(false);
@@ -93,27 +97,28 @@ function SpeakerBlock({ label, speaker }: { label: string; speaker: Speaker }) {
 }
 
 export default function SessionAccordion({ sessions }: SessionAccordionProps) {
-  const [openNumber, setOpenNumber] = useState<number | null>(sessions[0]?.number ?? null);
+  const [openId, setOpenId] = useState<string | null>(sessions[0] ? rowId(sessions[0]) : null);
 
-  const toggle = (number: number) =>
-    setOpenNumber((current) => (current === number ? null : number));
+  const toggle = (id: string) =>
+    setOpenId((current) => (current === id ? null : id));
 
   return (
     <ol className="divide-y divide-slate-200 border-y border-slate-200">
       {sessions.map((session) => {
-        const isOpen = openNumber === session.number;
-        const panelId = `session-panel-${session.number}`;
-        const buttonId = `session-button-${session.number}`;
+        const id = rowId(session);
+        const isOpen = openId === id;
+        const panelId = `session-panel-${id}`;
+        const buttonId = `session-button-${id}`;
 
         return (
-          <li key={session.number}>
+          <li key={id}>
             <h3>
               <button
                 id={buttonId}
                 type="button"
                 aria-expanded={isOpen}
                 aria-controls={panelId}
-                onClick={() => toggle(session.number)}
+                onClick={() => toggle(id)}
                 className="group flex w-full items-stretch gap-5 py-6 text-left focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[#3A5A78] focus-visible:ring-offset-2 sm:gap-8"
               >
                 <span className="w-14 shrink-0 text-center sm:w-20">
@@ -130,7 +135,8 @@ export default function SessionAccordion({ sessions }: SessionAccordionProps) {
 
                 <span className="flex min-w-0 flex-1 flex-col justify-center border-l border-slate-200 pl-5 sm:pl-8">
                   <span className="text-xs font-bold uppercase tracking-widest text-[#B07468]">
-                    Session {pad(session.number)} · {session.tag}
+                    Session {pad(session.number)}
+                    {session.part ? ` · Part ${session.part}` : ''} · {session.tag}
                   </span>
                   <span className="mt-2 font-display text-lg font-bold leading-snug text-[#263D55] transition-colors group-hover:text-[#3A5A78] sm:text-xl sm:leading-7">
                     {session.title}

@@ -46,6 +46,8 @@ export interface SessionDate {
 
 export interface CourseSession {
   number: number;
+  // Set when one class is split into parts (Batch-02 Class-01: Part 1 / 2).
+  part?: number;
   date: SessionDate;
   title: string;
   tag: string;

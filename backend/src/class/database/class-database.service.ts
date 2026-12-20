@@ -291,6 +291,11 @@ export class ClassDatabaseService implements OnModuleInit {
     return this.batchDb.getDb().collection('batch_01_registrations');
   }
 
+  // Confirmed Batch-02 enrollments (program rfc-2026-b02).
+  batch02Registrations(): Collection<any> {
+    return this.batchDb.getDb().collection('batch_02_registrations');
+  }
+
   private async ensureIndexes(): Promise<void> {
     const users = this.users();
 

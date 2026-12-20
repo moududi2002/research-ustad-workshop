@@ -216,6 +216,9 @@ function renderRow(d: jsPDF, s: CourseSession, y: number, dry: boolean): number 
   y1 = block(d, dry, [s.date.weekday], cx, y1, 8, 'normal', C.muted, { align: 'center' });
   y1 += 2;
   y1 = block(d, dry, [`SESSION ${String(s.number).padStart(2, '0')}`], cx, y1, 6.8, 'bold', C.roseDark, { align: 'center' });
+  if (s.part) {
+    y1 = block(d, dry, [`PART ${s.part}`], cx, y1, 6.8, 'bold', C.roseDark, { align: 'center' });
+  }
 
   // Column 2: tag + title
   const w2 = COL_W[1] - PAD * 2;

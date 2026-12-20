@@ -39,8 +39,9 @@ async function bootstrap() {
     'GET /receipt',
   ]);
 
-  app.use(
-    '/api/course/batch-01',
+  // Same cookie authentication for every batch (Batch-02 uses its own cookie).
+  const batchCookieAuth =
+    (cookieName: string) =>
     (req: Request, res: Response, next: NextFunction) => {
       const routeKey = `${req.method} ${req.path}`;
 
@@ -59,7 +60,7 @@ async function bootstrap() {
       }
 
       const cookieToken =
-        req.cookies?.['ru_batch01_access'];
+        req.cookies?.[cookieName];
 
       if (
         typeof cookieToken !== 'string' ||
@@ -85,8 +86,10 @@ async function bootstrap() {
       req.headers['x-course-access'] = cookieToken;
 
       return next();
-    },
-  );
+    };
+
+  app.use('/api/course/batch-01', batchCookieAuth('ru_batch01_access'));
+  app.use('/api/course/batch-02', batchCookieAuth('ru_batch02_access'));
 
 
   app.enableCors({

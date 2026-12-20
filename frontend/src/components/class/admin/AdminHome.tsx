@@ -107,6 +107,13 @@ const CARDS: Card[] = [
     permission: 'payments.manage',
   },
   {
+    title: 'Batch Management',
+    text: 'Course page fees, dates, registration on/off, coupons and participants of every batch.',
+    href: '/class/admin/batch-management',
+    icon: FiCalendar,
+    permission: 'payments.manage',
+  },
+  {
     title: 'Reports',
     text: 'Attendance, results, exams and certificates: an overview and a report for each batch.',
     href: '/class/admin/reports',

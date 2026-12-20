@@ -1,6 +1,6 @@
 // frontend/src/components/batch-flow/BatchFlow.tsx
 //
-// Shared building blocks for the Batch-01 registration, checkout and
+// Shared building blocks for the Batch-01 / Batch-02 registration, checkout and
 // confirmation pages (same navy / rose theme as the landing + course-module pages).
 
 import Link from 'next/link';
@@ -19,6 +19,7 @@ import {
   COURSE_AWARDS,
   COURSE_FACTS,
   COURSE_SESSIONS,
+  type CourseSession,
 } from '@/data/researchFoundationCourse';
 
 /* ------------------------------------------------------------------ header */
@@ -213,26 +214,46 @@ export function FlowCard({
 
 /* ----------------------------------------------------------- course summary */
 
-export function CourseSummaryCard({ className = '' }: { className?: string }) {
-  const fact = (label: string) => COURSE_FACTS.find((item) => item.label === label);
+// Batch-01 values are the defaults; later batches pass their own.
+export function CourseSummaryCard({
+  className = '',
+  course = COURSE,
+  facts = COURSE_FACTS,
+  sessions = COURSE_SESSIONS,
+  scheduleNote,
+}: {
+  className?: string;
+  course?: { name: string; batch: string };
+  facts?: ReadonlyArray<{ label: string; value: string; note: string }>;
+  sessions?: ReadonlyArray<CourseSession>;
+  // Extra line under the schedule, e.g. a class on another weekday.
+  scheduleNote?: string;
+}) {
+  const fact = (label: string) => facts.find((item) => item.label === label);
 
-  const first = COURSE_SESSIONS[0];
-  const last = COURSE_SESSIONS[COURSE_SESSIONS.length - 1];
+  const first = sessions[0];
+  const last = sessions[sessions.length - 1];
   const time = fact('Session Time');
   const duration = fact('Duration');
+  const classCount = new Set(sessions.map((s) => s.number)).size;
 
   const rows = [
     {
       icon: FiVideo,
       label: 'Live classes',
-      value: `${COURSE_SESSIONS.length} sessions on Zoom`,
+      value:
+        classCount === sessions.length
+          ? `${sessions.length} sessions on Zoom`
+          : `${classCount} classes (${sessions.length} live sessions) on Zoom`,
     },
     {
       icon: FiCalendar,
       label: 'Schedule',
       value:
         first && last
-          ? `${first.date.day} ${first.date.month} – ${last.date.day} ${last.date.month} · ${first.date.weekday}s`
+          ? `${first.date.day} ${first.date.month} – ${last.date.day} ${last.date.month} · ${first.date.weekday}s${
+              scheduleNote ? ` · ${scheduleNote}` : ''
+            }`
           : 'To be announced',
     },
     {
@@ -251,9 +272,9 @@ export function CourseSummaryCard({ className = '' }: { className?: string }) {
     >
       <div className="bg-[#263D55] px-6 py-5 text-white">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F0C9BE]">
-          {COURSE.batch}
+          {course.batch}
         </p>
-        <h3 className="mt-1 font-display text-lg font-bold leading-snug">{COURSE.name}</h3>
+        <h3 className="mt-1 font-display text-lg font-bold leading-snug">{course.name}</h3>
       </div>
 
       <div className="space-y-5 p-6">

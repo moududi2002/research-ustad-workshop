@@ -37,6 +37,8 @@ const ITEMS: AdminNavItem[] = [
   { label: 'Mail & SMS', href: '/class/admin/outreach', permission: 'outreach.manage' },
   { label: 'Certificates', href: '/class/admin/certificates', permission: 'certificates.manage' },
   { label: 'Payments', href: '/class/admin/payments', permission: 'payments.manage' },
+  // Course page settings, coupons and participants of every public batch.
+  { label: 'Batch Management', href: '/class/admin/batch-management', permission: 'payments.manage' },
   { label: 'Reports', href: '/class/admin/reports', permission: 'reports.view' },
   // Investment & Earning (Super Admin, and Admins given finance.view).
   { label: 'Investment', href: '/class/admin/finance/investment', permission: 'finance.view' },

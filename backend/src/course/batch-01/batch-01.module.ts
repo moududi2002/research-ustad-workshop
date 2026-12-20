@@ -58,6 +58,8 @@ import { Batch01AdminGateway } from './batch-01-admin.gateway';
     Batch01PaymentService,
     Batch01NotificationService,
     Batch01ConfirmationService,
+    // Used by the LMS Batch Management page.
+    Batch01AdminService,
   ],
 })
 export class Batch01Module {}

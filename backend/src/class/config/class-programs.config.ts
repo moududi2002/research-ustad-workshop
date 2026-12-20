@@ -21,6 +21,12 @@ export const PROGRAMS = [
     shortTitle: 'Batch-01',
     kind: 'course',
   },
+  {
+    key: 'rfc-2026-b02',
+    title: 'Research Foundation Course-2026',
+    shortTitle: 'Batch-02',
+    kind: 'course',
+  },
 ] as const;
 
 export type ProgramKey = (typeof PROGRAMS)[number]['key'];
