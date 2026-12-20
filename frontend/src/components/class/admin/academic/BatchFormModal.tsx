@@ -179,7 +179,7 @@ export default function BatchFormModal({
               <option value="">None — I will add students myself</option>
               {programs.map((program) => (
                 <option key={program.key} value={program.key}>
-                  {program.title} — {program.registered} registered
+                  {program.title}{program.shortTitle ? ` · ${program.shortTitle}` : ''} — {program.registered} registered
                 </option>
               ))}
             </select>

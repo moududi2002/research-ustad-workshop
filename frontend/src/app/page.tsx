@@ -21,6 +21,7 @@ import { COURSE_SLUG } from '@/data/course01';
 import { USA_WORKSHOP, USA_WORKSHOP_PATH } from '@/data/usaUndergradWorkshop';
 
 const FOUNDATION_PATH = '/research-foundation-course-2026';
+const BATCH02_PATH = `${FOUNDATION_PATH}/batch-02`;
 
 interface Program {
   number: string;
@@ -38,7 +39,7 @@ interface Program {
   price?: { now: number; was: number };
 }
 
-// Courses first: Batch-01 is the primary call to action.
+// Courses first: Batch-02 is the primary call to action.
 const programs: Program[] = [
   {
     number: '01',
@@ -48,10 +49,24 @@ const programs: Program[] = [
     description:
       'A beginner-friendly research training program covering research fundamentals, methodology, academic writing, publication awareness and higher-study preparation.',
     icon: HiOutlineAcademicCap,
-    href: FOUNDATION_PATH,
+    href: BATCH02_PATH,
     featured: true,
     available: true,
-    badge: 'Batch-01 · Enrollment',
+    badge: 'Batch-02 · Enrollment',
+    lessons: '5 Weekly Live Classes · Starts 16 Jan',
+  },
+  {
+    number: '01',
+    category: 'Course',
+    title: 'Research Foundation Course-2026',
+    subtitle: 'Build Your Research Foundation',
+    description:
+      'A beginner-friendly research training program covering research fundamentals, methodology, academic writing, publication awareness and higher-study preparation.',
+    icon: HiOutlineAcademicCap,
+    href: FOUNDATION_PATH,
+    featured: false,
+    available: true,
+    badge: 'Batch-01 · Closed',
     lessons: '5 Weekly Live Sessions',
   },
   {
@@ -213,10 +228,10 @@ export default function Home() {
                     </a>
 
                     <Link
-                      href={`${FOUNDATION_PATH}/course-module`}
+                      href={BATCH02_PATH}
                       className="hero-btn hero-btn-plain"
                     >
-                      Batch-01 Course Module
+                      Batch-02 Course Module
                     </Link>
 
                     {/* Phones: a popup with the three login options. */}
@@ -229,12 +244,16 @@ export default function Home() {
                 <div className="animate-float motion-reduce:animate-none">
                   <div className="rounded-3xl border border-white/15 bg-white/10 p-7 shadow-2xl sm:p-8">
                     <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#F0C9BE]">
-                      Now Enrolling · Batch-01
+                      Now Enrolling · Batch-02
                     </p>
 
                     <h2 className="mt-4 font-display text-2xl font-bold leading-snug">
                       Research Foundation Course-2026
                     </h2>
+
+                    <p className="mt-2 text-sm text-slate-300">
+                      Registration opens 25 Dec · Classes start 16 Jan
+                    </p>
 
                     <ul className="mt-6 space-y-3 border-t border-white/15 pt-6">
                       {batchHighlights.map((item) => (
@@ -246,10 +265,10 @@ export default function Home() {
                     </ul>
 
                     <Link
-                      href={FOUNDATION_PATH}
+                      href={`${BATCH02_PATH}/register`}
                       className="group mt-7 flex items-center justify-between rounded-xl bg-white px-5 py-3.5 text-sm font-bold text-[#263D55] transition-colors hover:bg-[#F5F8FB]"
                     >
-                      View Course Details
+                      Register for Batch-02
                       <HiOutlineArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1" />
                     </Link>
                   </div>
@@ -279,7 +298,7 @@ export default function Home() {
           <div className="mt-12 grid gap-6 md:grid-cols-2">
             {programs.map((program, index) => {
               const Icon = program.icon;
-              const key = `${program.category}-${program.number}`;
+              const key = `${program.category}-${program.number}-${index}`;
 
               const cardClass =
                 'group flex h-full flex-col rounded-2xl border border-t-2 bg-white p-6 transition-all duration-300 sm:p-8 ' +
