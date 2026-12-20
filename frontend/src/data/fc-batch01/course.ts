@@ -91,9 +91,10 @@ export const speakers: Record<'anichur' | 'musa' | 'dipanjali' | 'jahidul' | 'ar
       'Medical image analysis',
     ],
   },
-  // Session 02. Roles as listed on the course page; position, degree and
+  // Session 02. Roles as listed on the course page; position, B.Sc. and
   // interests from her NITER faculty profile
-  // (https://niter.edu.bd/member-profile/dipanjali-kundu).
+  // (https://niter.edu.bd/member-profile/dipanjali-kundu); M.Sc. (MIST) as
+  // given by Research Ustad.
   dipanjali: {
     name: 'Dipanjali Kundu',
     role: 'Keynote Speaker',
@@ -107,8 +108,9 @@ export const speakers: Record<'anichur' | 'musa' | 'dipanjali' | 'jahidul' | 'ar
       },
       {
         label: 'Education',
-        value: 'B.Sc. in CSE',
-        detail: 'Chittagong University of Engineering & Technology (CUET)',
+        value: 'M.Sc. & B.Sc. in CSE',
+        detail:
+          'M.Sc.: Military Institute of Science and Technology (MIST) · B.Sc.: Chittagong University of Engineering & Technology (CUET)',
       },
       { label: 'Role at Research Ustad', value: 'Advisor' },
     ],
