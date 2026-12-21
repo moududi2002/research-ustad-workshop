@@ -81,8 +81,9 @@ export class ClassBatchManagementService {
   }
 
   options() {
-    const course = MANAGED_COURSES[MANAGED_COURSES.length - 1];
-    const batch = course.batches[course.batches.length - 1];
+    // Batch-01 is selected first; other batches are picked by hand.
+    const course = MANAGED_COURSES[0];
+    const batch = course.batches[0];
 
     return {
       courses: MANAGED_COURSES,

@@ -105,8 +105,8 @@ const pill = (on: boolean) =>
     on ? 'border-accent! bg-accent-soft text-accent' : 'border-border text-foreground-muted hover:border-accent!',
   );
 
-// Course → batch selector. The latest batch (last in the list) is selected
-// first; older ones are picked by hand.
+// Course → batch selector. Batch-01 (first in the list) is selected first;
+// other batches are picked by hand.
 export default function ClassroomAdmin({ courses }: { courses: Record<string, ClassTabs> }) {
   const [managed, setManaged] = useState<ClassroomManaged[] | null>(null);
   const [error, setError] = useState('');
@@ -117,7 +117,7 @@ export default function ClassroomAdmin({ courses }: { courses: Record<string, Cl
       .then((list) => {
         const usable = list.filter((m) => courses[m.key]?.length);
         setManaged(usable);
-        if (usable.length) setKey(usable[usable.length - 1].key);
+        if (usable.length) setKey(usable[0].key);
       })
       .catch((e) => setError(apiError(e, 'Could not load the courses.')));
   }, [courses]);
@@ -128,7 +128,7 @@ export default function ClassroomAdmin({ courses }: { courses: Record<string, Cl
 
   const pickCourse = (course: string) => {
     const list = (managed ?? []).filter((m) => m.course === course);
-    if (list.length) setKey(list[list.length - 1].key);
+    if (list.length) setKey(list[0].key);
   };
 
   return (

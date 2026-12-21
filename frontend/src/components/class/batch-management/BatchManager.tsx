@@ -49,8 +49,8 @@ export default function BatchManager() {
     const next = options?.courses.find((c) => c.key === key);
 
     setCourseKey(key);
-    // The newest batch of that course.
-    setBatchKey(next?.batches[next.batches.length - 1]?.key ?? '');
+    // The first batch (Batch-01) of that course.
+    setBatchKey(next?.batches[0]?.key ?? '');
   }
 
   return (

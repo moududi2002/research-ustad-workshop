@@ -19,6 +19,7 @@ import {
 import { StatusBadge } from '../academic/statusBadges';
 import TeacherLinks, { routineTeachers } from '../../shared/TeacherLinks';
 import RoutineEditModal from './RoutineEditModal';
+import { defaultBatchId } from '@/lib/class/defaultBatch';
 
 export default function RoutineManager() {
   const [batches, setBatches] = useState<RoutineBatchOption[]>([]);
@@ -32,7 +33,7 @@ export default function RoutineManager() {
     listRoutineBatches()
       .then((rows) => {
         setBatches(rows);
-        setBatchId(rows[0]?.id ?? '');
+        setBatchId(defaultBatchId(rows));
         if (!rows.length) setLoading(false);
       })
       .catch((err) => {

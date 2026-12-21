@@ -47,6 +47,7 @@ import VideoPlayer from '../shared/VideoPlayer';
 import ResourceComments from './ResourceComments';
 import ResourceFormModal from './ResourceFormModal';
 import VideoUploadModal from './VideoUploadModal';
+import { defaultBatchId } from '@/lib/class/defaultBatch';
 
 const ICON = { youtube: FiPlayCircle, link: FiLink, note: FiFileText, file: FiPaperclip, mux: FiVideo };
 
@@ -81,7 +82,7 @@ export default function ResourcesManager() {
     listResourceBatches()
       .then((rows) => {
         setBatches(rows);
-        setBatchId(rows[0]?.id ?? '');
+        setBatchId(defaultBatchId(rows));
         if (!rows.length) setLoading(false);
       })
       .catch((err) => {

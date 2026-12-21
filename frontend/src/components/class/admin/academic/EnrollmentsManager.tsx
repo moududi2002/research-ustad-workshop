@@ -35,6 +35,7 @@ import {
 } from '@/lib/class/classAcademicApi';
 import AddStudentsModal from './AddStudentsModal';
 import { StatusBadge } from './statusBadges';
+import { defaultBatchId } from '@/lib/class/defaultBatch';
 
 const PAGE_SIZE = 20;
 const SOURCE_LABEL = { manual: 'Added by admin', sync: 'Added with "all students"', auto: 'Joined automatically' };
@@ -62,8 +63,8 @@ export default function EnrollmentsManager() {
         setBatches(batchRows);
         setCourses(courseRows);
 
-        // No batch in the link: start with the first one.
-        setBatchId((current) => current || batchRows[0]?.id || '');
+        // No batch in the link: start with Batch-01 (see defaultBatchId).
+        setBatchId((current) => current || defaultBatchId(batchRows));
       })
       .catch((err) => setError(apiError(err, 'Unable to load batches.')));
   }, []);

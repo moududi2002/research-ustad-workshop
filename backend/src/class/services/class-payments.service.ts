@@ -1,9 +1,10 @@
 // backend/src/class/services/class-payments.service.ts
 //
-// Payments inside the LMS. It only READS the Batch-01 registrations, which
-// the existing PayStation flow already writes, so there is one source of
-// truth for money. Confirming, reminders and deleting a registration stay in
-// the Batch-01 admin page.
+// Payments inside the LMS. It only READS the course registrations (Batch-01,
+// Batch-02 …), which the existing PayStation flows already write, so there is
+// one source of truth for money. Each batch is shown on its own (?batch=,
+// Batch-01 by default). Confirming, reminders and deleting a registration stay
+// in the batch admin pages.
 //
 // Admin (payments.manage): income summary, payment list, CSV, receipt PDF.
 // Student: their own payment and receipt.
@@ -14,13 +15,17 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { ObjectId } from 'mongodb';
+import { Collection, ObjectId } from 'mongodb';
 
 import { PaymentReceiptsService } from '../../payment-receipts/payment-receipts.service';
 import {
   BATCH_01_COURSE_ID,
   BATCH_01_DEFAULTS,
 } from '../../course/batch-01/config/batch-01.defaults';
+import {
+  BATCH_02_COURSE_ID,
+  BATCH_02_DEFAULTS,
+} from '../../course/batch-02/config/batch-02.defaults';
 import { ClassDatabaseService } from '../database/class-database.service';
 import {
   PaymentEnvironment,
@@ -41,6 +46,7 @@ const EXPORT_LIMIT = 5000;
 export type EnvFilter = PaymentEnvironment | 'all';
 
 export interface PaymentQuery {
+  batch?: string;
   status?: string;
   env?: string;
   lms?: string;
@@ -55,6 +61,22 @@ const money = (value: unknown) => {
   return Number.isFinite(n) ? n : 0;
 };
 
+// The batches whose payments the LMS shows. The first one is the default.
+// link: how a registration finds its LMS account — Batch-01 accounts carry
+// users.batchRegistrationId; later batches are matched by email.
+export const PAYMENT_BATCHES = [
+  { key: 'batch-01', courseName: BATCH_01_DEFAULTS.courseName, batchName: BATCH_01_DEFAULTS.batchName },
+  { key: 'batch-02', courseName: BATCH_02_DEFAULTS.courseName, batchName: BATCH_02_DEFAULTS.batchName },
+] as const;
+
+interface PaymentSource {
+  key: string;
+  courseId: string;
+  defaults: { courseName: string; batchName: string; currency: string };
+  link: 'registration' | 'email';
+  collection: () => Collection<any>;
+}
+
 @Injectable()
 export class ClassPaymentsService {
   constructor(
@@ -64,6 +86,34 @@ export class ClassPaymentsService {
   ) {}
 
   /* ---------------------------------------------------------- helpers */
+
+  private sources(): PaymentSource[] {
+    return [
+      {
+        key: 'batch-01',
+        courseId: BATCH_01_COURSE_ID,
+        defaults: BATCH_01_DEFAULTS,
+        link: 'registration',
+        collection: () => this.db.batchRegistrations(),
+      },
+      {
+        key: 'batch-02',
+        courseId: BATCH_02_COURSE_ID,
+        defaults: BATCH_02_DEFAULTS,
+        link: 'email',
+        collection: () => this.db.batch02Registrations(),
+      },
+    ];
+  }
+
+  private source(batch?: string): PaymentSource {
+    const key = batch || 'batch-01';
+    const found = this.sources().find((s) => s.key === key);
+
+    if (!found) throw new BadRequestException('Invalid batch');
+
+    return found;
+  }
 
   private env(value?: string): EnvFilter {
     // Test (sandbox) payments are never counted as income unless asked for.
@@ -104,16 +154,45 @@ export class ClassPaymentsService {
   }
 
   // Registrations that already have an LMS account: registration _id -> user.
-  private async accounts(ids?: ObjectId[]) {
-    const filter: Record<string, any> = { role: 'student' };
+  // Without `regs`: every registration of the batch.
+  private async accounts(src: PaymentSource, regs?: any[]) {
+    const map = new Map<string, any>();
 
-    filter.batchRegistrationId = ids ? { $in: ids } : { $exists: true };
+    if (src.link === 'registration') {
+      const filter: Record<string, any> = { role: 'student' };
 
-    const users = await this.db.users().find(filter).toArray();
-    const map = new Map<string, (typeof users)[number]>();
+      filter.batchRegistrationId = regs ? { $in: regs.map((r) => r._id) } : { $exists: true };
 
-    for (const user of users) {
-      if (user.batchRegistrationId) map.set(user.batchRegistrationId.toHexString(), user);
+      const users = await this.db.users().find(filter).toArray();
+
+      for (const user of users) {
+        if (user.batchRegistrationId) map.set(user.batchRegistrationId.toHexString(), user);
+      }
+
+      return map;
+    }
+
+    const rows =
+      regs ??
+      (await src
+        .collection()
+        .find({ courseId: src.courseId }, { projection: { _id: 1, email: 1 } })
+        .toArray());
+    const emailOf = (r: any) => String(r.email ?? '').trim().toLowerCase();
+    const emails = [...new Set(rows.map(emailOf).filter(Boolean))];
+
+    if (!emails.length) return map;
+
+    const users = await this.db
+      .users()
+      .find({ role: 'student', emailNormalized: { $in: emails } })
+      .toArray();
+    const byEmail = new Map(users.map((u) => [String(u.emailNormalized), u]));
+
+    for (const r of rows) {
+      const user = byEmail.get(emailOf(r));
+
+      if (user) map.set(r._id.toHexString(), user);
     }
 
     return map;
@@ -121,12 +200,13 @@ export class ClassPaymentsService {
 
   /* --------------------------------------------------------- overview */
 
-  async overview(envInput?: string) {
+  async overview(envInput?: string, batch?: string) {
     const env = this.env(envInput);
+    const src = this.source(batch);
 
-    const all = await this.db
-      .batchRegistrations()
-      .find({ courseId: BATCH_01_COURSE_ID, ...this.envFilter(env) })
+    const all = await src
+      .collection()
+      .find({ courseId: src.courseId, ...this.envFilter(env) })
       .toArray();
 
     const received = all.filter((r: any) => RECEIVED.includes(r.status));
@@ -177,13 +257,15 @@ export class ClassPaymentsService {
 
     // LMS accounts of confirmed students.
     const confirmed = all.filter((r: any) => r.status === 'confirmed');
-    const accounts = confirmed.length ? await this.accounts(confirmed.map((r: any) => r._id)) : new Map();
+    const accounts = confirmed.length ? await this.accounts(src, confirmed) : new Map();
     const withAccount = confirmed.filter((r: any) => accounts.has(r._id.toHexString())).length;
 
     return {
       env,
+      batch: src.key,
+      batchName: src.defaults.batchName,
       generatedAt: new Date(),
-      currency: BATCH_01_DEFAULTS.currency,
+      currency: src.defaults.currency,
       collected,
       discount,
       average: received.length ? Math.round(collected / received.length) : 0,
@@ -215,7 +297,7 @@ export class ClassPaymentsService {
 
   /* ------------------------------------------------------------- list */
 
-  private async buildFilter(query: PaymentQuery) {
+  private async buildFilter(src: PaymentSource, query: PaymentQuery) {
     const status = String(query.status || 'received');
 
     if (!(STATUS_FILTERS as readonly string[]).includes(status)) {
@@ -223,7 +305,7 @@ export class ClassPaymentsService {
     }
 
     const filter: Record<string, any> = {
-      courseId: BATCH_01_COURSE_ID,
+      courseId: src.courseId,
       ...this.envFilter(this.env(query.env)),
     };
 
@@ -234,7 +316,7 @@ export class ClassPaymentsService {
     const lms = String(query.lms || '');
 
     if (lms === 'none' || lms === 'linked') {
-      const linked = [...(await this.accounts()).keys()].map((id) => new ObjectId(id));
+      const linked = [...(await this.accounts(src)).keys()].map((id) => new ObjectId(id));
 
       if (lms === 'linked') {
         filter._id = { $in: linked };
@@ -264,8 +346,8 @@ export class ClassPaymentsService {
     return filter;
   }
 
-  private async withLms(rows: any[]) {
-    const accounts = await this.accounts(rows.map((r) => r._id));
+  private async withLms(src: PaymentSource, rows: any[]) {
+    const accounts = await this.accounts(src, rows);
     const users = [...accounts.values()];
 
     const enrollments = users.length
@@ -314,12 +396,13 @@ export class ClassPaymentsService {
   async list(query: PaymentQuery) {
     const page = Math.max(1, Math.floor(Number(query.page)) || 1);
     const limit = Math.min(100, Math.max(1, Math.floor(Number(query.limit)) || 20));
-    const filter = await this.buildFilter(query);
+    const src = this.source(query.batch);
+    const filter = await this.buildFilter(src, query);
 
     const [total, rows] = await Promise.all([
-      this.db.batchRegistrations().countDocuments(filter),
-      this.db
-        .batchRegistrations()
+      src.collection().countDocuments(filter),
+      src
+        .collection()
         .find(filter)
         .sort({ paidAt: -1, createdAt: -1 })
         .skip((page - 1) * limit)
@@ -327,16 +410,17 @@ export class ClassPaymentsService {
         .toArray(),
     ]);
 
-    return { page, pageSize: limit, total, rows: await this.withLms(rows) };
+    return { page, pageSize: limit, total, rows: await this.withLms(src, rows) };
   }
 
   // Confirmed (live) students who never created an LMS account, for the
-  // "create your account" message in Mail & SMS.
-  async withoutAccount() {
-    const filter = await this.buildFilter({ status: 'received', lms: 'none' });
+  // "create your account" message in Mail & SMS (Batch-01 unless asked).
+  async withoutAccount(batch?: string) {
+    const src = this.source(batch);
+    const filter = await this.buildFilter(src, { status: 'received', lms: 'none' });
 
-    return this.db
-      .batchRegistrations()
+    return src
+      .collection()
       .find(filter)
       .sort({ fullName: 1 })
       .limit(EXPORT_LIMIT)
@@ -345,24 +429,25 @@ export class ClassPaymentsService {
 
   // Every row of the current filter, for the CSV (it is an audit event).
   async exportRows(user: ClassSessionUser, query: PaymentQuery, ip: string) {
-    const filter = await this.buildFilter(query);
+    const src = this.source(query.batch);
+    const filter = await this.buildFilter(src, query);
 
-    const rows = await this.db
-      .batchRegistrations()
+    const rows = await src
+      .collection()
       .find(filter)
       .sort({ paidAt: -1, createdAt: -1 })
       .limit(EXPORT_LIMIT + 1)
       .toArray();
 
     const truncated = rows.length > EXPORT_LIMIT;
-    const data = await this.withLms(rows.slice(0, EXPORT_LIMIT));
+    const data = await this.withLms(src, rows.slice(0, EXPORT_LIMIT));
 
     await this.audit.record({
       action: 'payment.exported',
       ...this.audit.actor(user),
       targetType: 'payments',
       targetLabel: `${data.length} rows`,
-      meta: { status: query.status ?? 'received', env: this.env(query.env), truncated },
+      meta: { batch: src.key, status: query.status ?? 'received', env: this.env(query.env), truncated },
       ip,
     });
 
@@ -371,15 +456,15 @@ export class ClassPaymentsService {
 
   /* ---------------------------------------------------------- receipt */
 
-  private async receiptFor(registration: any) {
+  private async receiptFor(src: PaymentSource, registration: any) {
     if (registration.status !== 'confirmed') {
       throw new ConflictException('Payment receipt is available after enrollment confirmation');
     }
 
     const buffer = await this.receipts.generatePdf({
       ...registration,
-      courseName: BATCH_01_DEFAULTS.courseName,
-      batchName: BATCH_01_DEFAULTS.batchName,
+      courseName: src.defaults.courseName,
+      batchName: src.defaults.batchName,
     } as any);
 
     return {
@@ -388,21 +473,22 @@ export class ClassPaymentsService {
     };
   }
 
-  private async findRegistration(id: string) {
+  private async findRegistration(src: PaymentSource, id: string) {
     if (!ObjectId.isValid(id)) throw new NotFoundException('Payment not found');
 
-    const registration = await this.db
-      .batchRegistrations()
-      .findOne({ _id: new ObjectId(id), courseId: BATCH_01_COURSE_ID });
+    const registration = await src
+      .collection()
+      .findOne({ _id: new ObjectId(id), courseId: src.courseId });
 
     if (!registration) throw new NotFoundException('Payment not found');
 
     return registration;
   }
 
-  async adminReceipt(user: ClassSessionUser, id: string, ip: string) {
-    const registration = await this.findRegistration(id);
-    const file = await this.receiptFor(registration);
+  async adminReceipt(user: ClassSessionUser, id: string, ip: string, batch?: string) {
+    const src = this.source(batch);
+    const registration = await this.findRegistration(src, id);
+    const file = await this.receiptFor(src, registration);
 
     await this.audit.record({
       action: 'payment.receipt',
@@ -418,32 +504,60 @@ export class ClassPaymentsService {
 
   /* ---------------------------------------------------------- student */
 
-  private async ownRegistrationId(user: ClassSessionUser): Promise<ObjectId | null> {
+  // The student's own registrations: Batch-01 by the linked registration,
+  // later batches by the account's email (paid or confirmed, live only).
+  private async ownRegistrations(user: ClassSessionUser): Promise<{ src: PaymentSource; r: any }[]> {
     const account = await this.db.users().findOne({ _id: new ObjectId(user.id) });
 
-    return account?.batchRegistrationId ?? null;
+    if (!account) return [];
+
+    const out: { src: PaymentSource; r: any }[] = [];
+
+    for (const src of this.sources()) {
+      if (src.link === 'registration') {
+        if (!account.batchRegistrationId) continue;
+
+        const r = await src.collection().findOne({ _id: account.batchRegistrationId });
+
+        if (r) out.push({ src, r });
+        continue;
+      }
+
+      const email = String(account.emailNormalized ?? '').trim();
+
+      if (!email) continue;
+
+      const rows = await src
+        .collection()
+        .find({
+          courseId: src.courseId,
+          email: new RegExp(`^${escapeRegex(email)}$`, 'i'),
+          status: { $in: RECEIVED },
+          environment: { $ne: 'sandbox' },
+        })
+        .sort({ paidAt: -1 })
+        .toArray();
+
+      for (const r of rows) out.push({ src, r });
+    }
+
+    return out;
   }
 
   async mine(user: ClassSessionUser) {
-    const registrationId = await this.ownRegistrationId(user);
-
-    if (!registrationId) return { rows: [] };
-
-    const r = await this.db.batchRegistrations().findOne({ _id: registrationId });
-
-    if (!r) return { rows: [] };
-
-    const row = this.toRow(r);
+    const own = await this.ownRegistrations(user);
 
     return {
-      rows: [
-        {
+      rows: own.map(({ src, r }) => {
+        const row = this.toRow(r);
+
+        return {
           id: row.id,
           registrationId: row.registrationId,
-          courseName: BATCH_01_DEFAULTS.courseName,
-          batchName: BATCH_01_DEFAULTS.batchName,
+          courseName: src.defaults.courseName,
+          batchName: src.defaults.batchName,
           status: row.status,
-          currency: BATCH_01_DEFAULTS.currency,
+          currency: src.defaults.currency,
           amount: row.amount,
           originalAmount: row.originalAmount,
           discountAmount: row.discountAmount,
@@ -455,19 +569,17 @@ export class ClassPaymentsService {
           paidAt: row.paidAt,
           confirmedAt: row.confirmedAt,
           canReceipt: row.status === 'confirmed',
-        },
-      ],
+        };
+      }),
     };
   }
 
   async mineReceipt(user: ClassSessionUser, id: string) {
-    const own = await this.ownRegistrationId(user);
+    const own = (await this.ownRegistrations(user)).find(({ r }) => r._id.toHexString() === id);
 
     // Someone else's payment looks the same as "no such payment".
-    if (!own || !ObjectId.isValid(id) || !own.equals(new ObjectId(id))) {
-      throw new NotFoundException('Payment not found');
-    }
+    if (!own) throw new NotFoundException('Payment not found');
 
-    return this.receiptFor(await this.findRegistration(id));
+    return this.receiptFor(own.src, own.r);
   }
 }

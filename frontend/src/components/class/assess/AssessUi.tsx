@@ -10,6 +10,7 @@ import { FiRefreshCw } from 'react-icons/fi';
 import { apiError } from '@/lib/class/classApi';
 import { listAssessBatches, type AssessBatchOption } from '@/lib/class/classAssessApi';
 import { useClassUser } from '../shared/ClassGuard';
+import { defaultBatchId } from '@/lib/class/defaultBatch';
 
 const TONES: Record<string, string> = {
   published: 'bg-emerald-50 text-emerald-700',
@@ -141,7 +142,7 @@ export function useBatchData<T>(
     lister()
       .then((rows) => {
         setBatches(rows);
-        setBatchId(rows[0]?.id ?? '');
+        setBatchId(defaultBatchId(rows));
         if (!rows.length) setLoading(false);
       })
       .catch((err) => {

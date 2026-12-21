@@ -25,6 +25,7 @@ import { timeAgo } from '../shared/NotificationBell';
 import ThreadFormModal from './ThreadFormModal';
 import ThreadView from './ThreadView';
 import { RoleBadge, ThreadFlags } from './forumUi';
+import { defaultBatchId } from '@/lib/class/defaultBatch';
 
 const FILTERS: { key: ForumFilter; label: string }[] = [
   { key: 'all', label: 'All' },
@@ -68,7 +69,7 @@ export default function ForumPage() {
 
     const wanted = batches.find((b) => b.id === batchParam)?.id;
 
-    setBatchId((current) => wanted ?? (batches.some((b) => b.id === current) ? current : batches[0]?.id ?? ''));
+    setBatchId((current) => wanted ?? (batches.some((b) => b.id === current) ? current : defaultBatchId(batches)));
   }, [batches, batchParam]);
 
   // Search waits a moment after typing.

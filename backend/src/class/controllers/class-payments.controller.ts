@@ -8,7 +8,7 @@ import { Request, Response } from 'express';
 
 import { ClassAuthGuard } from '../auth/class-auth.guard';
 import { ClassPermissions, ClassRoles } from '../auth/class-roles.decorator';
-import { ClassPaymentsService } from '../services/class-payments.service';
+import { ClassPaymentsService, PAYMENT_BATCHES } from '../services/class-payments.service';
 import { ClassSessionUser } from '../types/class.types';
 import { throttle } from '../utils/rate-limit';
 
@@ -34,13 +34,19 @@ function sendPdf(res: Response, file: { buffer: Buffer; filename: string }) {
 export class ClassPaymentsController {
   constructor(private readonly payments: ClassPaymentsService) {}
 
+  @Get('batches')
+  batches() {
+    return PAYMENT_BATCHES;
+  }
+
   @Get('overview')
-  overview(@Query('env') env?: string) {
-    return this.payments.overview(env);
+  overview(@Query('env') env?: string, @Query('batch') batch?: string) {
+    return this.payments.overview(env, batch);
   }
 
   @Get()
   list(
+    @Query('batch') batch?: string,
     @Query('status') status?: string,
     @Query('env') env?: string,
     @Query('lms') lms?: string,
@@ -49,6 +55,7 @@ export class ClassPaymentsController {
     @Query('limit') limit?: string,
   ) {
     return this.payments.list({
+      batch,
       status,
       env,
       lms,
@@ -62,6 +69,7 @@ export class ClassPaymentsController {
   @Get('export')
   export(
     @Req() req: Request,
+    @Query('batch') batch?: string,
     @Query('status') status?: string,
     @Query('env') env?: string,
     @Query('lms') lms?: string,
@@ -69,14 +77,19 @@ export class ClassPaymentsController {
   ) {
     throttle(`payment-export:${userOf(req).id}`, 6, 60_000);
 
-    return this.payments.exportRows(userOf(req), { status, env, lms, search }, ipOf(req));
+    return this.payments.exportRows(userOf(req), { batch, status, env, lms, search }, ipOf(req));
   }
 
   @Get(':id/receipt')
-  async receipt(@Param('id') id: string, @Req() req: Request, @Res() res: Response) {
+  async receipt(
+    @Param('id') id: string,
+    @Req() req: Request,
+    @Res() res: Response,
+    @Query('batch') batch?: string,
+  ) {
     throttle(`payment-receipt:${userOf(req).id}`, 20, 60_000);
 
-    return sendPdf(res, await this.payments.adminReceipt(userOf(req), id, ipOf(req)));
+    return sendPdf(res, await this.payments.adminReceipt(userOf(req), id, ipOf(req), batch));
   }
 }
 

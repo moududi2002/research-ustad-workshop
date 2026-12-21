@@ -18,6 +18,8 @@ export const STATUS_LABEL: Record<PaymentStatus, string> = {
 
 export interface PaymentsOverview {
   env: PaymentEnv;
+  batch?: string;
+  batchName?: string;
   currency: string;
   collected: number;
   discount: number;
@@ -69,6 +71,8 @@ export interface PaymentsList {
 export type PaymentStatusFilter = 'received' | 'paid' | 'confirmed' | 'awaiting' | 'draft' | 'all';
 
 export interface PaymentFilters {
+  /** 'batch-01' (default), 'batch-02' … */
+  batch: string;
   status: PaymentStatusFilter;
   env: PaymentEnv;
   lms: '' | 'none' | 'linked';
@@ -76,14 +80,27 @@ export interface PaymentFilters {
 }
 
 const query = (f: PaymentFilters) => ({
+  batch: f.batch,
   status: f.status,
   env: f.env,
   lms: f.lms || undefined,
   search: f.search || undefined,
 });
 
-export async function getPaymentsOverview(env: PaymentEnv) {
-  const { data } = await classApi.get<PaymentsOverview>('/payments/overview', { params: { env } });
+export async function getPaymentsOverview(env: PaymentEnv, batch: string) {
+  const { data } = await classApi.get<PaymentsOverview>('/payments/overview', { params: { env, batch } });
+  return data;
+}
+
+export interface PaymentBatch {
+  key: string;
+  courseName: string;
+  batchName: string;
+}
+
+/** The batches with payments, Batch-01 first. */
+export async function getPaymentBatches() {
+  const { data } = await classApi.get<PaymentBatch[]>('/payments/batches');
   return data;
 }
 
@@ -103,11 +120,12 @@ export async function exportPayments(f: PaymentFilters) {
 
 /* ------------------------------------------------------------ receipts */
 
-export type ReceiptSource = { kind: 'admin' | 'mine'; id: string };
+export type ReceiptSource = { kind: 'admin' | 'mine'; id: string; batch?: string };
 
 export async function fetchReceipt(source: ReceiptSource): Promise<Blob> {
   const path = source.kind === 'mine' ? `/learn/payments/${source.id}/receipt` : `/payments/${source.id}/receipt`;
-  const { data } = await classApi.get<Blob>(path, { responseType: 'blob' });
+  const params = source.kind === 'admin' && source.batch ? { batch: source.batch } : undefined;
+  const { data } = await classApi.get<Blob>(path, { responseType: 'blob', params });
 
   return new Blob([data], { type: 'application/pdf' });
 }

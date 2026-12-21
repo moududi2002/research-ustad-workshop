@@ -1,8 +1,8 @@
 // frontend/src/components/class/payments/PaymentsManager.tsx
 //
 // Admin payments (payments.manage): income summary, payment list, receipts
-// and CSV. Read only. Confirming a registration, reminders and deleting stay
-// in the Batch-01 admin page.
+// and CSV, one batch at a time (Batch-01 first). Read only. Confirming a
+// registration, reminders and deleting stay in Batch Management.
 
 'use client';
 
@@ -14,8 +14,10 @@ import { FiDownload, FiRefreshCw, FiSearch, FiSend } from 'react-icons/fi';
 import { apiError } from '@/lib/class/classApi';
 import {
   exportPayments,
+  getPaymentBatches,
   getPayments,
   getPaymentsOverview,
+  type PaymentBatch,
   type PaymentEnv,
   type PaymentFilters,
   type PaymentsList,
@@ -58,6 +60,8 @@ const monthLabel = (month: string) => {
 export default function PaymentsManager() {
   const me = useClassUser();
   const canMessage = me.role === 'super_admin' || me.permissions.includes('outreach.manage');
+  const [batches, setBatches] = useState<PaymentBatch[]>([]);
+  const [batch, setBatch] = useState('batch-01');
   const [env, setEnv] = useState<PaymentEnv>('live');
   const [status, setStatus] = useState<PaymentStatusFilter>('received');
   const [lms, setLms] = useState<PaymentFilters['lms']>('');
@@ -71,7 +75,13 @@ export default function PaymentsManager() {
   const [error, setError] = useState('');
   const [exporting, setExporting] = useState(false);
 
-  const filters: PaymentFilters = { status, env, lms, search };
+  const filters: PaymentFilters = { batch, status, env, lms, search };
+
+  useEffect(() => {
+    getPaymentBatches()
+      .then(setBatches)
+      .catch(() => setBatches([]));
+  }, []);
 
   // Search waits a moment after typing.
   useEffect(() => {
@@ -89,8 +99,8 @@ export default function PaymentsManager() {
 
     try {
       const [o, l] = await Promise.all([
-        getPaymentsOverview(env),
-        getPayments({ status, env, lms, search }, page),
+        getPaymentsOverview(env, batch),
+        getPayments({ batch, status, env, lms, search }, page),
       ]);
 
       setOverview(o);
@@ -100,7 +110,7 @@ export default function PaymentsManager() {
     } finally {
       setLoading(false);
     }
-  }, [env, status, lms, search, page]);
+  }, [batch, env, status, lms, search, page]);
 
   useEffect(() => {
     void load();
@@ -112,7 +122,7 @@ export default function PaymentsManager() {
     try {
       const { rows, truncated } = await exportPayments(filters);
 
-      downloadCsv(`payments-${env}-${status}.csv`, [
+      downloadCsv(`payments-${batch}-${env}-${status}.csv`, [
         [
           'Student ID', 'Name', 'Email', 'Status', 'Environment', 'Amount', 'Original amount', 'Discount',
           'Coupon', 'Fee type', 'Method', 'Transaction ID', 'Invoice', 'Paid at', 'Confirmed at', 'LMS account', 'LMS batches',
@@ -146,12 +156,32 @@ export default function PaymentsManager() {
         <div>
           <h1 className="font-display text-2xl font-extrabold text-[#263D55]">Payments</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Money received for the course. This page only shows it. To confirm an enrollment or send a reminder, use{' '}
-            <Link href="/admin/batch-01/participants" className="font-semibold text-[#3A5A78] underline">
-              Batch-01 participants
+            Money received for the course, one batch at a time. This page only shows it. To confirm an enrollment or
+            send a reminder, use{' '}
+            <Link href="/class/admin/batch-management" className="font-semibold text-[#3A5A78] underline">
+              Batch Management
             </Link>
             .
           </p>
+          {batches.length > 1 && (
+            <div role="group" aria-label="Batch" className="mt-3 flex flex-wrap gap-2">
+              {batches.map((b) => (
+                <button
+                  key={b.key}
+                  type="button"
+                  aria-pressed={batch === b.key}
+                  onClick={() => change(setBatch)(b.key)}
+                  className={`rounded-full border px-4 py-1.5 text-sm font-semibold ${
+                    batch === b.key
+                      ? 'border-[#263D55] bg-[#263D55] text-white'
+                      : 'border-slate-200 bg-white text-slate-600 hover:bg-[#F5F8FB]'
+                  }`}
+                >
+                  {b.batchName}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -199,7 +229,7 @@ export default function PaymentsManager() {
             <Stat label="No LMS account yet" value={overview.lms.withoutAccount} hint="Confirmed, but never registered" tone={overview.lms.withoutAccount ? 'warn' : 'normal'} />
           </section>
 
-          {overview.lms.withoutAccount > 0 && canMessage && (
+          {overview.lms.withoutAccount > 0 && canMessage && batch === 'batch-01' && (
             <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-amber-200 bg-amber-50 p-4">
               <div className="min-w-0 flex-1 text-sm text-amber-900">
                 <p className="font-bold">
@@ -388,7 +418,7 @@ export default function PaymentsManager() {
                       {row.canReceipt ? (
                         <ReceiptButton
                           compact
-                          source={{ kind: 'admin', id: row.id }}
+                          source={{ kind: 'admin', id: row.id, batch }}
                           fileName={`Research-Ustad-Receipt-${row.registrationId}.pdf`}
                         />
                       ) : (
