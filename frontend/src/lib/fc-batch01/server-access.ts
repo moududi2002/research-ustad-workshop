@@ -42,11 +42,11 @@ async function loginUrl() {
   return path && path.startsWith('/') && !path.startsWith('//') ? `/login?next=${encodeURIComponent(path)}` : '/login';
 }
 
-export async function getCourseAccess(): Promise<ClassroomCourseAccess> {
+export async function getCourseAccess(courseKey = 'fc-batch01'): Promise<ClassroomCourseAccess> {
   const token = (await cookies()).get('class_token')?.value;
   if (!token) redirect(await loginUrl());
 
-  const res = await fetch(`${lmsUrl()}/api/class/classroom/fc-batch01`, {
+  const res = await fetch(`${lmsUrl()}/api/class/classroom/${encodeURIComponent(courseKey)}`, {
     headers: { Cookie: `class_token=${encodeURIComponent(token)}`, Accept: 'application/json' },
     cache: 'no-store',
   });
@@ -63,9 +63,14 @@ export async function getCourseAccess(): Promise<ClassroomCourseAccess> {
 }
 
 /** The class of this page, or back to the course page when not allowed. */
-export async function requireClass(slug: string, need: 'open' | 'download') {
-  const access = await getCourseAccess();
+export async function requireClass(
+  slug: string,
+  need: 'open' | 'download',
+  courseKey = 'fc-batch01',
+  home = '/fc-batch01',
+) {
+  const access = await getCourseAccess(courseKey);
   const cls = access.classes.find((c) => c.slug === slug);
-  if (!cls || !(need === 'open' ? cls.canOpen : cls.canDownload)) redirect('/fc-batch01');
+  if (!cls || !(need === 'open' ? cls.canOpen : cls.canDownload)) redirect(home);
   return { access, cls };
 }

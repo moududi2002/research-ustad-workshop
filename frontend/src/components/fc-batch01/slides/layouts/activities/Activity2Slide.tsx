@@ -76,6 +76,7 @@ function FinerLive({
     >
       <ActivityHeader
         activity={slide.activity}
+        badge={slide.badge}
         title={slide.title}
         instruction={slide.instruction}
         minutes={slide.minutes}

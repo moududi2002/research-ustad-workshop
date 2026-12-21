@@ -38,6 +38,19 @@ export function middleware(request: NextRequest) {
     }
   }
 
+  // Classroom of later batches (/classroom/<course>/<batch>/…): same rules as
+  // /fc-batch01 below. Checked first, since '/classroom' also starts with '/class'.
+  if (pathname === '/classroom' || pathname.startsWith('/classroom/')) {
+    const isPublic =
+      /^\/classroom\/[a-z0-9-]+\/[a-z0-9-]+\/class-[a-z0-9-]+\/(join|activity-\d+)(\/|$)/.test(pathname) ||
+      /\.[a-z0-9]+$/i.test(pathname);
+    if (!isPublic && !request.cookies.get('class_token')?.value) return toLogin(request);
+
+    const headers = new Headers(request.headers);
+    headers.set('x-ru-path', `${pathname}${request.nextUrl.search}`);
+    return NextResponse.next({ request: { headers } });
+  }
+
   // Class (LMS) area: needs the class_token cookie, otherwise go to /login.
   if (pathname.startsWith('/class')) {
     const classToken = request.cookies.get('class_token')?.value;
@@ -63,5 +76,12 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/admin/:path*', '/class/:path*', '/fc-batch01', '/fc-batch01/:path*'],
+  matcher: [
+    '/admin/:path*',
+    '/class/:path*',
+    '/fc-batch01',
+    '/fc-batch01/:path*',
+    '/classroom',
+    '/classroom/:path*',
+  ],
 };

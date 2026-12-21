@@ -10,6 +10,7 @@
 // checks the cookie again on every request.
 
 import { io, type Socket } from 'socket.io-client';
+import { isLegacySlug, liveSlug } from './live-scope';
 import type {
   IcebreakerAdminView,
   IcebreakerPublicView,
@@ -22,7 +23,14 @@ function apiBase(): string {
   return env && env.length > 0 ? env.replace(/\/$/, '') : '';
 }
 
-const BASE = `${apiBase()}/api/fc-batch01/icebreaker`;
+// Batch-01 (fc-batch01-…): the old classroom-backend. Other batches: the LMS backend.
+function lmsBase(): string {
+  return (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000').replace(/\/$/, '');
+}
+
+export function liveApiBase(kind: 'icebreaker' | 'activities', slug: string): string {
+  return isLegacySlug(slug) ? `${apiBase()}/api/fc-batch01/${kind}` : `${lmsBase()}/api/classroom/${kind}`;
+}
 
 /* ------------------------------------------------------------------ */
 /* Tokens                                                              */
@@ -81,7 +89,7 @@ export class IcebreakerApiError extends Error {
   }
 }
 
-async function call<T>(path: string, init?: RequestInit & { admin?: boolean }): Promise<T> {
+async function call<T>(slug: string, path: string, init?: RequestInit & { admin?: boolean }): Promise<T> {
   const headers: Record<string, string> = {
     Accept: 'application/json',
     'Content-Type': 'application/json',
@@ -92,7 +100,7 @@ async function call<T>(path: string, init?: RequestInit & { admin?: boolean }): 
   }
   let res: Response;
   try {
-    res = await fetch(`${BASE}${path}`, { ...init, headers, cache: 'no-store', credentials: 'include' });
+    res = await fetch(`${liveApiBase('icebreaker', slug)}${path}`, { ...init, headers, cache: 'no-store', credentials: 'include' });
   } catch {
     throw new IcebreakerApiError(0, 'Network error — please check your connection');
   }
@@ -107,8 +115,9 @@ async function call<T>(path: string, init?: RequestInit & { admin?: boolean }): 
 }
 
 export async function fetchPublicView(slug: string, clientToken?: string) {
+  slug = liveSlug(slug);
   const qs = clientToken ? `?clientToken=${encodeURIComponent(clientToken)}` : '';
-  const r = await call<{ view: IcebreakerPublicView }>(`/${encodeURIComponent(slug)}${qs}`);
+  const r = await call<{ view: IcebreakerPublicView }>(slug, `/${encodeURIComponent(slug)}${qs}`);
   return r.view;
 }
 
@@ -116,7 +125,8 @@ export async function submitAnswer(
   slug: string,
   body: { questionId: string; clientToken: string; optionId?: string; text?: string },
 ) {
-  const r = await call<{ view: IcebreakerPublicView }>(`/${encodeURIComponent(slug)}/respond`, {
+  slug = liveSlug(slug);
+  const r = await call<{ view: IcebreakerPublicView }>(slug, `/${encodeURIComponent(slug)}/respond`, {
     method: 'POST',
     body: JSON.stringify(body),
   });
@@ -130,7 +140,9 @@ export async function adminAction(
   action: AdminAction,
   body?: Record<string, unknown>,
 ): Promise<IcebreakerAdminView> {
+  slug = liveSlug(slug);
   const r = await call<{ view: IcebreakerAdminView }>(
+    slug,
     `/${encodeURIComponent(slug)}/${action}`,
     { method: 'POST', body: JSON.stringify(body ?? {}), admin: true },
   );
@@ -138,17 +150,19 @@ export async function adminAction(
 }
 
 export async function adminFetchView(slug: string): Promise<IcebreakerAdminView> {
-  const r = await call<{ view: IcebreakerAdminView }>(`/${encodeURIComponent(slug)}/admin`, {
+  slug = liveSlug(slug);
+  const r = await call<{ view: IcebreakerAdminView }>(slug, `/${encodeURIComponent(slug)}/admin`, {
     admin: true,
   });
   return r.view;
 }
 
 export async function adminSetHidden(slug: string, id: string, hidden: boolean) {
+  slug = liveSlug(slug);
   const path = hidden
     ? `/${encodeURIComponent(slug)}/responses/${encodeURIComponent(id)}`
     : `/${encodeURIComponent(slug)}/responses/${encodeURIComponent(id)}/restore`;
-  const r = await call<{ view: IcebreakerAdminView }>(path, {
+  const r = await call<{ view: IcebreakerAdminView }>(slug, path, {
     method: hidden ? 'DELETE' : 'POST',
     admin: true,
   });
@@ -160,9 +174,23 @@ export async function adminSetHidden(slug: string, id: string, hidden: boolean) 
 /* ------------------------------------------------------------------ */
 
 let socket: Socket | null = null;
+let lmsSocket: Socket | null = null;
 
-/** Shared connection to the /fc-batch01 namespace. */
-export function getIcebreakerSocket(): Socket {
+/**
+ * Shared live connection for this slug: the /fc-batch01 namespace of the old
+ * classroom-backend (Batch-01), or /classroom-live of the LMS backend.
+ */
+export function getIcebreakerSocket(slug: string): Socket {
+  if (!isLegacySlug(slug)) {
+    lmsSocket ??= io(`${lmsBase()}/classroom-live`, {
+      withCredentials: true,
+      transports: ['websocket', 'polling'],
+      reconnection: true,
+      reconnectionDelay: 800,
+      reconnectionDelayMax: 5000,
+    });
+    return lmsSocket;
+  }
   if (socket) return socket;
   const url = process.env.NEXT_PUBLIC_CLASSROOM_SOCKET_URL?.replace(/\/$/, '');
   const path = process.env.NEXT_PUBLIC_CLASSROOM_SOCKET_PATH || '/classroom-socket.io';

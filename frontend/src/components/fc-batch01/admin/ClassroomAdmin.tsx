@@ -5,11 +5,16 @@
 // LMS class (routine) each slide deck belongs to.
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import IcebreakerAdmin from '@/components/fc-batch01/admin/IcebreakerAdmin';
 import ActivityAdmin from '@/components/fc-batch01/admin/ActivityAdmin';
 import PresenterAccess from '@/components/fc-batch01/theme/PresenterAccess';
-import { classroomCourse, type ClassroomCourseView } from '@/lib/class/classClassroomApi';
+import {
+  classroomCourse,
+  classroomManaged,
+  type ClassroomCourseView,
+  type ClassroomManaged,
+} from '@/lib/class/classClassroomApi';
 import { apiError } from '@/lib/class/classApi';
 import { cn } from '@/lib/utils';
 import type { Tab } from './classTabs';
@@ -25,27 +30,29 @@ const dhaka = (iso: string | null) =>
       })
     : '—';
 
-function ClassMapping() {
+function ClassMapping({ courseKey }: { courseKey: string }) {
   const [view, setView] = useState<ClassroomCourseView | null>(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    classroomCourse('fc-batch01')
+    setView(null);
+    setError('');
+    classroomCourse(courseKey)
       .then(setView)
       .catch((e) => setError(apiError(e, 'Could not load the classes.')));
-  }, []);
+  }, [courseKey]);
 
   return (
     <section className="mb-8 rounded-2xl border border-border bg-surface p-5">
       <h2 className="text-lg font-semibold text-foreground">Classes in the LMS routine</h2>
       <p className="mt-1 text-xs text-foreground-subtle">
-        Class 01–05 = the batch&apos;s classes in routine order. A class counts as over 3 hours after it starts — a
+        Slides = the batch&apos;s classes in routine order. A class counts as over 3 hours after it starts — a
         longer duration in Routine extends it, status &quot;completed&quot; ends it. Students get the PDF after that.
         Teachers open only the classes they are assigned to in Routine.
       </p>
       {error && <p className="mt-3 text-sm text-danger">{error}</p>}
       {view && !view.batch && (
-        <p className="mt-3 text-sm text-danger">No LMS batch is linked to the Research Foundation Course program yet.</p>
+        <p className="mt-3 text-sm text-danger">No LMS batch is linked to this course&apos;s program yet.</p>
       )}
       {view?.batch && (
         <div className="mt-4 overflow-x-auto">
@@ -62,7 +69,9 @@ function ClassMapping() {
             <tbody>
               {view.classes.map((c) => (
                 <tr key={c.slug} className="border-t border-border">
-                  <td className="py-2 pr-3 font-semibold text-foreground">Class {String(c.number).padStart(2, '0')}</td>
+                  <td className="py-2 pr-3 font-semibold text-foreground">
+                    {c.label ?? `Class ${String(c.number).padStart(2, '0')}`}
+                  </td>
                   <td className="py-2 pr-3 text-foreground-muted">{c.title ?? <span className="text-danger">not in routine</span>}</td>
                   <td className="py-2 pr-3 text-foreground-muted">{dhaka(c.startsAt)}</td>
                   <td className="py-2 pr-3 text-foreground-muted">{c.teachers.join(', ') || '—'}</td>
@@ -88,28 +97,102 @@ function ClassMapping() {
   );
 }
 
-export default function ClassroomAdmin({ classes }: { classes: { id: string; label: string; tabs: Tab[] }[] }) {
-  const [cls, setCls] = useState(classes[classes.length - 1].id);
-  const [tab, setTab] = useState('ice');
-  const current = classes.find((c) => c.id === cls)!;
-  const t = current.tabs.find((x) => x.id === tab) ?? current.tabs[0];
+type ClassTabs = { id: string; label: string; tabs: Tab[] }[];
+
+const pill = (on: boolean) =>
+  cn(
+    'rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors',
+    on ? 'border-accent! bg-accent-soft text-accent' : 'border-border text-foreground-muted hover:border-accent!',
+  );
+
+// Course → batch selector. The latest batch (last in the list) is selected
+// first; older ones are picked by hand.
+export default function ClassroomAdmin({ courses }: { courses: Record<string, ClassTabs> }) {
+  const [managed, setManaged] = useState<ClassroomManaged[] | null>(null);
+  const [error, setError] = useState('');
+  const [key, setKey] = useState('');
+
+  useEffect(() => {
+    classroomManaged()
+      .then((list) => {
+        const usable = list.filter((m) => courses[m.key]?.length);
+        setManaged(usable);
+        if (usable.length) setKey(usable[usable.length - 1].key);
+      })
+      .catch((e) => setError(apiError(e, 'Could not load the courses.')));
+  }, [courses]);
+
+  const names = useMemo(() => [...new Set((managed ?? []).map((m) => m.course))], [managed]);
+  const current = managed?.find((m) => m.key === key);
+  const batches = (managed ?? []).filter((m) => m.course === current?.course);
+
+  const pickCourse = (course: string) => {
+    const list = (managed ?? []).filter((m) => m.course === course);
+    if (list.length) setKey(list[list.length - 1].key);
+  };
 
   return (
     <div className="mx-auto max-w-4xl px-1 py-2">
       <PresenterAccess allowed />
-      <ClassMapping />
+
+      <section className="mb-6 rounded-2xl border border-border bg-surface p-5">
+        {error && <p className="text-sm text-danger">{error}</p>}
+        {!error && !managed && <p className="text-sm text-foreground-subtle">Loading courses…</p>}
+        {managed && managed.length === 0 && <p className="text-sm text-foreground-subtle">No classroom course yet.</p>}
+        {current && (
+          <div className="space-y-3">
+            <div>
+              <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-foreground-subtle">Course</p>
+              <div className="flex flex-wrap gap-2">
+                {names.map((n) => (
+                  <button key={n} type="button" onClick={() => pickCourse(n)} className={pill(n === current.course)}>
+                    {n}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-foreground-subtle">Batch</p>
+              <div className="flex flex-wrap gap-2">
+                {batches.map((b) => (
+                  <button key={b.key} type="button" onClick={() => setKey(b.key)} className={pill(b.key === key)}>
+                    {b.batch}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <a href={current.href} className="inline-block text-xs font-medium text-accent underline underline-offset-4">
+              Open the classroom of {current.batch}
+            </a>
+          </div>
+        )}
+      </section>
+
+      {current && (
+        <BatchClassroom
+          key={current.key}
+          courseKey={current.key}
+          heading={`${current.course} · ${current.batch}`}
+          classes={courses[current.key]}
+        />
+      )}
+    </div>
+  );
+}
+
+function BatchClassroom({ courseKey, heading, classes }: { courseKey: string; heading: string; classes: ClassTabs }) {
+  const [cls, setCls] = useState(classes[classes.length - 1].id);
+  const [tab, setTab] = useState('ice');
+  const current = classes.find((c) => c.id === cls) ?? classes[0];
+  const t = current.tabs.find((x) => x.id === tab) ?? current.tabs[0];
+
+  return (
+    <>
+      <ClassMapping courseKey={courseKey} />
 
       <div className="mb-3 flex flex-wrap gap-2">
         {classes.map((c) => (
-          <button
-            key={c.id}
-            type="button"
-            onClick={() => setCls(c.id)}
-            className={cn(
-              'rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors',
-              cls === c.id ? 'border-accent! bg-accent-soft text-accent' : 'border-border text-foreground-muted hover:border-accent!',
-            )}
-          >
+          <button key={c.id} type="button" onClick={() => setCls(c.id)} className={pill(cls === c.id)}>
             {c.label}
           </button>
         ))}
@@ -133,11 +216,11 @@ export default function ClassroomAdmin({ classes }: { classes: { id: string; lab
         ))}
       </div>
 
-      {t.type === 'icebreaker' ? (
-        <IcebreakerAdmin key={t.slug} slug={t.slug} title={t.title} slideHref={t.slideHref} joinPath={t.joinPath} />
-      ) : (
-        <ActivityAdmin key={t.slug} slug={t.slug} title={t.title} slideHref={t.slideHref} joinPath={t.joinPath} />
-      )}
-    </div>
+      {t && t.type === 'icebreaker' ? (
+        <IcebreakerAdmin key={t.slug} heading={heading} slug={t.slug} title={t.title} slideHref={t.slideHref} joinPath={t.joinPath} />
+      ) : t ? (
+        <ActivityAdmin key={t.slug} heading={heading} slug={t.slug} title={t.title} slideHref={t.slideHref} joinPath={t.joinPath} />
+      ) : null}
+    </>
   );
 }

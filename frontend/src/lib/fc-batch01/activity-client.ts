@@ -6,15 +6,10 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ActivityAdminView, ActivityPublicView } from '@/data/fc-batch01/live/activity-types';
-import { getAdminToken, getIcebreakerSocket, IcebreakerApiError } from './icebreaker-client';
+import { getAdminToken, getIcebreakerSocket, IcebreakerApiError, liveApiBase } from './icebreaker-client';
+import { liveSlug } from './live-scope';
 
-function apiBase(): string {
-  const env = process.env.NEXT_PUBLIC_CLASSROOM_API_URL;
-  return env && env.length > 0 ? env.replace(/\/$/, '') : '';
-}
-const BASE = `${apiBase()}/api/fc-batch01/activities`;
-
-async function call<T>(path: string, init?: RequestInit & { admin?: boolean }): Promise<T> {
+async function call<T>(slug: string, path: string, init?: RequestInit & { admin?: boolean }): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json', 'Content-Type': 'application/json' };
   if (init?.admin) {
     const token = getAdminToken();
@@ -22,7 +17,7 @@ async function call<T>(path: string, init?: RequestInit & { admin?: boolean }): 
   }
   let res: Response;
   try {
-    res = await fetch(`${BASE}${path}`, { ...init, headers, cache: 'no-store', credentials: 'include' });
+    res = await fetch(`${liveApiBase('activities', slug)}${path}`, { ...init, headers, cache: 'no-store', credentials: 'include' });
   } catch {
     throw new IcebreakerApiError(0, 'Network error — please check your connection');
   }
@@ -37,13 +32,15 @@ async function call<T>(path: string, init?: RequestInit & { admin?: boolean }): 
 const enc = encodeURIComponent;
 
 export async function fetchActivity(slug: string, clientToken?: string) {
+  slug = liveSlug(slug);
   const qs = clientToken ? `?clientToken=${enc(clientToken)}` : '';
-  return (await call<{ view: ActivityPublicView }>(`/${enc(slug)}${qs}`)).view;
+  return (await call<{ view: ActivityPublicView }>(slug, `/${enc(slug)}${qs}`)).view;
 }
 
 export async function joinActivity(slug: string, clientToken: string) {
+  slug = liveSlug(slug);
   return (
-    await call<{ view: ActivityPublicView }>(`/${enc(slug)}/join`, {
+    await call<{ view: ActivityPublicView }>(slug, `/${enc(slug)}/join`, {
       method: 'POST',
       body: JSON.stringify({ clientToken }),
     })
@@ -54,8 +51,9 @@ export async function respondActivity(
   slug: string,
   body: { itemId: string; clientToken: string; payload: Record<string, string> },
 ) {
+  slug = liveSlug(slug);
   return (
-    await call<{ view: ActivityPublicView }>(`/${enc(slug)}/respond`, {
+    await call<{ view: ActivityPublicView }>(slug, `/${enc(slug)}/respond`, {
       method: 'POST',
       body: JSON.stringify(body),
     })
@@ -69,8 +67,9 @@ export async function activityAdmin(
   action: ActivityAdminAction,
   body?: Record<string, unknown>,
 ): Promise<ActivityAdminView> {
+  slug = liveSlug(slug);
   return (
-    await call<{ view: ActivityAdminView }>(`/${enc(slug)}/${action}`, {
+    await call<{ view: ActivityAdminView }>(slug, `/${enc(slug)}/${action}`, {
       method: 'POST',
       body: JSON.stringify(body ?? {}),
       admin: true,
@@ -79,12 +78,14 @@ export async function activityAdmin(
 }
 
 export async function activityAdminView(slug: string) {
-  return (await call<{ view: ActivityAdminView }>(`/${enc(slug)}/admin`, { admin: true })).view;
+  slug = liveSlug(slug);
+  return (await call<{ view: ActivityAdminView }>(slug, `/${enc(slug)}/admin`, { admin: true })).view;
 }
 
 export async function activitySetHidden(slug: string, id: string, hidden: boolean) {
+  slug = liveSlug(slug);
   const path = hidden ? `/${enc(slug)}/responses/${enc(id)}` : `/${enc(slug)}/responses/${enc(id)}/restore`;
-  return (await call<{ view: ActivityAdminView }>(path, { method: hidden ? 'DELETE' : 'POST', admin: true })).view;
+  return (await call<{ view: ActivityAdminView }>(slug, path, { method: hidden ? 'DELETE' : 'POST', admin: true })).view;
 }
 
 /* ------------------------------------------------------------------ */
@@ -93,6 +94,7 @@ export async function activitySetHidden(slug: string, id: string, hidden: boolea
 
 /** Live public view. With clientToken the student is registered as joined. */
 export function useActivityLive(slug: string, opts?: { enabled?: boolean; clientToken?: string }) {
+  slug = liveSlug(slug);
   const enabled = opts?.enabled ?? true;
   const clientToken = opts?.clientToken;
   const [view, setView] = useState<ActivityPublicView | null>(null);
@@ -129,7 +131,7 @@ export function useActivityLive(slug: string, opts?: { enabled?: boolean; client
         setError(e instanceof Error ? e.message : 'Could not load');
       });
 
-    const s = getIcebreakerSocket();
+    const s = getIcebreakerSocket(slug);
     const onState = (v: ActivityPublicView) => {
       if (v.slug !== slug) return;
       apply({ ...v, mine: undefined });
@@ -182,6 +184,7 @@ export function useActivityLive(slug: string, opts?: { enabled?: boolean; client
 
 /** Live admin view (counts) — needs the admin token in this browser. */
 export function useActivityAdmin(slug: string, opts?: { enabled?: boolean }) {
+  slug = liveSlug(slug);
   const enabled = opts?.enabled ?? true;
   const [view, setView] = useState<ActivityAdminView | null>(null);
   const [denied, setDenied] = useState(false);
@@ -203,7 +206,7 @@ export function useActivityAdmin(slug: string, opts?: { enabled?: boolean }) {
         else setError(e instanceof Error ? e.message : 'Could not load');
       });
 
-    const s = getIcebreakerSocket();
+    const s = getIcebreakerSocket(slug);
     const onState = (v: ActivityAdminView) => v.slug === slug && setView(v);
     const onDenied = (p: { slug?: string }) => p?.slug === slug && setDenied(true);
     const join = () => s.emit('act:admin-join', { slug, token });

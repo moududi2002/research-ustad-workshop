@@ -21,6 +21,7 @@ import {
   CLASSROOM_CLASS_MINUTES,
   CLASSROOM_COURSES,
   CLASSROOM_LOGIN_MARGIN_MINUTES,
+  type ClassroomCourseConfig,
 } from '../config/class-classroom.config';
 import { classJwtSecret } from '../config/class.constants';
 import { ClassDatabaseService } from '../database/class-database.service';
@@ -28,11 +29,12 @@ import { ClassFilesService } from './class-files.service';
 import type { ClassBatch, ClassSessionDoc } from '../types/class-academic.types';
 import type { ClassSessionUser } from '../types/class.types';
 
-type Course = (typeof CLASSROOM_COURSES)[number];
+type Course = ClassroomCourseConfig;
 
 export interface ClassroomClass {
   number: number;
   slug: string;
+  label: string;
   sessionId: string | null;
   title: string | null;
   startsAt: string | null;
@@ -59,6 +61,8 @@ export interface ClassroomCourseView {
 
 const isStaff = (role: string) => role === 'admin' || role === 'super_admin';
 const pad = (n: number) => String(n).padStart(2, '0');
+const classSlug = (course: Course, i: number) => course.classSlugs?.[i] ?? `class-${pad(i + 1)}`;
+const classLabel = (course: Course, i: number) => course.classLabels?.[i] ?? `Class ${pad(i + 1)}`;
 
 // Calendar day in Dhaka (UTC+6) — "the class day".
 const dhakaDay = (d: Date) => new Date(d.getTime() + 6 * 3600_000).toISOString().slice(0, 10);
@@ -173,7 +177,8 @@ export class ClassClassroomService {
 
       return {
         number: i + 1,
-        slug: `class-${pad(i + 1)}`,
+        slug: classSlug(course, i),
+        label: classLabel(course, i),
         sessionId: s ? s._id.toHexString() : null,
         title: s?.title ?? null,
         startsAt: s?.startsAt ? new Date(s.startsAt).toISOString() : null,
@@ -238,7 +243,8 @@ export class ClassClassroomService {
       batch: null,
       classes: Array.from({ length: course.classCount }, (_, i) => ({
         number: i + 1,
-        slug: `class-${pad(i + 1)}`,
+        slug: classSlug(course, i),
+        label: classLabel(course, i),
         sessionId: null,
         title: null,
         startsAt: null,
@@ -265,6 +271,17 @@ export class ClassClassroomService {
       }
     }
     return out;
+  }
+
+  /** Classroom Management: every course / batch with live classes. */
+  manageable() {
+    return CLASSROOM_COURSES.map((c) => ({
+      key: c.key,
+      course: c.course,
+      batch: c.batch,
+      href: c.href,
+      legacyLive: !!c.legacyLive,
+    }));
   }
 
   /** For the classroom backend: which classes this user may present. */
@@ -297,21 +314,25 @@ export class ClassClassroomService {
   async keepAlive(user: ClassSessionUser, currentToken: string): Promise<{ token: string; expiresAt: Date } | null> {
     if (!isStaff(user.role) && user.role !== 'teacher') return null;
 
-    const course = this.courseOf('fc-batch01');
-    const batch = await this.batchOf(course);
-    if (!batch) return null;
-
     const me = new ObjectId(user.id);
     const now = new Date();
     const today = dhakaDay(now);
 
-    const ends = (await this.sessionsOf(batch))
-      .slice(0, course.classCount)
-      .filter((s) => s.startsAt && s.status !== 'cancelled' && s.status !== 'completed')
-      .filter((s) => isStaff(user.role) || (s.teacherIds ?? []).some((id) => id.equals(me)))
-      .filter((s) => dhakaDay(new Date(s.startsAt!)) === today)
-      .map((s) => ClassClassroomService.endOf(s)!)
-      .filter((end) => end.getTime() > now.getTime());
+    // Classes of today in every classroom course (Batch-01, Batch-02, …).
+    const ends: Date[] = [];
+    for (const course of CLASSROOM_COURSES) {
+      const batch = await this.batchOf(course);
+      if (!batch) continue;
+      ends.push(
+        ...(await this.sessionsOf(batch))
+          .slice(0, course.classCount)
+          .filter((s) => s.startsAt && s.status !== 'cancelled' && s.status !== 'completed')
+          .filter((s) => isStaff(user.role) || (s.teacherIds ?? []).some((id) => id.equals(me)))
+          .filter((s) => dhakaDay(new Date(s.startsAt!)) === today)
+          .map((s) => ClassClassroomService.endOf(s)!)
+          .filter((end) => end.getTime() > now.getTime()),
+      );
+    }
 
     if (ends.length === 0) return null;
 

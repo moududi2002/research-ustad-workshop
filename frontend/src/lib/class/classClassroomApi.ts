@@ -14,6 +14,8 @@ export interface ClassroomCourse {
 export interface ClassroomClassRow {
   number: number;
   slug: string;
+  /** e.g. "Class 01 · Part 1" (older backends: missing) */
+  label?: string;
   sessionId: string | null;
   title: string | null;
   startsAt: string | null;
@@ -39,5 +41,19 @@ export async function classroomCourses() {
 
 export async function classroomCourse(key: string) {
   const { data } = await classApi.get<ClassroomCourseView>(`/classroom/${encodeURIComponent(key)}`);
+  return data;
+}
+
+/** Classroom Management: every course batch with a classroom, oldest first. */
+export interface ClassroomManaged {
+  key: string;
+  course: string;
+  batch: string;
+  href: string;
+  legacyLive: boolean;
+}
+
+export async function classroomManaged() {
+  const { data } = await classApi.get<ClassroomManaged[]>('/classroom/manage');
   return data;
 }

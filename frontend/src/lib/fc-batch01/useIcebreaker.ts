@@ -13,12 +13,14 @@ import {
   getAdminToken,
   getIcebreakerSocket,
 } from './icebreaker-client';
+import { liveSlug } from './live-scope';
 
 /* ------------------------------------------------------------------ */
 /* Public live view (slide + student page)                             */
 /* ------------------------------------------------------------------ */
 
 export function useIcebreakerLive(slug: string, opts?: { enabled?: boolean; clientToken?: string }) {
+  slug = liveSlug(slug);
   const enabled = opts?.enabled ?? true;
   const clientToken = opts?.clientToken;
   const [view, setView] = useState<IcebreakerPublicView | null>(null);
@@ -41,7 +43,7 @@ export function useIcebreakerLive(slug: string, opts?: { enabled?: boolean; clie
       .then((v) => alive && apply(v))
       .catch((e: unknown) => alive && setError(e instanceof Error ? e.message : 'Could not load'));
 
-    const s = getIcebreakerSocket();
+    const s = getIcebreakerSocket(slug);
     const onState = (v: IcebreakerPublicView) => {
       if (v.slug !== slug) return;
       // socket broadcasts don't know this browser — keep our answered list
@@ -81,6 +83,7 @@ export function useIcebreakerLive(slug: string, opts?: { enabled?: boolean; clie
 /* ------------------------------------------------------------------ */
 
 export function useIcebreakerAdmin(slug: string, opts?: { enabled?: boolean }) {
+  slug = liveSlug(slug);
   const enabled = opts?.enabled ?? true;
   const [view, setView] = useState<IcebreakerAdminView | null>(null);
   const [denied, setDenied] = useState(false);
@@ -104,7 +107,7 @@ export function useIcebreakerAdmin(slug: string, opts?: { enabled?: boolean }) {
         else setError(e instanceof Error ? e.message : 'Could not load');
       });
 
-    const s = getIcebreakerSocket();
+    const s = getIcebreakerSocket(slug);
     const onState = (v: IcebreakerAdminView) => v.slug === slug && setView(v);
     const onDenied = () => setDenied(true);
     const join = () => s.emit('ib:admin-join', { slug, token });

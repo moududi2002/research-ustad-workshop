@@ -4,8 +4,28 @@
 // pages in the frontend (for example /fc-batch01) and is tied to the LMS
 // batch of its program. Its classes are the batch's sessions in routine
 // order (module order, then session order): 1st session = class-01, ...
+// (or the slugs listed in `classSlugs`).
 
-export const CLASSROOM_COURSES = [
+export interface ClassroomCourseConfig {
+  key: string;
+  title: string;
+  subtitle: string;
+  href: string;
+  programKey: string;
+  batchCodeEnv: string;
+  classCount: number;
+  /** Course and batch names for the Classroom Management selector. */
+  course: string;
+  batch: string;
+  /** Slide page slug of each class (default: class-01, class-02, …). */
+  classSlugs?: readonly string[];
+  /** Class labels (default: Class 01, Class 02, …). */
+  classLabels?: readonly string[];
+  /** Live ice-breakers / activities run on the old classroom-backend. */
+  legacyLive?: boolean;
+}
+
+export const CLASSROOM_COURSES: readonly ClassroomCourseConfig[] = [
   {
     key: 'fc-batch01',
     title: 'Research Foundation Course 2026',
@@ -17,10 +37,28 @@ export const CLASSROOM_COURSES = [
     programKey: 'rfc-2026',
     batchCodeEnv: 'CLASSROOM_FC_BATCH01_BATCH_CODE',
     classCount: 5,
+    course: 'Research Foundation Course-2026',
+    batch: 'Batch-01',
+    legacyLive: true,
   },
-] as const;
+  {
+    key: 'rfc-2026-batch-02',
+    title: 'Research Foundation Course 2026',
+    subtitle: 'Batch 02 · 5 live classes (Class 01 in two parts)',
+    href: '/classroom/rfc-2026/batch-02',
+    // Batch linked to the Batch-02 program; or set the batch code in
+    // CLASSROOM_RFC2026_B02_BATCH_CODE.
+    programKey: 'rfc-2026-b02',
+    batchCodeEnv: 'CLASSROOM_RFC2026_B02_BATCH_CODE',
+    classCount: 6,
+    course: 'Research Foundation Course-2026',
+    batch: 'Batch-02',
+    classSlugs: ['class-01-part-1', 'class-01-part-2', 'class-02', 'class-03', 'class-04', 'class-05'],
+    classLabels: ['Class 01 · Part 1', 'Class 01 · Part 2', 'Class 02', 'Class 03', 'Class 04', 'Class 05'],
+  },
+];
 
-export type ClassroomCourseKey = (typeof CLASSROOM_COURSES)[number]['key'];
+export type ClassroomCourseKey = string;
 
 // A class counts as finished this long after it starts. A longer duration in
 // the routine extends it; status "completed" in the routine ends it at once.

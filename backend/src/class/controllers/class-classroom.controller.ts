@@ -1,6 +1,7 @@
 // backend/src/class/controllers/class-classroom.controller.ts
 //
 //   GET  /api/class/classroom/courses         courses for the Classroom menu
+//   GET  /api/class/classroom/manage          (admin) courses / batches for Classroom Management
 //   GET  /api/class/classroom/:course         classes + access of this user
 //   GET  /api/class/classroom/authz           (classroom backend) who may present
 //   POST /api/class/classroom/keep-alive      class day: keep the login alive
@@ -19,6 +20,7 @@ import {
 import type { Request, Response } from 'express';
 
 import { ClassAuthGuard } from '../auth/class-auth.guard';
+import { ClassRoles } from '../auth/class-roles.decorator';
 import { CLASS_COOKIE } from '../config/class.constants';
 import { ClassClassroomService } from '../services/class-classroom.service';
 import type { ClassSessionUser } from '../types/class.types';
@@ -33,6 +35,12 @@ export class ClassClassroomController {
   @Get('courses')
   courses(@Req() req: Request) {
     return this.classroom.courses(userOf(req));
+  }
+
+  @Get('manage')
+  @ClassRoles('admin', 'super_admin')
+  manage() {
+    return this.classroom.manageable();
   }
 
   @Get('authz')

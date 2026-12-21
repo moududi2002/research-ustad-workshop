@@ -253,6 +253,8 @@ export interface ActivityFinerSlide extends Base {
   live?: LiveLink;
   kind: 'activity-finer';
   activity: number;
+  /** replaces the “Activity 02 of 03” badge (Batch-02 uses it as an ice-breaker) */
+  badge?: string;
   title: string;
   instruction: string;
   minutes: number;

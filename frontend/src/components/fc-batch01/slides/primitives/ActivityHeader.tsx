@@ -13,6 +13,7 @@ export default function ActivityHeader({
   status,
   aside,
   of = 3,
+  badge,
 }: {
   activity: number;
   title: string;
@@ -24,6 +25,8 @@ export default function ActivityHeader({
   aside?: React.ReactNode;
   /** number of activities in this class (badge “Activity 01 of 03”) */
   of?: number;
+  /** replaces the “Activity 01 of 03” badge text, e.g. “Ice-breaker” */
+  badge?: string;
 }) {
   return (
     <div className="flex items-start justify-between gap-10">
@@ -31,7 +34,7 @@ export default function ActivityHeader({
         <Reveal from="left" className="flex items-center gap-2.5">
           <span className="inline-flex items-center gap-2 rounded-full bg-highlight/10 px-3 py-1 text-[12px] font-bold uppercase tracking-[0.18em] text-highlight">
             <FiUsers className="h-3.5 w-3.5" aria-hidden />
-            Activity {String(activity).padStart(2, '0')} of {String(of).padStart(2, '0')}
+            {badge ?? `Activity ${String(activity).padStart(2, '0')} of ${String(of).padStart(2, '0')}`}
           </span>
           {status}
         </Reveal>

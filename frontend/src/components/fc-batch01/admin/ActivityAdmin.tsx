@@ -36,11 +36,14 @@ export default function ActivityAdmin({
   title,
   slideHref,
   joinPath,
+  heading = 'Research Foundation Course · Batch 01',
 }: {
   slug: string;
   title: string;
   slideHref: string;
   joinPath: string;
+  /** course · batch line above the title */
+  heading?: string;
 }) {
   const origin = useOrigin();
   const joinUrl = origin ? `${origin}${joinPath}` : joinPath;
@@ -79,7 +82,7 @@ export default function ActivityAdmin({
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">Research Foundation Course · Batch 01</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">{heading}</p>
           <h1 className="mt-1 font-serif text-2xl font-medium sm:text-3xl">{title}</h1>
           <p className="mt-1 text-sm text-foreground-muted">Students can answer only after you start.</p>
         </div>

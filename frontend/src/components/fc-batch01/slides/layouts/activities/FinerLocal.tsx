@@ -40,7 +40,7 @@ export function FinerLocal({ slide }: { slide: ActivityFinerSlide }) {
   if (isPrint) {
     return (
       <SlideFrame noHeader bodyClassName="pt-11">
-        <ActivityHeader activity={slide.activity} title={slide.title} instruction={slide.instruction} minutes={slide.minutes} />
+        <ActivityHeader activity={slide.activity} badge={slide.badge} title={slide.title} instruction={slide.instruction} minutes={slide.minutes} />
         <div className="mt-5 space-y-3">
           {slide.candidates.map((c, i) => (
             <div key={c.question} className="grid grid-cols-[1fr_260px] items-center gap-5 rounded-2xl border border-border bg-surface p-4">
@@ -74,7 +74,7 @@ export function FinerLocal({ slide }: { slide: ActivityFinerSlide }) {
 
   return (
     <SlideFrame noHeader bodyClassName="pt-11">
-      <ActivityHeader activity={slide.activity} title={slide.title} instruction={slide.instruction} minutes={slide.minutes} />
+      <ActivityHeader activity={slide.activity} badge={slide.badge} title={slide.title} instruction={slide.instruction} minutes={slide.minutes} />
 
       <div className="mt-5 grid grid-cols-[300px_1fr] gap-6">
         {/* Question picker */}

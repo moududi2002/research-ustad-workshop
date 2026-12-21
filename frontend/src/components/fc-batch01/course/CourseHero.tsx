@@ -5,14 +5,18 @@ import { motion } from 'framer-motion';
 import { FiCalendar, FiClock, FiExternalLink, FiUsers, FiVideo } from 'react-icons/fi';
 import { fcCourse } from '@/data/fc-batch01/course';
 
-const facts = [
-  { icon: FiCalendar, label: fcCourse.format },
-  { icon: FiClock, label: `${fcCourse.day} · ${fcCourse.time}` },
-  { icon: FiVideo, label: `Live on ${fcCourse.platform} · ${fcCourse.sessionLength}` },
-  { icon: FiUsers, label: fcCourse.audience },
+type Course = typeof fcCourse;
+
+const factsOf = (c: Course) => [
+  { icon: FiCalendar, label: c.format },
+  { icon: FiClock, label: `${c.day} · ${c.time}` },
+  { icon: FiVideo, label: `Live on ${c.platform} · ${c.sessionLength}` },
+  { icon: FiUsers, label: c.audience },
 ];
 
-export default function CourseHero() {
+// `course` defaults to Batch-01; later batches pass their own.
+export default function CourseHero({ course = fcCourse }: { course?: Course }) {
+  const facts = factsOf(course);
   return (
     <section className="relative overflow-hidden border-b border-border">
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-b from-accent-soft/70 via-background to-background" />
@@ -26,7 +30,7 @@ export default function CourseHero() {
           className="inline-flex items-center gap-2 rounded-full border border-accent/30! bg-surface px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-accent"
         >
           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" />
-          {fcCourse.batch} · {fcCourse.year}
+          {course.batch} · {course.year}
         </motion.span>
 
         <motion.h1
@@ -35,7 +39,7 @@ export default function CourseHero() {
           transition={{ duration: 0.55, delay: 0.05 }}
           className="mt-5 max-w-3xl font-serif text-4xl font-medium leading-tight tracking-tight sm:text-5xl lg:text-6xl"
         >
-          {fcCourse.title}
+          {course.title}
         </motion.h1>
 
         <motion.p
@@ -44,7 +48,7 @@ export default function CourseHero() {
           transition={{ duration: 0.55, delay: 0.12 }}
           className="mt-5 max-w-2xl text-base leading-relaxed text-foreground-muted sm:text-lg"
         >
-          {fcCourse.tagline}
+          {course.tagline}
         </motion.p>
 
         <motion.ul
@@ -68,7 +72,7 @@ export default function CourseHero() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.35 }}
-          href={fcCourse.scheduleUrl}
+          href={course.scheduleUrl}
           target="_blank"
           rel="noopener noreferrer"
           className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-accent underline decoration-accent/30 underline-offset-4 hover:decoration-accent"

@@ -102,6 +102,17 @@ import { ClassPasswordService } from './services/class-password.service';
 import { ClassStudentRegistrationService } from './services/class-student-registration.service';
 import { ClassUsersService } from './services/class-users.service';
 
+import { ActivitiesController as LiveActivitiesController } from './classroom-live/activities/activities.controller';
+import { ActivitiesGateway as LiveActivitiesGateway } from './classroom-live/activities/activities.gateway';
+import { ActivitiesService as LiveActivitiesService } from './classroom-live/activities/activities.service';
+import { IcebreakerController as LiveIcebreakerController } from './classroom-live/icebreaker/icebreaker.controller';
+import { IcebreakerGateway as LiveIcebreakerGateway } from './classroom-live/icebreaker/icebreaker.gateway';
+import { IcebreakerService as LiveIcebreakerService } from './classroom-live/icebreaker/icebreaker.service';
+import { LiveAccessGuard } from './classroom-live/live-access.guard';
+import { LiveAccessService } from './classroom-live/live-access.service';
+import { LiveEvents } from './classroom-live/live-events';
+import { LiveStore } from './classroom-live/live-store';
+
 @Module({
   imports: [
     // Shared MongoDB connection + confirmed Batch-01 enrollments.
@@ -151,11 +162,22 @@ import { ClassUsersService } from './services/class-users.service';
     ClassProgramsController,
     ClassProgramsLearnController,
     ClassBatchManagementController,
+    // Live classroom (ice-breakers, activities) of Batch-02 onwards.
+    LiveIcebreakerController,
+    LiveActivitiesController,
   ],
   providers: [
     ClassDatabaseService,
     ClassAuditService,
     ClassBatchManagementService,
+    LiveStore,
+    LiveEvents,
+    LiveAccessService,
+    LiveAccessGuard,
+    LiveIcebreakerService,
+    LiveActivitiesService,
+    LiveIcebreakerGateway,
+    LiveActivitiesGateway,
     ClassAuthService,
     ClassClassroomService,
     ClassFinanceService,
