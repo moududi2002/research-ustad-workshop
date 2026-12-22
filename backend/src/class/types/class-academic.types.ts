@@ -45,6 +45,10 @@ export interface ClassBatch {
   // When set, everyone registered for this program (by email) joins the
   // batch automatically. See class-programs.config.ts.
   programKey?: string;
+  // Students an admin removed: the program sync skips them, only an admin can
+  // add them again (that clears the entry). canRejoin = the registration was
+  // deleted too, so a registration made after `at` lets them in.
+  removedStudents?: { userId: ObjectId; at: Date; canRejoin?: boolean }[];
   teacherIds: ObjectId[];
   createdBy?: string;
   createdAt: Date;

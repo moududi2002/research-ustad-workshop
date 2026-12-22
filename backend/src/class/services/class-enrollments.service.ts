@@ -228,6 +228,7 @@ export class ClassEnrollmentsService {
     let added = 0;
     let skipped = 0;
     let full = 0;
+    const joined: ObjectId[] = [];
     const now = new Date();
 
     for (const student of students) {
@@ -265,11 +266,20 @@ export class ClassEnrollmentsService {
 
         seats -= 1;
         added += 1;
+        joined.push(student._id);
       } catch (error: any) {
         // Duplicate key = someone else just added the same student.
         if (error?.code === 11000) skipped += 1;
         else throw error;
       }
+    }
+
+    // Back in the batch: an earlier removal no longer counts.
+    if (joined.length) {
+      await this.db.batches().updateOne(
+        { _id: batch._id },
+        { $pull: { removedStudents: { userId: { $in: joined } } } },
+      );
     }
 
     return {
@@ -343,20 +353,49 @@ export class ClassEnrollmentsService {
 
   // Program sync: adds people who registered for the batch's program.
   // Anyone who already has a row in the batch is left alone, including a
-  // student an admin dropped on purpose, so the automatic sync never undoes
-  // a manual decision.
-  async enrollFromProgram(batch: ClassBatch, userIds: ObjectId[]) {
-    if (userIds.length === 0) {
+  // student an admin dropped on purpose, and so is a student an admin removed,
+  // so the automatic sync never undoes a manual decision. Only when the
+  // registration was deleted as well does a new registration count again.
+  async enrollFromProgram(
+    batch: ClassBatch,
+    people: { userId: ObjectId; registeredAt: Date }[],
+  ) {
+    if (people.length === 0) {
       return { added: 0, skipped: 0, full: 0, notStudents: 0 };
     }
+
+    const userIds = people.map((person) => person.userId);
 
     const rows = await this.db
       .enrollments()
       .find({ batchId: batch._id, userId: { $in: userIds } })
       .toArray();
 
+    // Read after the rows: remove() saves the removal before it deletes the
+    // row, so a removal happening right now is never missed.
+    const current = await this.db
+      .batches()
+      .findOne({ _id: batch._id }, { projection: { removedStudents: 1 } });
+
+    const removedAt = new Map(
+      (current?.removedStudents ?? []).map((entry) => [
+        entry.userId.toHexString(),
+        entry.canRejoin ? entry.at.getTime() : Infinity,
+      ]),
+    );
+
     const has = new Set(rows.map((row) => row.userId.toHexString()));
-    const fresh = userIds.filter((id) => !has.has(id.toHexString()));
+    const fresh = people
+      .filter(({ userId, registeredAt }) => {
+        const id = userId.toHexString();
+        const removed = removedAt.get(id);
+
+        return (
+          !has.has(id) &&
+          (removed === undefined || new Date(registeredAt).getTime() > removed)
+        );
+      })
+      .map((person) => person.userId);
 
     const result = await this.enrollMany(batch, fresh, 'program');
 
@@ -430,8 +469,50 @@ export class ClassEnrollmentsService {
     return { success: true };
   }
 
+  private async rememberRemoval(
+    batchId: ObjectId,
+    userId: ObjectId,
+    canRejoin: boolean,
+  ) {
+    const batches = this.db.batches();
+
+    await batches.updateOne(
+      { _id: batchId },
+      { $pull: { removedStudents: { userId } } },
+    );
+    await batches.updateOne(
+      { _id: batchId },
+      { $push: { removedStudents: { userId, at: new Date(), canRejoin } } },
+    );
+  }
+
+  // The registration was deleted: out of the batches of that program. Other
+  // batches of the student are not touched.
+  async removeForDeletedRegistration(
+    batchIds: ObjectId[],
+    userId: ObjectId,
+  ): Promise<number> {
+    let removed = 0;
+
+    for (const batchId of batchIds) {
+      await this.rememberRemoval(batchId, userId, true);
+
+      const result = await this.db
+        .enrollments()
+        .deleteOne({ batchId, userId });
+
+      removed += result.deletedCount;
+    }
+
+    return removed;
+  }
+
   async remove(id: string, actor: ClassSessionUser, ip: string) {
     const row = await this.find(id);
+
+    // Remember the removal first, so the program sync does not add the
+    // student back.
+    await this.rememberRemoval(row.batchId, row.userId, false);
 
     await this.db.enrollments().deleteOne({ _id: row._id });
 

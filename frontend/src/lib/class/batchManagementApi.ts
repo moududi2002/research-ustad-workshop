@@ -187,7 +187,7 @@ export async function participantAction(batch: string, id: string, action: Parti
 }
 
 export async function deleteParticipant(batch: string, id: string) {
-  const { data } = await classApi.delete<{ message?: string }>(
+  const { data } = await classApi.delete<{ message?: string; enrollmentRemoved?: boolean }>(
     `${base(batch)}/participants/${encodeURIComponent(id)}`,
   );
 

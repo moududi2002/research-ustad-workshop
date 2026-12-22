@@ -5,7 +5,8 @@
 // Every batch keeps its own module and data; this service only picks the
 // right one and logs who changed what. Nothing of the batch modules changes.
 
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { ObjectId } from 'mongodb';
 
 import { Batch01AdminService } from '../../course/batch-01/services/batch-01-admin.service';
 import { Batch01CouponService } from '../../course/batch-01/services/batch-01-coupon.service';
@@ -13,9 +14,11 @@ import { Batch01SettingsService } from '../../course/batch-01/services/batch-01-
 import { Batch02AdminService } from '../../course/batch-02/services/batch-02-admin.service';
 import { Batch02CouponService } from '../../course/batch-02/services/batch-02-coupon.service';
 import { Batch02SettingsService } from '../../course/batch-02/services/batch-02-settings.service';
+import { ClassDatabaseService } from '../database/class-database.service';
 import { BatchCouponDto, BatchSettingsDto } from '../dto/class-batch-management.dto';
 import { ClassSessionUser } from '../types/class.types';
 import { ClassAuditService } from './class-audit.service';
+import { ClassProgramsService } from './class-programs.service';
 
 // Courses and their batches, oldest first. The last batch of the last course
 // is selected by default on the page. Add a new batch here when its module exists.
@@ -46,6 +49,8 @@ type BatchKey = 'batch-01' | 'batch-02';
 
 interface BatchHandlers {
   label: string;
+  // See class-programs.config.ts.
+  programKey: string;
   settings: Batch01SettingsService | Batch02SettingsService;
   coupons: Batch01CouponService | Batch02CouponService;
   admin: Batch01AdminService | Batch02AdminService;
@@ -53,10 +58,13 @@ interface BatchHandlers {
 
 @Injectable()
 export class ClassBatchManagementService {
+  private readonly logger = new Logger(ClassBatchManagementService.name);
   private readonly handlers: Record<BatchKey, BatchHandlers>;
 
   constructor(
     private readonly audit: ClassAuditService,
+    private readonly db: ClassDatabaseService,
+    private readonly programs: ClassProgramsService,
     batch01Settings: Batch01SettingsService,
     batch01Coupons: Batch01CouponService,
     batch01Admin: Batch01AdminService,
@@ -67,12 +75,14 @@ export class ClassBatchManagementService {
     this.handlers = {
       'batch-01': {
         label: 'RFC-2026 Batch-01',
+        programKey: 'rfc-2026',
         settings: batch01Settings,
         coupons: batch01Coupons,
         admin: batch01Admin,
       },
       'batch-02': {
         label: 'RFC-2026 Batch-02',
+        programKey: 'rfc-2026-b02',
         settings: batch02Settings,
         coupons: batch02Coupons,
         admin: batch02Admin,
@@ -207,11 +217,41 @@ export class ClassBatchManagementService {
   }
 
   async remove(user: ClassSessionUser, batch: string, id: string, ip: string) {
-    const result = await this.of(batch).admin.deleteParticipant(id, `lms:${user.id}`);
+    const handler = this.of(batch);
+    const registrations =
+      batch === 'batch-01' ? this.db.batchRegistrations() : this.db.batch02Registrations();
 
-    await this.log(user, batch, 'participant.deleted', ip, { id });
+    // An email can register only once per batch.
+    const person = ObjectId.isValid(id)
+      ? await registrations.findOne({ _id: new ObjectId(id) }, { projection: { email: 1 } })
+      : null;
 
-    return result;
+    const result = await handler.admin.deleteParticipant(id, `lms:${user.id}`);
+
+    // The registration is gone: the LMS enrollment of this batch goes too.
+    let enrollmentRemoved = true;
+    let left = 0;
+
+    try {
+      left = await this.programs.registrationDeleted(
+        handler.programKey,
+        String(person?.email ?? ''),
+      );
+    } catch (error) {
+      enrollmentRemoved = false;
+      this.logger.error(
+        `Registration ${id} deleted, but the enrollment was not removed: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
+
+    await this.log(user, batch, 'participant.deleted', ip, { id }, {
+      enrollmentsRemoved: left,
+      ...(enrollmentRemoved ? {} : { enrollmentError: true }),
+    });
+
+    return { ...result, enrollmentRemoved };
   }
 
   async resend(

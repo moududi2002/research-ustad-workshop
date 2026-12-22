@@ -130,6 +130,24 @@ export class ClassProgramsService implements OnModuleInit, OnModuleDestroy {
     );
   }
 
+  // The newest registration of each person in a program.
+  private latestRegistration(
+    members: ProgramMember[],
+    key: string,
+  ): Map<string, Date> {
+    const latest = new Map<string, Date>();
+
+    for (const m of members) {
+      if (m.programKey !== key) continue;
+
+      const seen = latest.get(m.emailNormalized);
+
+      if (!seen || m.at > seen) latest.set(m.emailNormalized, m.at);
+    }
+
+    return latest;
+  }
+
   async list() {
     const members = await this.sources.members();
     const users = await this.studentUsers();
@@ -319,12 +337,16 @@ export class ClassProgramsService implements OnModuleInit, OnModuleDestroy {
     users: Awaited<ReturnType<ClassProgramsService['studentUsers']>>,
   ): Promise<ProgramBatchSync> {
     const emails = this.emailsOf(members, batch.programKey as string);
+    const latest = this.latestRegistration(members, batch.programKey as string);
     const matched = users.filter((u) => emails.has(u.emailNormalized));
     const active = matched.filter((u) => u.status === 'active');
 
     const result = await this.enrollments.enrollFromProgram(
       batch,
-      active.map((u) => u._id),
+      active.map((u) => ({
+        userId: u._id,
+        registeredAt: latest.get(u.emailNormalized) as Date,
+      })),
     );
 
     return {
@@ -359,7 +381,13 @@ export class ClassProgramsService implements OnModuleInit, OnModuleDestroy {
         .toArray();
 
       for (const batch of batches) {
-        await this.enrollments.enrollFromProgram(batch, [user._id]);
+        const entry = record.programs.find((p) => p.key === batch.programKey);
+
+        if (!entry) continue;
+
+        await this.enrollments.enrollFromProgram(batch, [
+          { userId: user._id, registeredAt: entry.at },
+        ]);
       }
     } catch (error) {
       this.logger.warn(
@@ -368,6 +396,32 @@ export class ClassProgramsService implements OnModuleInit, OnModuleDestroy {
         }`,
       );
     }
+  }
+
+  // An admin deleted someone's registration: forget the program and take the
+  // student out of its batches. Returns how many batches they left.
+  async registrationDeleted(
+    programKey: string,
+    email: string,
+  ): Promise<number> {
+    const emailNormalized = email.trim().toLowerCase();
+
+    if (!emailNormalized) return 0;
+
+    await this.registry.forgetProgram(emailNormalized, programKey);
+
+    const user = await this.db
+      .users()
+      .findOne({ emailNormalized, role: 'student' });
+
+    if (!user) return 0;
+
+    const batches = await this.db.batches().find({ programKey }).toArray();
+
+    return this.enrollments.removeForDeletedRegistration(
+      batches.map((batch) => batch._id),
+      user._id,
+    );
   }
 
   /* ----------------------------------------------------------- student */

@@ -127,7 +127,7 @@ export default function EnrollmentsManager() {
   }
 
   async function remove(id: string, name: string) {
-    if (!window.confirm(`Remove ${name} from this batch? Use "Dropped" instead to keep the record.`)) return;
+    if (!window.confirm(`Remove ${name} from this batch? Only an admin can add them again. The registration stays; to cancel it too, delete it in Batch Management.`)) return;
 
     setBusyId(id);
 

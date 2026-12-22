@@ -139,6 +139,18 @@ export class ClassStudentRegistryService {
     return this.running;
   }
 
+  // A registration was deleted: the person is no longer in that program. The
+  // Student ID and the other programs stay.
+  async forgetProgram(emailNormalized: string, key: string): Promise<void> {
+    // A sync that started before the delete could write the program back.
+    if (this.running) await this.running.catch(() => undefined);
+
+    await this.db.students().updateOne(
+      { emailNormalized },
+      { $pull: { programs: { key } }, $set: { updatedAt: new Date() } },
+    );
+  }
+
   private group(members: ProgramMember[]): Person[] {
     const sorted = [...members].sort(
       (a, b) =>

@@ -151,8 +151,14 @@ function ParticipantDialog({
     setBusy('delete');
 
     try {
-      await deleteParticipant(batch.key, p.id);
-      toast.success('Registration deleted');
+      const result = await deleteParticipant(batch.key, p.id);
+
+      if (result.enrollmentRemoved === false) {
+        toast.error('Registration deleted, but the student is still in the batch. Remove them from Enrollments.');
+      } else {
+        toast.success('Registration and enrollment deleted');
+      }
+
       onChanged();
       onClose();
     } catch (err) {
@@ -231,7 +237,8 @@ function ParticipantDialog({
             <div className="mt-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
               <p className="font-bold">Delete this registration?</p>
               <p className="mt-1">
-                A copy is kept for audit, but the participant disappears from this list.
+                The registration is cancelled and the student leaves this batch in the LMS. Their other
+                courses and batches stay. A copy is kept for audit.
                 {hasPayment && ' This person has paid: type DELETE to continue.'}
               </p>
               {hasPayment && (
