@@ -66,6 +66,16 @@ export interface KindHandler<D extends KindDefinitionBase> {
     itemId: string;
     raw: Record<string, unknown>;
   }): Record<string, string>;
+  /** has the settings of Classroom Management (on/off, results, approval …) */
+  configurable?: boolean;
+  /** the presenter may also reveal single responses (e.g. "answered") */
+  revealsResponses?: boolean;
+  /** is this item a card that can wait for approval? */
+  isCard?(itemId: string): boolean;
+  /** id of the response this item votes for, or null */
+  voteTarget?(itemId: string): string | null;
+  /** public data while the results are held back */
+  hideResults?(data: unknown): unknown;
   /** build the public data from all responses */
   view(ctx: { def: D; session: KindSessionState; responses: KindResponse[]; revealed: string[] }): KindViewResult;
 }

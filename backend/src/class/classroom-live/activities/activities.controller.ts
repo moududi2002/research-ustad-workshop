@@ -16,6 +16,7 @@ import {
   ActivityPublicQueryDto,
   ActivityRespondDto,
   ActivityRevealDto,
+  ActivitySettingsDto,
   ActivityTimerDto,
   StartActivityDto,
 } from './dto/activity.dto';
@@ -86,6 +87,12 @@ export class ActivitiesController {
   @Post(':slug/reveal')
   async reveal(@Param('slug') slug: string, @Body() dto: ActivityRevealDto) {
     return { success: true, view: await this.service.reveal(slug, dto) };
+  }
+
+  @UseGuards(LiveAccessGuard)
+  @Post(':slug/settings')
+  async settings(@Param('slug') slug: string, @Body() dto: ActivitySettingsDto) {
+    return { success: true, view: await this.service.updateSettings(slug, dto) };
   }
 
   @UseGuards(LiveAccessGuard)

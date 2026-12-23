@@ -16,6 +16,7 @@ import { ClassAuthService } from '../services/class-auth.service';
 import { ClassClassroomService } from '../services/class-classroom.service';
 import type { ClassSessionUser } from '../types/class.types';
 import { liveClassOf } from './live-registry';
+import { LiveStore } from './live-store';
 
 export type LiveKind = 'activities' | 'icebreaker';
 
@@ -25,6 +26,9 @@ const TEACHER_ACTIONS: Record<LiveKind, Set<string>> = {
   activities: new Set(['admin', 'start', 'next', 'goto', 'reveal']),
   icebreaker: new Set(['admin', 'next']),
 };
+
+// Extra actions a teacher gets when the admin allows it for that activity.
+const TEACHER_EXTRA_ACTIONS = new Set(['timer', 'close', 'end', 'responses']);
 
 const CACHE_MS = 30_000;
 const CACHE_MAX = 500;
@@ -39,6 +43,7 @@ export class LiveAccessService {
   constructor(
     private readonly auth: ClassAuthService,
     private readonly classroom: ClassClassroomService,
+    private readonly store: LiveStore,
   ) {}
 
   /** The signed-in LMS user of a socket handshake (null: not signed in). */
@@ -57,7 +62,12 @@ export class LiveAccessService {
   async allows(user: ClassSessionUser | null, kind: LiveKind, slug: string, action: string): Promise<boolean> {
     if (!user) return false;
     if (isStaff(user.role)) return true;
-    if (user.role !== 'teacher' || !TEACHER_ACTIONS[kind].has(action)) return false;
+    if (user.role !== 'teacher') return false;
+    if (!TEACHER_ACTIONS[kind].has(action)) {
+      if (kind !== 'activities' || !TEACHER_EXTRA_ACTIONS.has(action)) return false;
+      const session = await this.store.activitySessions.findOne({ slug });
+      if (!session?.settings?.teacherControl) return false;
+    }
 
     const target = liveClassOf(slug);
     if (!target) return false;

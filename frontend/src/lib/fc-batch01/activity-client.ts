@@ -60,7 +60,7 @@ export async function respondActivity(
   ).view;
 }
 
-export type ActivityAdminAction = 'start' | 'next' | 'goto' | 'timer' | 'close' | 'end' | 'reset' | 'reveal';
+export type ActivityAdminAction = 'start' | 'next' | 'goto' | 'timer' | 'close' | 'end' | 'reset' | 'reveal' | 'settings';
 
 export async function activityAdmin(
   slug: string,

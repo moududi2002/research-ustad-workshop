@@ -21,6 +21,8 @@ interface Props {
   index: number;
   total: number;
   label: string;
+  /** time spent on this slide, shown after the slide number */
+  clock?: React.ReactNode;
   fullscreen: boolean;
   notesOpen: boolean;
   printHref?: string;
@@ -36,6 +38,7 @@ export default function DeckControls({
   index,
   total,
   label,
+  clock,
   fullscreen,
   notesOpen,
   printHref,
@@ -69,6 +72,7 @@ export default function DeckControls({
         <Btn label="Next (→)" onClick={onNext} disabled={index === total - 1}>
           <FiChevronRight />
         </Btn>
+        {clock}
         <Sep />
         <Btn label="Overview (O)" onClick={onOverview}>
           <FiGrid />

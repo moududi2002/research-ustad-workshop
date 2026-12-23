@@ -12,12 +12,19 @@ import { useStageScale } from './useStageScale';
 import DeckControls from './DeckControls';
 import DeckOverview from './DeckOverview';
 import DeckNotes from './DeckNotes';
+import SlideClock from './SlideClock';
 
 interface Props {
   meta: FcDeckMeta;
   slides: FcSlide[];
   /** Show the PDF button (admins only while presenting). */
   allowPrint?: boolean;
+  /** Show slides without entrance animations. */
+  calm?: boolean;
+  /** Admin: every live control on the slides. */
+  isAdmin?: boolean;
+  /** Planned minutes per slide: shows the time spent on the current slide. */
+  minutes?: number[];
 }
 
 /**
@@ -25,7 +32,7 @@ interface Props {
  * Every slide is drawn on a fixed 1280×720 stage and scaled to fit,
  * so the deck looks identical on a projector, a laptop and in the PDF.
  */
-export default function FcDeck({ meta, slides, allowPrint = true }: Props) {
+export default function FcDeck({ meta, slides, allowPrint = true, calm = false, isAdmin = false, minutes }: Props) {
   const router = useRouter();
   const rootRef = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
@@ -43,13 +50,13 @@ export default function FcDeck({ meta, slides, allowPrint = true }: Props) {
   useEffect(() => {
     // Read once — survives React strict-mode's double effect run.
     if (initialHash.current === null) initialHash.current = window.location.hash;
+    // "#7" = 7th slide, "#cost" = the slide with that id
     const m = initialHash.current.match(/^#(\d+)$/);
-    if (!m) return;
-    const n = Number(m[1]) - 1;
+    const n = m ? Number(m[1]) - 1 : slides.findIndex((s) => `#${s.id}` === initialHash.current);
     if (n < 0 || n >= total) return;
     const id = requestAnimationFrame(() => setIndex(n));
     return () => cancelAnimationFrame(id);
-  }, [total]);
+  }, [total, slides]);
 
   useEffect(() => {
     window.history.replaceState(null, '', `#${index + 1}`);
@@ -175,6 +182,8 @@ export default function FcDeck({ meta, slides, allowPrint = true }: Props) {
 
   const variants = reduce
     ? { enter: { opacity: 0 }, center: { opacity: 1 }, exit: { opacity: 0 } }
+    : calm
+    ? { enter: { opacity: 0 }, center: { opacity: 1 }, exit: { opacity: 0 } }
     : {
         enter: (d: number) => ({ opacity: 0, x: d * 40 }),
         center: { opacity: 1, x: 0 },
@@ -222,7 +231,7 @@ export default function FcDeck({ meta, slides, allowPrint = true }: Props) {
                   className="absolute left-0 top-0 origin-top-left"
                   style={{ width: STAGE_W, height: STAGE_H, scale }}
                 >
-                  <DeckModeProvider value={{ mode: 'present', meta, index, total }}>
+                  <DeckModeProvider value={{ mode: 'present', meta, index, total, calm, isAdmin }}>
                     <FcSlideRenderer slide={slide} />
                   </DeckModeProvider>
                 </motion.div>
@@ -240,6 +249,7 @@ export default function FcDeck({ meta, slides, allowPrint = true }: Props) {
         index={index}
         total={total}
         label={slide.label}
+        clock={minutes ? <SlideClock key={slide.id} minutes={minutes[index]} /> : undefined}
         fullscreen={fullscreen}
         notesOpen={notes}
         printHref={allowPrint ? meta.printHref : undefined}

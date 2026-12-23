@@ -29,6 +29,7 @@ import { Icebreaker } from './layouts/IcebreakerSlideView';
 import Class02Renderer, { isClass02Slide } from './layouts/class-02/Class02Renderer';
 import Class03Renderer, { isClass03Slide } from './layouts/class-03/Class03Renderer';
 import Class04Renderer, { isClass04Slide } from './layouts/class-04/Class04Renderer';
+import UsaRenderer from '@/components/usa-undergrad/UsaRenderer';
 import Class05Renderer, { isClass05Slide } from './layouts/class-05/Class05Renderer';
 
 /** Maps a Batch-01 slide to its layout. Shared by every class deck. */
@@ -37,6 +38,7 @@ export default function FcSlideRenderer({ slide }: { slide: FcSlide }) {
   if (isClass03Slide(slide)) return <Class03Renderer slide={slide} />;
   if (isClass04Slide(slide)) return <Class04Renderer slide={slide} />;
   if (isClass05Slide(slide)) return <Class05Renderer slide={slide} />;
+  if (slide.kind === 'usa') return <UsaRenderer slide={slide} />;
   switch (slide.kind) {
     case 'cover':
       return <Cover slide={slide} />;

@@ -23,6 +23,8 @@ export interface ClassroomCourseConfig {
   classLabels?: readonly string[];
   /** Live ice-breakers / activities run on the old classroom-backend. */
   legacyLive?: boolean;
+  /** Slides have deck settings in Classroom Management. */
+  deckSettings?: boolean;
 }
 
 export const CLASSROOM_COURSES: readonly ClassroomCourseConfig[] = [
@@ -55,6 +57,21 @@ export const CLASSROOM_COURSES: readonly ClassroomCourseConfig[] = [
     batch: 'Batch-02',
     classSlugs: ['class-01-part-1', 'class-01-part-2', 'class-02', 'class-03', 'class-04', 'class-05'],
     classLabels: ['Class 01 · Part 1', 'Class 01 · Part 2', 'Class 02', 'Class 03', 'Class 04', 'Class 05'],
+  },
+  {
+    key: 'usa-undergrad-workshop',
+    title: 'Undergraduate Study in the USA',
+    subtitle: 'Workshop · 1 live session',
+    href: '/classroom/undergraduate-usa/workshop',
+    // Batch linked to the Workshop-02 program; or set the batch code in
+    // CLASSROOM_USA_UNDERGRAD_BATCH_CODE.
+    programKey: 'workshop-02',
+    batchCodeEnv: 'CLASSROOM_USA_UNDERGRAD_BATCH_CODE',
+    classCount: 1,
+    course: 'Undergraduate Study in the USA',
+    batch: 'Workshop',
+    classLabels: ['Live session'],
+    deckSettings: true,
   },
 ];
 

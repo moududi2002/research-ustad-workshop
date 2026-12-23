@@ -74,6 +74,14 @@ export interface SpeedItemView {
   why?: string;
 }
 
+/** Mirrors ActivitySettings in the backend (classroom-live/schemas/live.types.ts). */
+export interface ActivitySettings {
+  enabled: boolean;
+  results: 'live' | 'after';
+  approveFirst: boolean;
+  teacherControl: boolean;
+}
+
 export interface ActivityPublicView {
   slug: string;
   kind:
@@ -90,7 +98,9 @@ export interface ActivityPublicView {
     | 'experiment-builder'
     | 'rank-poll'
     | 'prompt-builder'
-    | 'group-form';
+    | 'group-form'
+    | 'survey'
+    | 'card-wall';
   title: string;
   status: ActivityStatus;
   currentIndex: number;
@@ -129,6 +139,8 @@ export interface ActivityPublicView {
   mine?: Record<string, Record<string, string>>;
   /** plug-in kinds (Class 04 on) — read it with the typed helpers in class-04/live-types.ts */
   data?: unknown;
+  /** kinds with settings in Classroom Management only */
+  settings?: ActivitySettings;
 }
 
 export interface ActivityAdminView extends ActivityPublicView {

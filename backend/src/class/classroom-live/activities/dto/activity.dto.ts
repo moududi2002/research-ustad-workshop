@@ -2,6 +2,7 @@
 
 import {
   IsBoolean,
+  IsIn,
   IsInt,
   IsObject,
   IsOptional,
@@ -53,6 +54,24 @@ export class ActivityRevealDto {
   @IsOptional()
   @IsBoolean()
   revealed?: boolean;
+}
+
+export class ActivitySettingsDto {
+  @IsOptional()
+  @IsBoolean()
+  enabled?: boolean;
+
+  @IsOptional()
+  @IsIn(['live', 'after'])
+  results?: 'live' | 'after';
+
+  @IsOptional()
+  @IsBoolean()
+  approveFirst?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  teacherControl?: boolean;
 }
 
 export class ActivityClientDto {

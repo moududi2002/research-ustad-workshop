@@ -30,6 +30,8 @@ export interface ClassroomCourseAccess {
   role: 'super_admin' | 'admin' | 'teacher' | 'student';
   canPresent: boolean;
   classes: ClassroomClassAccess[];
+  // Slide settings from Classroom Management (courses that have them).
+  deck?: { hiddenSlides: string[]; motion: 'full' | 'calm'; slideTimer: boolean; studentPdf: boolean };
 }
 
 // The LMS backend as seen from the Next.js server (same machine in production).

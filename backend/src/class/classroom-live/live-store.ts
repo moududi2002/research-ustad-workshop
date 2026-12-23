@@ -12,6 +12,7 @@ import {
   type ActivityParticipantDoc,
   type ActivityResponseDoc,
   type ActivitySessionDoc,
+  type DeckSettingsDoc,
   type IcebreakerResponseDoc,
   type IcebreakerSessionDoc,
 } from './schemas/live.types';
@@ -33,6 +34,8 @@ export class LiveStore implements OnModuleInit {
   readonly activityParticipants = new LiveModel<ActivityParticipantDoc>(this.col(LIVE_COLLECTIONS.activityParticipants));
   readonly activityResponses = new LiveModel<ActivityResponseDoc>(this.col(LIVE_COLLECTIONS.activityResponses));
 
+  readonly deckSettings = new LiveModel<DeckSettingsDoc>(this.col(LIVE_COLLECTIONS.deckSettings));
+
   onModuleInit() {
     return this.ready();
   }
@@ -52,6 +55,7 @@ export class LiveStore implements OnModuleInit {
         db
           .collection(LIVE_COLLECTIONS.icebreakerResponses)
           .createIndex({ sessionSlug: 1, questionId: 1, clientToken: 1 }, { unique: true, name: 'uniq_session_question_client' }),
+        db.collection(LIVE_COLLECTIONS.deckSettings).createIndex({ courseKey: 1 }, { unique: true }),
         db.collection(LIVE_COLLECTIONS.activitySessions).createIndex({ slug: 1 }, { unique: true }),
         db
           .collection(LIVE_COLLECTIONS.activityParticipants)

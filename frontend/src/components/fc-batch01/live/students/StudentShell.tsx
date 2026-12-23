@@ -20,12 +20,14 @@ export function StudentShell({
   sub,
   wide,
   offline,
+  footer = 'Research Ustad · Research Foundation Course',
   children,
 }: {
   heading: string;
   sub: string;
   wide?: boolean;
   offline?: boolean;
+  footer?: string;
   children: React.ReactNode;
 }) {
   return (
@@ -41,7 +43,7 @@ export function StudentShell({
         </div>
       </header>
       <main className={cn('mx-auto w-full flex-1 px-4 py-6', wide ? 'max-w-5xl' : 'max-w-xl')}>{children}</main>
-      <footer className="pb-6 text-center text-[11px] text-foreground-subtle">Research Ustad · Research Foundation Course</footer>
+      <footer className="pb-6 text-center text-[11px] text-foreground-subtle">{footer}</footer>
     </div>
   );
 }

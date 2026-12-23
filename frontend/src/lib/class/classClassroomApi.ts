@@ -27,11 +27,20 @@ export interface ClassroomClassRow {
   canDownload: boolean;
 }
 
+/** Slide settings (Classroom Management). */
+export interface ClassroomDeck {
+  hiddenSlides: string[];
+  motion: 'full' | 'calm';
+  slideTimer: boolean;
+  studentPdf: boolean;
+}
+
 export interface ClassroomCourseView extends ClassroomCourse {
   role: string;
   canPresent: boolean;
   batch: { id: string; code: string; name: string } | null;
   classes: ClassroomClassRow[];
+  deck?: ClassroomDeck;
 }
 
 export async function classroomCourses() {
@@ -41,6 +50,11 @@ export async function classroomCourses() {
 
 export async function classroomCourse(key: string) {
   const { data } = await classApi.get<ClassroomCourseView>(`/classroom/${encodeURIComponent(key)}`);
+  return data;
+}
+
+export async function classroomUpdateDeck(key: string, patch: Partial<ClassroomDeck>) {
+  const { data } = await classApi.patch<ClassroomDeck>(`/classroom/${encodeURIComponent(key)}/deck`, patch);
   return data;
 }
 

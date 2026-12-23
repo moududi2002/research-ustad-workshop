@@ -26,6 +26,10 @@ import { LIVE_ACTIVITIES, findLiveActivity } from '../live-registry';
 import { LiveEvents } from '../live-events';
 import { LiveStore } from '../live-store';
 import type { LiveModel, Saved } from '../schemas/live-model';
+import {
+  DEFAULT_ACTIVITY_SETTINGS,
+  type ActivitySettings,
+} from '../schemas/live.types';
 import type {
   ActivityParticipantDoc,
   ActivityResponseDoc,
@@ -108,6 +112,7 @@ export class ActivitiesService implements OnModuleInit, OnModuleDestroy {
 
   async start(slug: string, durationSec?: number) {
     const { session, def } = await this.load(slug);
+    this.requireEnabled(session);
     if (durationSec) session.durationSec = durationSec;
     session.status = 'live';
     if (session.currentIndex < 0) session.currentIndex = 0;
@@ -119,6 +124,7 @@ export class ActivitiesService implements OnModuleInit, OnModuleDestroy {
   /** FINER: next question. Other kinds: ends the activity. */
   async next(slug: string) {
     const { session, def } = await this.load(slug);
+    this.requireEnabled(session);
     if (session.status !== 'live') throw new ForbiddenException('Start the activity first');
     const count = stepCount(def);
     if (session.currentIndex >= count - 1) {
@@ -134,6 +140,7 @@ export class ActivitiesService implements OnModuleInit, OnModuleDestroy {
 
   async goto(slug: string, index: number) {
     const { session, def } = await this.load(slug);
+    this.requireEnabled(session);
     const count = stepCount(def);
     if (index >= count) throw new BadRequestException('No such question');
     session.status = 'live';
@@ -183,7 +190,13 @@ export class ActivitiesService implements OnModuleInit, OnModuleDestroy {
   async reveal(slug: string, opts: { itemId?: string; all?: boolean; revealed?: boolean }) {
     const { session, def } = await this.load(slug);
     if (isPluginDefinition(def)) {
-      return this.revealPlugin(session, def, kindHandler(def.kind)!.revealTargets(def).map((t) => t.id), opts);
+      const plugin = kindHandler(def.kind)!;
+      const ids = plugin.revealTargets(def).map((t) => t.id);
+      if (plugin.revealsResponses) {
+        const sent = await this.responseModel.find({ sessionSlug: slug }, { _id: 1, itemId: 1 }).lean();
+        ids.push(...sent.filter((r) => plugin.isCard?.(r.itemId)).map((r) => String(r._id)));
+      }
+      return this.revealPlugin(session, def, ids, opts);
     }
     if (def.kind === 'goal-card' || def.kind === 'path-poll' || def.kind === 'design-swap') {
       throw new BadRequestException('Nothing to reveal');
@@ -236,6 +249,24 @@ export class ActivitiesService implements OnModuleInit, OnModuleDestroy {
     return this.afterChange(session, def);
   }
 
+  /** Settings of one activity (Classroom Management). Answers are kept. */
+  async updateSettings(slug: string, patch: Partial<ActivitySettings>) {
+    const { session, def } = await this.load(slug);
+    if (!kindHandler(def.kind)?.configurable) throw new BadRequestException('This activity has no settings');
+    const next = this.settingsOf(session);
+    if (patch.enabled !== undefined) next.enabled = patch.enabled;
+    if (patch.results !== undefined) next.results = patch.results;
+    if (patch.approveFirst !== undefined) next.approveFirst = patch.approveFirst;
+    if (patch.teacherControl !== undefined) next.teacherControl = patch.teacherControl;
+    session.settings = next;
+    if (!next.enabled && session.status === 'live') {
+      session.status = 'ended';
+      session.windowEndsAt = new Date();
+    }
+    await session.save();
+    return this.afterChange(session, def);
+  }
+
   async setHidden(slug: string, responseId: string, hidden: boolean) {
     const { session, def } = await this.load(slug);
     const r = await this.responseModel.updateOne(
@@ -268,10 +299,18 @@ export class ActivitiesService implements OnModuleInit, OnModuleDestroy {
     deviceHash: string,
   ) {
     const { session, def } = await this.load(slug);
+    this.requireEnabled(session);
     if (session.status !== 'live') throw new ForbiddenException('The activity has not started yet');
     if (!this.isAccepting(session)) throw new ForbiddenException('Time is up');
 
     const payload = await this.validatePayload(def, session, dto.itemId, dto.payload, dto.clientToken);
+
+    const plugin = kindHandler(def.kind);
+    const voteFor = plugin?.voteTarget?.(dto.itemId);
+    if (voteFor && !(await this.responseModel.findOne({ _id: voteFor, sessionSlug: slug, hidden: false }))) {
+      throw new NotFoundException('This question is no longer on the wall');
+    }
+    const waits = this.settingsOf(session).approveFirst && Boolean(plugin?.isCard?.(dto.itemId));
 
     try {
       await this.responseModel.create({
@@ -280,7 +319,7 @@ export class ActivitiesService implements OnModuleInit, OnModuleDestroy {
         clientToken: dto.clientToken,
         deviceHash,
         payload,
-        hidden: false,
+        hidden: waits,
       });
     } catch (err: unknown) {
       if ((err as { code?: number })?.code === 11000) {
@@ -538,6 +577,7 @@ export class ActivitiesService implements OnModuleInit, OnModuleDestroy {
     const admin: ActivityAdminView['admin'] = { participants: participants.length };
 
     let submitted = 0;
+    let publicData: unknown;
     if (isPluginDefinition(def)) {
       const plugin = kindHandler(def.kind)!;
       const result = plugin.view({
@@ -555,6 +595,13 @@ export class ActivitiesService implements OnModuleInit, OnModuleDestroy {
       });
       base.data = result.data;
       submitted = result.submitted;
+      if (plugin.configurable) {
+        base.settings = this.settingsOf(session);
+        // The admin view keeps the full results.
+        if (base.settings.results === 'after' && base.accepting && plugin.hideResults) {
+          publicData = plugin.hideResults(result.data);
+        }
+      }
       if (result.cards) admin.cards = result.cards;
       admin.revealTargets = plugin.revealTargets(def);
     } else if (def.kind === 'quiz') {
@@ -764,7 +811,7 @@ export class ActivitiesService implements OnModuleInit, OnModuleDestroy {
 
     const joined = Math.max(participants.length, submitted);
     base.stats = { joined, submitted, pending: Math.max(0, joined - submitted) };
-    return { public: base, admin: { ...base, admin } as ActivityAdminView };
+    return { public: publicData === undefined ? base : { ...base, data: publicData }, admin: { ...base, admin } as ActivityAdminView };
   }
 
   /* --------------------------------------------------------------- */
@@ -777,6 +824,14 @@ export class ActivitiesService implements OnModuleInit, OnModuleDestroy {
     const session = await this.sessionModel.findOne({ slug });
     if (!session) throw new NotFoundException('Activity not found');
     return { session, def };
+  }
+
+  private settingsOf(s: Saved<ActivitySessionDoc>): ActivitySettings {
+    return { ...DEFAULT_ACTIVITY_SETTINGS, ...(s.settings ?? {}) };
+  }
+
+  private requireEnabled(s: Saved<ActivitySessionDoc>) {
+    if (!this.settingsOf(s).enabled) throw new ForbiddenException('This activity is turned off in Classroom Management');
   }
 
   private kindState(s: Saved<ActivitySessionDoc>) {

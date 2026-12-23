@@ -17,6 +17,8 @@ import {
 } from '@/lib/class/classClassroomApi';
 import { apiError } from '@/lib/class/classApi';
 import { cn } from '@/lib/utils';
+import type { DeckSlideInfo } from '@/components/usa-undergrad/adminTabs';
+import DeckSettingsCard from './DeckSettingsCard';
 import type { Tab } from './classTabs';
 
 const dhaka = (iso: string | null) =>
@@ -30,17 +32,17 @@ const dhaka = (iso: string | null) =>
       })
     : '—';
 
-function ClassMapping({ courseKey }: { courseKey: string }) {
+function ClassMapping({ courseKey, version }: { courseKey: string; version: number }) {
   const [view, setView] = useState<ClassroomCourseView | null>(null);
   const [error, setError] = useState('');
 
+  // version: read again after a slide setting is saved
   useEffect(() => {
-    setView(null);
     setError('');
     classroomCourse(courseKey)
       .then(setView)
       .catch((e) => setError(apiError(e, 'Could not load the classes.')));
-  }, [courseKey]);
+  }, [courseKey, version]);
 
   return (
     <section className="mb-8 rounded-2xl border border-border bg-surface p-5">
@@ -76,7 +78,9 @@ function ClassMapping({ courseKey }: { courseKey: string }) {
                   <td className="py-2 pr-3 text-foreground-muted">{dhaka(c.startsAt)}</td>
                   <td className="py-2 pr-3 text-foreground-muted">{c.teachers.join(', ') || '—'}</td>
                   <td className="py-2 text-foreground-muted">
-                    {c.finished ? (
+                    {view.deck?.studentPdf === false ? (
+                      'Off in Slide settings'
+                    ) : c.finished ? (
                       <span className="font-semibold text-accent">Available</span>
                     ) : c.endsAt ? (
                       `after ${dhaka(c.endsAt)}`
@@ -107,7 +111,14 @@ const pill = (on: boolean) =>
 
 // Course → batch selector. Batch-01 (first in the list) is selected first;
 // other batches are picked by hand.
-export default function ClassroomAdmin({ courses }: { courses: Record<string, ClassTabs> }) {
+export default function ClassroomAdmin({
+  courses,
+  decks = {},
+}: {
+  courses: Record<string, ClassTabs>;
+  /** slide lists of the courses with slide settings */
+  decks?: Record<string, DeckSlideInfo[]>;
+}) {
   const [managed, setManaged] = useState<ClassroomManaged[] | null>(null);
   const [error, setError] = useState('');
   const [key, setKey] = useState('');
@@ -174,21 +185,34 @@ export default function ClassroomAdmin({ courses }: { courses: Record<string, Cl
           courseKey={current.key}
           heading={`${current.course} · ${current.batch}`}
           classes={courses[current.key]}
+          deck={decks[current.key]}
         />
       )}
     </div>
   );
 }
 
-function BatchClassroom({ courseKey, heading, classes }: { courseKey: string; heading: string; classes: ClassTabs }) {
+function BatchClassroom({
+  courseKey,
+  heading,
+  classes,
+  deck,
+}: {
+  courseKey: string;
+  heading: string;
+  classes: ClassTabs;
+  deck?: DeckSlideInfo[];
+}) {
   const [cls, setCls] = useState(classes[classes.length - 1].id);
   const [tab, setTab] = useState('ice');
+  const [saved, setSaved] = useState(0);
   const current = classes.find((c) => c.id === cls) ?? classes[0];
   const t = current.tabs.find((x) => x.id === tab) ?? current.tabs[0];
 
   return (
     <>
-      <ClassMapping courseKey={courseKey} />
+      <ClassMapping courseKey={courseKey} version={saved} />
+      {deck && <DeckSettingsCard courseKey={courseKey} slides={deck} onSaved={() => setSaved((n) => n + 1)} />}
 
       <div className="mb-3 flex flex-wrap gap-2">
         {classes.map((c) => (

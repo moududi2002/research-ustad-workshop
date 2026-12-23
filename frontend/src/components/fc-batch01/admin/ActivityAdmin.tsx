@@ -28,6 +28,7 @@ import { activityAdmin, activitySetHidden, useActivityAdmin } from '@/lib/fc-bat
 import { useOrigin, useSecondsLeft } from '@/lib/fc-batch01/useIcebreaker';
 import { clockOffset } from '@/lib/fc-batch01/icebreaker-client';
 import { cn } from '@/lib/utils';
+import { ActivitySettingsBox, SurveyResultsBox } from './ActivitySettingsBox';
 
 const PRESETS = [60, 120, 180, 300, 600];
 
@@ -153,7 +154,7 @@ export default function ActivityAdmin({
 
             <div className="mt-5 flex flex-wrap gap-2">
               {status !== 'live' ? (
-                <Action primary icon={<FiPlay />} busy={busy === 'start'} onClick={() => run('start', () => activityAdmin(slug, status === 'ended' ? 'goto' : 'start', status === 'ended' ? { index: 0 } : { durationSec: dur }))}>
+                <Action primary icon={<FiPlay />} busy={busy === 'start'} disabled={view?.settings?.enabled === false} onClick={() => run('start', () => activityAdmin(slug, status === 'ended' ? 'goto' : 'start', status === 'ended' ? { index: 0 } : { durationSec: dur }))}>
                   {status === 'ended' ? 'Re-open' : 'Start activity'}
                 </Action>
               ) : isFiner ? (
@@ -210,7 +211,16 @@ export default function ActivityAdmin({
         </div>
       </Box>
 
+      {view?.settings && (
+        <ActivitySettingsBox
+          view={view}
+          busy={busy === 'settings'}
+          onChange={(patch) => void run('settings', () => activityAdmin(slug, 'settings', { ...patch }))}
+        />
+      )}
+
       {/* ---------------- results ---------------- */}
+      {view?.kind === 'survey' && <SurveyResultsBox view={view} />}
       {view?.quiz && (
         <Box>
           <h2 className="font-serif text-lg">Answers per question</h2>
@@ -341,7 +351,7 @@ export default function ActivityAdmin({
       {view?.admin.cards && (
         <Box>
           <h2 className="font-serif text-lg">
-            {view.kind === 'gap-matrix' ? 'Group analyses' : view.kind === 'design-swap' ? 'Group designs' : view.kind === 'experiment-builder' ? 'Group plans' : view.kind === 'group-form' ? 'Group workflows' : 'Goal cards'} · {view.admin.cards.length}
+            {view.kind === 'gap-matrix' ? 'Group analyses' : view.kind === 'design-swap' ? 'Group designs' : view.kind === 'experiment-builder' ? 'Group plans' : view.kind === 'group-form' ? 'Group workflows' : view.kind === 'card-wall' ? 'Cards from students' : 'Goal cards'} · {view.admin.cards.length}
           </h2>
           {view.admin.cards.length === 0 ? (
             <p className="mt-2 text-sm text-foreground-subtle">No cards yet.</p>
@@ -350,7 +360,7 @@ export default function ActivityAdmin({
               {[...view.admin.cards].reverse().map((c) => (
                 <li key={c.id} className="flex items-start gap-3 py-3 text-sm">
                   <div className={cn('flex-1', c.hidden && 'opacity-50 line-through')}>
-                    <p className="font-semibold">{c.name}</p>
+                    <p className="font-semibold">{c.name || (view.kind === 'card-wall' ? 'No name' : '')}</p>
                     {view.kind === 'gap-matrix' ? (
                       <>
                         <p className="text-foreground-muted">
@@ -367,6 +377,10 @@ export default function ActivityAdmin({
                       </p>
                     ) : view.kind === 'group-form' ? (
                       <p className="text-foreground-muted">{c.values.question}</p>
+                    ) : view.kind === 'card-wall' ? (
+                      Object.entries(c.values).map(([k, v]) => (
+                        <p key={k} className="break-words text-foreground-muted">{v}</p>
+                      ))
                     ) : (
                       <p className="text-foreground-muted">
                         {c.values.area} · {c.values.problem}

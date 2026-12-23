@@ -39,6 +39,25 @@ export interface IcebreakerResponseDoc extends Timestamps {
   hidden: boolean;
 }
 
+/** Set per activity in Classroom Management. */
+export interface ActivitySettings {
+  /** off: phones cannot answer, the slide works without live answers */
+  enabled: boolean;
+  /** live: results move while phones answer · after: shown when time is up */
+  results: 'live' | 'after';
+  /** cards stay hidden until an admin (or an allowed teacher) shows them */
+  approveFirst: boolean;
+  /** teacher may also stop, end, restart the timer and hide cards */
+  teacherControl: boolean;
+}
+
+export const DEFAULT_ACTIVITY_SETTINGS: ActivitySettings = {
+  enabled: true,
+  results: 'live',
+  approveFirst: false,
+  teacherControl: false,
+};
+
 export interface ActivitySessionDoc extends Timestamps {
   _id?: ObjectId;
   slug: string;
@@ -49,6 +68,8 @@ export interface ActivitySessionDoc extends Timestamps {
   windowEndsAt: Date | null;
   /** Item ids whose correct answer has been revealed to everyone. */
   revealed: string[];
+  /** missing = defaults */
+  settings?: Partial<ActivitySettings>;
 }
 
 export interface ActivityParticipantDoc extends Timestamps {
@@ -67,7 +88,32 @@ export interface ActivityResponseDoc extends Timestamps {
   hidden: boolean;
 }
 
+/** Deck settings of one classroom course (Classroom Management). */
+export interface DeckSettings {
+  /** ids of slides that are skipped */
+  hiddenSlides: string[];
+  /** calm: no slide animations (slow projector or shared screen) */
+  motion: 'full' | 'calm';
+  /** planned minutes against the time spent, next to the slide number */
+  slideTimer: boolean;
+  /** students get the PDF once the class is over */
+  studentPdf: boolean;
+}
+
+export const DEFAULT_DECK_SETTINGS: DeckSettings = {
+  hiddenSlides: [],
+  motion: 'full',
+  slideTimer: true,
+  studentPdf: true,
+};
+
+export interface DeckSettingsDoc extends Timestamps, Partial<DeckSettings> {
+  _id?: ObjectId;
+  courseKey: string;
+}
+
 export const LIVE_COLLECTIONS = {
+  deckSettings: 'classroom_live_deck_settings',
   icebreakerSessions: 'classroom_live_icebreaker_sessions',
   icebreakerResponses: 'classroom_live_icebreaker_responses',
   activitySessions: 'classroom_live_activity_sessions',

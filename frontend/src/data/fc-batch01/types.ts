@@ -8,6 +8,7 @@ import type { Class02Slide } from './class-02/slide-types';
 import type { Class03Slide } from './class-03/slide-types';
 import type { Class04Slide } from './class-04/slide-types';
 import type { Class05Slide } from './class-05/slide-types';
+import type { UsaSlide } from '@/data/usa-undergrad/slides';
 
 /** Icon keys understood by components/fc-batch01/slides/primitives/Icon */
 export type FcIconName =
@@ -421,7 +422,8 @@ export type FcSlide =
   | Class02Slide
   | Class03Slide
   | Class04Slide
-  | Class05Slide;
+  | Class05Slide
+  | UsaSlide;
 
 export interface FcDeckMeta {
   slug: string;

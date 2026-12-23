@@ -10,6 +10,7 @@
 //                         open slides; gets the PDF once the class is over.
 
 import {
+  BadRequestException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -25,6 +26,8 @@ import {
 } from '../config/class-classroom.config';
 import { classJwtSecret } from '../config/class.constants';
 import { ClassDatabaseService } from '../database/class-database.service';
+import { LiveStore } from '../classroom-live/live-store';
+import { DEFAULT_DECK_SETTINGS, type DeckSettings } from '../classroom-live/schemas/live.types';
 import { ClassFilesService } from './class-files.service';
 import type { ClassBatch, ClassSessionDoc } from '../types/class-academic.types';
 import type { ClassSessionUser } from '../types/class.types';
@@ -57,6 +60,8 @@ export interface ClassroomCourseView {
   canPresent: boolean;
   batch: { id: string; code: string; name: string } | null;
   classes: ClassroomClass[];
+  /** courses with deck settings only */
+  deck?: DeckSettings;
 }
 
 const isStaff = (role: string) => role === 'admin' || role === 'super_admin';
@@ -73,6 +78,7 @@ export class ClassClassroomService {
     private readonly db: ClassDatabaseService,
     private readonly jwt: JwtService,
     private readonly files: ClassFilesService,
+    private readonly live: LiveStore,
   ) {}
 
   /* ---------------------------------------------------------- data */
@@ -129,6 +135,32 @@ export class ClassClassroomService {
     return end !== null && now.getTime() >= end.getTime();
   }
 
+  /* ------------------------------------------------- deck settings */
+
+  private async deckOf(course: Course): Promise<DeckSettings | undefined> {
+    if (!course.deckSettings) return undefined;
+    const doc = await this.live.deckSettings.findOne({ courseKey: course.key });
+    return {
+      hiddenSlides: doc?.hiddenSlides ?? DEFAULT_DECK_SETTINGS.hiddenSlides,
+      motion: doc?.motion ?? DEFAULT_DECK_SETTINGS.motion,
+      slideTimer: doc?.slideTimer ?? DEFAULT_DECK_SETTINGS.slideTimer,
+      studentPdf: doc?.studentPdf ?? DEFAULT_DECK_SETTINGS.studentPdf,
+    };
+  }
+
+  /** Classroom Management: change the deck settings of a course. */
+  async updateDeck(key: string, patch: Partial<DeckSettings>): Promise<DeckSettings> {
+    const course = this.courseOf(key);
+    if (!course.deckSettings) throw new BadRequestException('This course has no slide settings.');
+    const $set: Partial<DeckSettings> = {};
+    if (patch.hiddenSlides !== undefined) $set.hiddenSlides = [...new Set(patch.hiddenSlides)];
+    if (patch.motion !== undefined) $set.motion = patch.motion;
+    if (patch.slideTimer !== undefined) $set.slideTimer = patch.slideTimer;
+    if (patch.studentPdf !== undefined) $set.studentPdf = patch.studentPdf;
+    await this.live.deckSettings.updateOne({ courseKey: key }, { $set }, { upsert: true });
+    return (await this.deckOf(course))!;
+  }
+
   /* -------------------------------------------------------- access */
 
   async courseView(key: string, user: ClassSessionUser): Promise<ClassroomCourseView> {
@@ -137,9 +169,11 @@ export class ClassClassroomService {
     const me = new ObjectId(user.id);
     const staff = isStaff(user.role);
 
+    const deck = await this.deckOf(course);
+
     if (!batch) {
       if (!staff) throw new NotFoundException('This course is not available yet.');
-      return this.emptyView(course, user);
+      return { ...this.emptyView(course, user), ...(deck ? { deck } : {}) };
     }
 
     const sessions = (await this.sessionsOf(batch)).slice(0, course.classCount);
@@ -173,7 +207,7 @@ export class ClassClassroomService {
       const finished = ClassClassroomService.isFinished(s, now);
       const end = ClassClassroomService.endOf(s);
       const canOpen = staff || (user.role === 'teacher' && teaches(s));
-      const canDownload = staff || (user.role === 'student' && finished);
+      const canDownload = staff || (user.role === 'student' && finished && (deck?.studentPdf ?? true));
 
       return {
         number: i + 1,
@@ -210,6 +244,7 @@ export class ClassClassroomService {
       canPresent: classes.some((c) => c.canOpen),
       batch: { id: batch._id.toHexString(), code: batch.code, name: batch.name },
       classes,
+      ...(deck ? { deck } : {}),
     };
   }
 

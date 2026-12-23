@@ -1,0 +1,96 @@
+/* src/app/classroom/undergraduate-usa/workshop/usa-classroom.css
+   Look of the "Undergraduate Study in the USA" classroom: the colours of the
+   workshop page (navy, blush) with one bright sun yellow for what matters. */
+
+/* Deck controls, phone pages and course page use the shared classroom tokens. */
+.ru-classroom.ru-usa {
+  --background: 243 247 251;
+  --surface: 255 255 255;
+  --surface-muted: 228 236 245;
+  --border: 209 221 234;
+  --foreground: 29 48 72;
+  --foreground-muted: 78 98 121;
+  --foreground-subtle: 97 116 138;
+  --accent: 43 93 143;
+  --accent-hover: 33 74 116;
+  --accent-soft: 226 237 248;
+  --highlight: 168 74 53;
+  --font-sans: var(--font-usa-body), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-usa-display), ui-sans-serif, system-ui, sans-serif;
+  font-feature-settings: normal;
+}
+.ru-classroom.ru-usa.dark {
+  --background: 16 28 44;
+  --surface: 26 42 63;
+  --surface-muted: 12 21 34;
+  --border: 55 77 104;
+  --foreground: 236 242 249;
+  --foreground-muted: 178 195 214;
+  --foreground-subtle: 146 166 189;
+  --accent: 140 188 235;
+  --accent-hover: 174 209 244;
+  --accent-soft: 34 58 87;
+  --highlight: 243 200 187;
+}
+.ru-classroom.ru-usa :is(h1, h2, h3, h4) {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* ---------------- Slide stage ---------------- */
+.usa-stage {
+  --u-bg: #f3f7fb;
+  --u-card: #ffffff;
+  --u-soft: #dfeaf6;
+  --u-ink: #1d3048;
+  --u-mute: #4a6079;
+  --u-line: #bccfe2;
+  --u-rust: #a84a35;
+  --u-blush: #f3c8bb;
+  --u-sun: #ffc145;
+  --u-blue: #2b5d8f;
+  --u-green: #1f7a57;
+  --u-navy: #1d3048;
+
+  background: var(--u-bg);
+  color: var(--u-ink);
+}
+.usa-stage[data-tone='night'],
+.dark .usa-stage {
+  --u-bg: #1d3048;
+  --u-card: #283f5b;
+  --u-soft: #2c4563;
+  --u-ink: #f5f9fd;
+  --u-mute: #c0cfdf;
+  --u-line: #4b6685;
+  --u-rust: #f3c8bb;
+  --u-blue: #9cc5ec;
+  --u-green: #7fd6b1;
+  --u-navy: #132235;
+}
+.usa-stage h2,
+.usa-stage .u-display {
+  font-family: var(--font-usa-display), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.usa-stage a,
+.usa-stage button {
+  cursor: pointer;
+}
+.usa-stage button:disabled {
+  cursor: default;
+}
+.usa-stage :focus-visible {
+  outline: 3px solid var(--u-sun);
+  outline-offset: 3px;
+}
+
+@keyframes usa-caret {
+  50% {
+    opacity: 0;
+  }
+}
+.usa-caret {
+  animation: usa-caret 1s steps(1) infinite;
+}

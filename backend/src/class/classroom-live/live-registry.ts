@@ -9,6 +9,9 @@
 // own answers and its own live state:
 //     fc-batch01-class02-activity1  →  rfc2026-b02-class02-activity1
 //
+// A course with its own content (the Undergraduate USA workshop) lists its
+// activities in `activities` instead.
+//
 // Batch-01 itself still runs on the old classroom-backend until its course
 // ends; it is not listed here.
 
@@ -16,6 +19,7 @@ import {
   FC_BATCH01_ACTIVITIES,
   type ActivityDefinition,
 } from './activities/activities.definition';
+import { USA_UNDERGRAD_ACTIVITIES, USA_UNDERGRAD_PREFIX } from './activities/definitions/usa-undergrad.activities';
 import {
   FC_BATCH01_ICEBREAKERS,
   type IcebreakerDefinition,
@@ -32,6 +36,8 @@ export interface LiveBatch {
   classOf(rest: string): string | null;
   /** Title changes for this batch, by the slug without prefix. */
   titles?: Record<string, string>;
+  /** Own activities, full slugs (default: the Batch-01 content). */
+  activities?: ActivityDefinition[];
 }
 
 const pad = (n: string) => n.padStart(2, '0');
@@ -54,6 +60,13 @@ export const LIVE_BATCHES: LiveBatch[] = [
     titles: {
       'class01-activity2': 'Part 2 Ice-breaker · FINER Check',
     },
+  },
+  {
+    // Workshop: Undergraduate Study in the USA (one live session).
+    prefix: USA_UNDERGRAD_PREFIX,
+    courseKey: 'usa-undergrad-workshop',
+    classOf: () => 'class-01',
+    activities: USA_UNDERGRAD_ACTIVITIES,
   },
 ];
 
@@ -79,11 +92,14 @@ function rename<T extends { slug: string; title: string }>(def: T, batch: LiveBa
 }
 
 export const LIVE_ACTIVITIES: ActivityDefinition[] = LIVE_BATCHES.flatMap((batch) =>
+  batch.activities ??
   FC_BATCH01_ACTIVITIES.map((def) => rename(def, batch, def.slug.slice(CONTENT_PREFIX.length))),
 );
 
 export const LIVE_ICEBREAKERS: IcebreakerDefinition[] = LIVE_BATCHES.flatMap((batch) =>
-  FC_BATCH01_ICEBREAKERS.map((def) => rename(def, batch, def.slug.slice(CONTENT_PREFIX.length))),
+  batch.activities
+    ? []
+    : FC_BATCH01_ICEBREAKERS.map((def) => rename(def, batch, def.slug.slice(CONTENT_PREFIX.length))),
 );
 
 const activityBySlug = new Map(LIVE_ACTIVITIES.map((d) => [d.slug, d]));

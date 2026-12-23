@@ -2,16 +2,19 @@
 //
 //   GET  /api/class/classroom/courses         courses for the Classroom menu
 //   GET  /api/class/classroom/manage          (admin) courses / batches for Classroom Management
+//   PATCH /api/class/classroom/:course/deck   (admin) slide settings of a course
 //   GET  /api/class/classroom/:course         classes + access of this user
 //   GET  /api/class/classroom/authz           (classroom backend) who may present
 //   POST /api/class/classroom/keep-alive      class day: keep the login alive
 
 import {
+  Body,
   Controller,
   Get,
   HttpCode,
   HttpStatus,
   Param,
+  Patch,
   Post,
   Req,
   Res,
@@ -22,6 +25,7 @@ import type { Request, Response } from 'express';
 import { ClassAuthGuard } from '../auth/class-auth.guard';
 import { ClassRoles } from '../auth/class-roles.decorator';
 import { CLASS_COOKIE } from '../config/class.constants';
+import { DeckSettingsDto } from '../classroom-live/dto/deck-settings.dto';
 import { ClassClassroomService } from '../services/class-classroom.service';
 import type { ClassSessionUser } from '../types/class.types';
 
@@ -66,6 +70,12 @@ export class ClassClassroomController {
       maxAge: renewed.expiresAt.getTime() - Date.now(),
     });
     return { extended: true, until: renewed.expiresAt.toISOString() };
+  }
+
+  @Patch(':course/deck')
+  @ClassRoles('admin', 'super_admin')
+  deck(@Param('course') course: string, @Body() dto: DeckSettingsDto) {
+    return this.classroom.updateDeck(course, dto);
   }
 
   @Get(':course')

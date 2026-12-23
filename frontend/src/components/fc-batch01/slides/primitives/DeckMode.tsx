@@ -10,6 +10,10 @@ interface DeckModeValue {
   meta: FcDeckMeta;
   index: number;
   total: number;
+  /** no slide animations (deck setting) */
+  calm?: boolean;
+  /** admin: every live control, not only the teacher's */
+  isAdmin?: boolean;
 }
 
 const DeckModeContext = createContext<DeckModeValue | null>(null);
