@@ -36,9 +36,18 @@ export default function StudentHome() {
   }, []);
 
   useEffect(() => {
+    // Loading the programs also adds the student to the batches they just
+    // registered for, so the course list is read again afterwards.
     getMyPrograms()
-      .then(setMy)
-      .catch(() => setMy(null));
+      .then(async (data) => {
+        setMy(data);
+
+        if (data.programs.some((p) => p.batches.some((b) => b.enrollment))) {
+          setCourses(await getMyCourses());
+          setError('');
+        }
+      })
+      .catch(() => undefined);
   }, []);
 
   // Next class + countdown; refreshed every 30 seconds so the link appears on time.

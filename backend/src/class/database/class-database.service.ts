@@ -296,6 +296,11 @@ export class ClassDatabaseService implements OnModuleInit {
     return this.batchDb.getDb().collection('batch_02_registrations');
   }
 
+  // Confirmed Undergraduate Study in the USA seats (program workshop-02).
+  usaUndergradRegistrations(): Collection<any> {
+    return this.batchDb.getDb().collection('usa_undergrad_registrations');
+  }
+
   private async ensureIndexes(): Promise<void> {
     const users = this.users();
 

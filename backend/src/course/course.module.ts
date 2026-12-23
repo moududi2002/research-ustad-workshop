@@ -17,6 +17,7 @@ import { CourseAdminGateway } from './course-admin.gateway';
 // New independent Batch-01 module.
 import { Batch01Module } from './batch-01/batch-01.module';
 import { Batch02Module } from './batch-02/batch-02.module';
+import { UsaUndergradModule } from './usa-undergrad/usa-undergrad.module';
 
 @Module({
   imports: [
@@ -26,11 +27,13 @@ import { Batch02Module } from './batch-02/batch-02.module';
     // Research Foundation Course - Batch 01.
     Batch01Module,
     Batch02Module,
+    // Workshop-02: Undergraduate Study in the USA.
+    UsaUndergradModule,
   ],
 
   controllers: [
     CourseController,
-    // Single internal IPN address for Course-01, Batch-01 and Batch-02.
+    // Single internal IPN address for Course-01, Batch-01, Batch-02 and Workshop-02.
     IpnDispatchController,
   ],
 

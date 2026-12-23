@@ -27,6 +27,12 @@ export const PROGRAMS = [
     shortTitle: 'Batch-02',
     kind: 'course',
   },
+  {
+    key: 'workshop-02',
+    title: 'Undergraduate Study in the USA',
+    shortTitle: 'Workshop-02',
+    kind: 'workshop',
+  },
 ] as const;
 
 export type ProgramKey = (typeof PROGRAMS)[number]['key'];

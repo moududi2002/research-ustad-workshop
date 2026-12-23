@@ -14,6 +14,7 @@ import {
 } from '@nestjs/common';
 import { ObjectId } from 'mongodb';
 
+import { UsaUndergradConfirmationService } from '../../course/usa-undergrad/services/usa-undergrad-confirmation.service';
 import { PROGRAMS, programOf } from '../config/class-programs.config';
 import { ClassDatabaseService } from '../database/class-database.service';
 import { CreateProgramBatchDto } from '../dto/class-programs.dto';
@@ -54,6 +55,7 @@ export class ClassProgramsService implements OnModuleInit, OnModuleDestroy {
     private readonly enrollments: ClassEnrollmentsService,
     private readonly courses: ClassCoursesService,
     private readonly audit: ClassAuditService,
+    private readonly usaUndergrad: UsaUndergradConfirmationService,
   ) {}
 
   /* -------------------------------------------------------- automation */
@@ -62,6 +64,10 @@ export class ClassProgramsService implements OnModuleInit, OnModuleDestroy {
   // to a program pick up everyone who registered. CLASS_PROGRAM_SYNC_MINUTES=0
   // turns the timer off (the admin "Sync" buttons still work).
   onModuleInit(): void {
+    this.usaUndergrad.onConfirmed((email) =>
+      this.registrationConfirmed('workshop-02', email),
+    );
+
     const minutes = Number(process.env.CLASS_PROGRAM_SYNC_MINUTES ?? 10);
 
     if (!(minutes > 0)) return;
@@ -396,6 +402,31 @@ export class ClassProgramsService implements OnModuleInit, OnModuleDestroy {
         }`,
       );
     }
+  }
+
+  // A payment was just confirmed: give the person their Student ID and, if
+  // they already have an LMS account, put them in the program's batch now.
+  async registrationConfirmed(
+    programKey: string,
+    email: string,
+  ): Promise<void> {
+    await this.registry.sync();
+
+    let record = await this.registry.findByEmail(email);
+
+    // sync() may have joined a run that started before this confirmation.
+    if (!record?.programs.some((p) => p.key === programKey)) {
+      await this.registry.sync();
+      record = await this.registry.findByEmail(email);
+    }
+
+    if (!record) return;
+
+    const user = await this.db
+      .users()
+      .findOne({ emailNormalized: record.emailNormalized, role: 'student' });
+
+    if (user) await this.reconcileUser(user._id);
   }
 
   // An admin deleted someone's registration: forget the program and take the

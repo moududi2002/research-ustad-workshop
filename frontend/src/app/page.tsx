@@ -94,7 +94,7 @@ const programs: Program[] = [
     href: USA_WORKSHOP_PATH,
     featured: true,
     available: true,
-    badge: '50% OFF · Coming Soon',
+    badge: '50% OFF · Workshop',
     lessons: '1 Live Session · 2 Hours 30 Mins',
     price: { now: USA_WORKSHOP.price, was: USA_WORKSHOP.regularPrice },
   },

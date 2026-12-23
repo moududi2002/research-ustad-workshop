@@ -213,13 +213,25 @@ function ParticipantDialog({
             <Detail label="Email" value={p.email} />
             <Detail label="WhatsApp" value={p.whatsapp} />
             <Detail label="Academic status" value={p.academicStatus} />
-            <Detail label="University" value={p.universityName} />
-            <Detail label="Department" value={p.department} />
-            <Detail label="Research level" value={p.researchLevel} />
-            <Detail
-              label="Higher study"
-              value={p.higherStudyInterest === 'Yes' ? `Yes · ${p.preferredCountry || 'any country'}` : p.higherStudyInterest}
-            />
+            <Detail label={p.targetIntake ? 'Institution' : 'University'} value={p.universityName} />
+            <Detail label={p.targetIntake ? 'Study group' : 'Department'} value={p.department} />
+            {p.targetIntake ? (
+              <>
+                <Detail label="Target intake" value={p.targetIntake} />
+                <Detail label="Intended major" value={p.intendedMajor} />
+                <Detail label="IELTS / TOEFL" value={p.englishTestStatus} />
+                <Detail label="SAT / ACT" value={p.satStatus} />
+                <Detail label="Question for the Q&A" value={p.question} />
+              </>
+            ) : (
+              <>
+                <Detail label="Research level" value={p.researchLevel} />
+                <Detail
+                  label="Higher study"
+                  value={p.higherStudyInterest === 'Yes' ? `Yes · ${p.preferredCountry || 'any country'}` : p.higherStudyInterest}
+                />
+              </>
+            )}
             <Detail label="Heard about us" value={p.registrationSource} />
             <Detail label="Amount" value={`${taka(p.amount)}${p.originalAmount > p.amount ? ` (of ${taka(p.originalAmount)})` : ''}`} />
             <Detail label="Coupon" value={p.couponCode} />
@@ -413,8 +425,11 @@ export default function ParticipantsPanel({ batch }: { batch: ManagedBatch }) {
         next += 1;
       }
 
+      // Workshop-02 (USA) asks its own questions.
+      const usa = rows.some((r) => r.targetIntake);
+
       downloadCsv(`${batch.name}-participants.csv`, [
-        ['Registration ID', 'Name', 'Email', 'WhatsApp', 'University', 'Department', 'Academic status', 'Status', 'Amount', 'Coupon', 'Transaction ID', 'Payment method', 'Registered', 'Paid', 'Confirmed', 'Environment'],
+        ['Registration ID', 'Name', 'Email', 'WhatsApp', 'University', 'Department', 'Academic status', 'Status', 'Amount', 'Coupon', 'Transaction ID', 'Payment method', 'Registered', 'Paid', 'Confirmed', 'Environment', ...(usa ? ['Target intake', 'Intended major', 'IELTS / TOEFL', 'SAT / ACT', 'Question'] : [])],
         ...rows.map((r) => [
           r.registrationId,
           r.fullName,
@@ -432,6 +447,9 @@ export default function ParticipantsPanel({ batch }: { batch: ManagedBatch }) {
           r.paidAt ? formatDhaka(r.paidAt) : '',
           r.confirmedAt ? formatDhaka(r.confirmedAt) : '',
           r.environment ?? '',
+          ...(usa
+            ? [r.targetIntake ?? '', r.intendedMajor ?? '', r.englishTestStatus ?? '', r.satStatus ?? '', r.question ?? '']
+            : []),
         ]),
       ]);
     } catch (err) {

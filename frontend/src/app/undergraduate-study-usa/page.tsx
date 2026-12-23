@@ -1,14 +1,13 @@
 // frontend/src/app/undergraduate-study-usa/page.tsx
 //
 // Workshop: Undergraduate Study in the USA — From Admission to Scholarship.
-// Front end only: the register button is shown but registration is not open.
+// Fees, dates and open / closed come from LMS Batch Management (RegisterCta).
 
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
   FiAlertCircle,
-  FiArrowRight,
   FiAward,
   FiBookOpen,
   FiCheckCircle,
@@ -27,6 +26,7 @@ import Footer from '@/components/Footer';
 import Reveal from '@/components/course-module/Reveal';
 import BoardingRoute from '@/components/usa-workshop/BoardingRoute';
 import FaqList from '@/components/usa-workshop/FaqList';
+import { RegisterButton, RegistrationNote, SessionDate, WorkshopSettings } from '@/components/usa-workshop/RegisterCta';
 import ModuleRoute from '@/components/usa-workshop/ModuleRoute';
 import {
   USA_AUDIENCE,
@@ -57,24 +57,6 @@ const TAKEAWAY_ICONS = [FiMap, FiCompass, FiClipboard, FiAward];
 
 const discount = Math.round((1 - USA_WORKSHOP.price / USA_WORKSHOP.regularPrice) * 100);
 
-// Registration is not open yet: a button that looks right but does nothing.
-function RegisterButton({ className = '', light = false }: { className?: string; light?: boolean }) {
-  return (
-    <button
-      type="button"
-      disabled
-      aria-disabled="true"
-      title="Registration opens soon"
-      className={`inline-flex cursor-not-allowed items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm font-bold ${
-        light ? 'bg-[#C99589] text-[#263D55]' : 'bg-[#3A5A78] text-white'
-      } ${className}`}
-    >
-      Register Now
-      <FiArrowRight className="h-4 w-4" aria-hidden="true" />
-    </button>
-  );
-}
-
 function Price({ dark = false }: { dark?: boolean }) {
   return (
     <div className="flex flex-wrap items-end gap-3">
@@ -97,7 +79,7 @@ function SectionHeading({ eyebrow, title, children }: { eyebrow: string; title: 
 
 export default function UsaUndergradWorkshopPage() {
   return (
-    <>
+    <WorkshopSettings>
       <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 text-[#263D55] backdrop-blur">
         <div className="container-custom flex h-20 items-center justify-between">
           <Link href="/" className="flex items-center gap-3">
@@ -146,7 +128,7 @@ export default function UsaUndergradWorkshopPage() {
                     See the modules
                   </a>
                 </div>
-                <p className="mt-4 text-sm text-slate-300">Registration opens soon.</p>
+                <RegistrationNote className="mt-4 text-sm text-slate-300" />
               </Reveal>
             </div>
 
@@ -181,7 +163,8 @@ export default function UsaUndergradWorkshopPage() {
                       </li>
                     ))}
                   </ul>
-                  <RegisterButton className="mt-6 w-full" />
+                  <SessionDate />
+                  <RegisterButton className="mt-5 w-full" />
                 </div>
               </div>
             </Reveal>
@@ -331,7 +314,7 @@ export default function UsaUndergradWorkshopPage() {
               </div>
               <div className="flex flex-col items-start gap-2">
                 <RegisterButton light className="px-8!" />
-                <span className="text-sm text-slate-300">Registration opens soon.</span>
+                <RegistrationNote className="text-sm text-slate-300" />
               </div>
             </div>
           </Reveal>
@@ -339,6 +322,6 @@ export default function UsaUndergradWorkshopPage() {
       </main>
 
       <Footer />
-    </>
+    </WorkshopSettings>
   );
 }

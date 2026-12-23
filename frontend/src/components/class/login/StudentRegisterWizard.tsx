@@ -62,6 +62,13 @@ export default function StudentRegisterWizard() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  // Links in the confirmation page and email carry the ID: ?id=RU-WS02-0001
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('id')?.trim().toUpperCase();
+
+    if (id && /^[A-Z0-9-]{4,40}$/.test(id)) setStudentId(id);
+  }, []);
+
   // Resend countdown.
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -194,7 +201,7 @@ export default function StudentRegisterWizard() {
           </h2>
           <p className="mt-2 text-sm leading-6 text-slate-500">
             Enter your Student ID (for example RU-2412-0001). The ID from your
-            registration email (RU-WS01-… or RU-RFC01-…) works too.
+            registration email (RU-WS02-… or RU-RFC01-…) works too.
           </p>
 
           <form onSubmit={onLookup} className="mt-6 space-y-5">

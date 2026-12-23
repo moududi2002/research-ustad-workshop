@@ -22,9 +22,10 @@ export type BatchSettings = {
   };
   dates: {
     registrationOpensAt?: string | null;
-    earlyBirdEndsAt: string;
-    registrationClosesAt: string;
-    courseStartAt: string;
+    // null = not announced yet (Workshop-02).
+    earlyBirdEndsAt: string | null;
+    registrationClosesAt: string | null;
+    courseStartAt: string | null;
   };
   registration: {
     isOpen: boolean;
@@ -128,7 +129,7 @@ export function useCountdown(target?: string | null) {
   };
 }
 
-function Countdown({ target, tone }: { target: string; tone: 'light' | 'dark' }) {
+function Countdown({ target, tone }: { target: string | null; tone: 'light' | 'dark' }) {
   const left = useCountdown(target);
 
   if (!left) return null;
@@ -214,7 +215,7 @@ export function RegistrationStatusBanner({
       <p className="flex items-center gap-2 font-bold">
         <FiZap aria-hidden="true" />
         {earlyBird
-          ? `Early Bird fee ${money(pricing.currentFee)} ends ${dhakaDate(dates.earlyBirdEndsAt, true)}`
+          ? `Early Bird fee ${money(pricing.currentFee)}${dates.earlyBirdEndsAt ? ` ends ${dhakaDate(dates.earlyBirdEndsAt, true)}` : ''}`
           : `Registration closes ${dhakaDate(dates.registrationClosesAt, true)}`}
       </p>
       <Countdown target={earlyBird ? dates.earlyBirdEndsAt : dates.registrationClosesAt} tone={tone} />

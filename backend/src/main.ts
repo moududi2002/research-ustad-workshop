@@ -90,6 +90,7 @@ async function bootstrap() {
 
   app.use('/api/course/batch-01', batchCookieAuth('ru_batch01_access'));
   app.use('/api/course/batch-02', batchCookieAuth('ru_batch02_access'));
+  app.use('/api/course/usa-undergrad', batchCookieAuth('ru_usa_undergrad_access'));
 
 
   app.enableCors({

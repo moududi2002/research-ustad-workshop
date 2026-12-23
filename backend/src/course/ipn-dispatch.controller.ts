@@ -5,7 +5,7 @@
 // The Main Backend forwards every invoice it does not own to ONE URL
 // (WORKSHOP_IPN_FORWARD_URL). This endpoint checks the HMAC once and hands
 // the notification to the handler that owns the invoice: Course-01,
-// Batch-01 or Batch-02. Each handler still verifies the payment with
+// Batch-01, Batch-02 or Workshop-02 (USA). Each handler still verifies the payment with
 // PayStation itself; nothing here trusts the IPN body.
 
 import {
@@ -21,6 +21,7 @@ import {
 import { CourseService } from './course.service';
 import { Batch01PaymentService } from './batch-01/services/batch-01-payment.service';
 import { Batch02PaymentService } from './batch-02/services/batch-02-payment.service';
+import { UsaUndergradPaymentService } from './usa-undergrad/services/usa-undergrad-payment.service';
 import { verifySharedIpn } from './shared-ipn-auth';
 
 @Controller('course')
@@ -29,6 +30,7 @@ export class IpnDispatchController {
     private readonly course: CourseService,
     private readonly batch01: Batch01PaymentService,
     private readonly batch02: Batch02PaymentService,
+    private readonly usaUndergrad: UsaUndergradPaymentService,
   ) {}
 
   @Post('ipn-dispatch')
@@ -47,6 +49,7 @@ export class IpnDispatchController {
       () => this.course.handleIpn(body),
       () => this.batch01.handleIpn(body),
       () => this.batch02.handleIpn(body),
+      () => this.usaUndergrad.handleIpn(body),
     ];
 
     for (const handle of handlers) {

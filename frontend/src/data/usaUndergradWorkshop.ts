@@ -12,8 +12,6 @@ export const USA_WORKSHOP = {
     'A practical 2-hour workshop for students planning to pursue an undergraduate degree in the USA. Learn how to find the right universities, explore scholarship opportunities, prepare your applications, and understand the F-1 student visa process.',
   regularPrice: 299,
   price: 149,
-  // Registration is not open yet: the button is shown but does nothing.
-  registrationOpen: false,
 };
 
 export const USA_FACTS = [
@@ -147,6 +145,6 @@ export const USA_FAQ = [
   },
   {
     q: 'Will the session be recorded?',
-    a: 'Details about recordings and resources will be shared when registration opens.',
+    a: 'Details about recordings and resources will be shared in your student portal.',
   },
 ];

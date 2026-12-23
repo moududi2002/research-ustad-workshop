@@ -39,9 +39,10 @@ export interface BatchSettings {
   };
   dates: {
     registrationOpensAt?: string | null;
-    earlyBirdEndsAt: string;
-    registrationClosesAt: string;
-    courseStartAt: string;
+    // null = not announced yet.
+    earlyBirdEndsAt: string | null;
+    registrationClosesAt: string | null;
+    courseStartAt: string | null;
   };
   registration: {
     isOpen: boolean;
@@ -89,6 +90,12 @@ export interface Participant {
   researchLevel?: string;
   higherStudyInterest?: string;
   preferredCountry?: string;
+  // Workshop-02 (Undergraduate Study in the USA) only.
+  targetIntake?: string;
+  intendedMajor?: string;
+  englishTestStatus?: string;
+  satStatus?: string;
+  question?: string;
   registrationSource?: string;
   status: RegistrationStatus;
   amount: number;

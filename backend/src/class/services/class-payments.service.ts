@@ -26,6 +26,10 @@ import {
   BATCH_02_COURSE_ID,
   BATCH_02_DEFAULTS,
 } from '../../course/batch-02/config/batch-02.defaults';
+import {
+  USA_UNDERGRAD_COURSE_ID,
+  USA_UNDERGRAD_DEFAULTS,
+} from '../../course/usa-undergrad/config/usa-undergrad.defaults';
 import { ClassDatabaseService } from '../database/class-database.service';
 import {
   PaymentEnvironment,
@@ -67,6 +71,7 @@ const money = (value: unknown) => {
 export const PAYMENT_BATCHES = [
   { key: 'batch-01', courseName: BATCH_01_DEFAULTS.courseName, batchName: BATCH_01_DEFAULTS.batchName },
   { key: 'batch-02', courseName: BATCH_02_DEFAULTS.courseName, batchName: BATCH_02_DEFAULTS.batchName },
+  { key: 'workshop-02', courseName: USA_UNDERGRAD_DEFAULTS.courseName, batchName: USA_UNDERGRAD_DEFAULTS.batchName },
 ] as const;
 
 interface PaymentSource {
@@ -102,6 +107,13 @@ export class ClassPaymentsService {
         defaults: BATCH_02_DEFAULTS,
         link: 'email',
         collection: () => this.db.batch02Registrations(),
+      },
+      {
+        key: 'workshop-02',
+        courseId: USA_UNDERGRAD_COURSE_ID,
+        defaults: USA_UNDERGRAD_DEFAULTS,
+        link: 'email',
+        collection: () => this.db.usaUndergradRegistrations(),
       },
     ];
   }
