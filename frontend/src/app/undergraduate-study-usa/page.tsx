@@ -56,6 +56,10 @@ const DEMO_ICONS = [FiSearch, FiDollarSign, FiMonitor, FiFileText, FiClipboard, 
 const AUDIENCE_ICONS = [FiBookOpen, FiRepeat, FiAward, FiGlobe];
 const TAKEAWAY_ICONS = [FiMap, FiCompass, FiClipboard, FiAward];
 
+// The last word of the title shares its line with the flag.
+const titleStart = USA_WORKSHOP.title.split(' ').slice(0, -1).join(' ');
+const titleEnd = USA_WORKSHOP.title.split(' ').slice(-1)[0];
+
 const discount = Math.round((1 - USA_WORKSHOP.price / USA_WORKSHOP.regularPrice) * 100);
 
 function Price({ dark = false }: { dark?: boolean }) {
@@ -115,7 +119,19 @@ export default function UsaUndergradWorkshopPage() {
               </Reveal>
               <Reveal delay={100}>
                 <h1 className="mt-6 font-display text-4xl font-extrabold leading-[1.1] sm:text-5xl lg:text-6xl">
-                  {USA_WORKSHOP.title}
+                  {titleStart}{' '}
+                  <span className="whitespace-nowrap">
+                    {titleEnd}
+                    {/* A picture of the flag emoji: Windows shows the emoji itself as "US". */}
+                    <Image
+                      src="/images/usa-workshop/us-flag.svg"
+                      alt=""
+                      width={100}
+                      height={80}
+                      priority
+                      className="ml-[0.22em] inline-block h-auto w-[1.15em] align-[-0.16em]"
+                    />
+                  </span>
                   <span className="mt-3 block text-2xl font-bold text-[#F0C9BE] sm:text-3xl">{USA_WORKSHOP.subtitle}</span>
                 </h1>
               </Reveal>

@@ -6,7 +6,6 @@ import Image from 'next/image';
 import { PiCheckFatFill } from 'react-icons/pi';
 import type { UsaSlide } from '@/data/usa-undergrad/slides';
 import { Draw, EASE, FlyingPlane, In, Stage, Takeaway, useStill } from '../kit';
-import UsaFlag from '../UsaFlag';
 import UsaIcon from '../UsaIcon';
 import { USA_LAND, USA_STATE_LINES } from '../usa-map';
 
@@ -50,10 +49,10 @@ export function Cover({ slide }: S<'cover'>) {
         <In from="left">
           <h2 className="text-[84px] font-extrabold! leading-[0.98]">
             {words.join(' ')}{' '}
-            <span className="inline-flex items-center gap-7 whitespace-nowrap">
+            <span className="inline-flex items-center gap-5 whitespace-nowrap">
               {last}
-              {/* Sized by width: the classroom CSS sets height: auto on every svg, so a height with w-auto collapses to 0. */}
-              <UsaFlag className="w-[144px] shrink-0 drop-shadow-[0_10px_18px_rgba(6,14,26,0.55)]" />
+              {/* A picture of the flag emoji: Windows shows the emoji itself as "US". */}
+              <Image src="/images/usa-workshop/us-flag.svg" alt="" width={100} height={80} priority className="w-[100px] shrink-0" />
             </span>
           </h2>
         </In>
