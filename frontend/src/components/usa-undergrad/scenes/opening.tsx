@@ -52,7 +52,8 @@ export function Cover({ slide }: S<'cover'>) {
             {words.join(' ')}{' '}
             <span className="inline-flex items-center gap-7 whitespace-nowrap">
               {last}
-              <UsaFlag className="h-[84px] w-auto drop-shadow-[0_10px_18px_rgba(6,14,26,0.55)]" />
+              {/* Sized by width: the classroom CSS sets height: auto on every svg, so a height with w-auto collapses to 0. */}
+              <UsaFlag className="w-[144px] shrink-0 drop-shadow-[0_10px_18px_rgba(6,14,26,0.55)]" />
             </span>
           </h2>
         </In>
