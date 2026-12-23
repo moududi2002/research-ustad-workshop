@@ -2,17 +2,15 @@
 
 'use client';
 
-import Link from 'next/link';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
-import { FiArrowRight, FiLock, FiMail } from 'react-icons/fi';
+import { FiChevronDown, FiMail } from 'react-icons/fi';
 
 import Footer from '@/components/Footer';
 import PayFooter from '@/components/PayFooter';
 
 import {
-  FlowCard,
   FlowHeader,
   FlowHero,
 } from '@/components/batch-flow/BatchFlow';
@@ -21,84 +19,21 @@ import {
   useBatchSettings,
 } from '@/components/batch-flow/RegistrationWindow';
 import BoardingPassSummary from '@/components/usa-workshop/BoardingPassSummary';
+import RegistrationJourney from '@/components/usa-workshop/registration/RegistrationJourney';
 import {
-  USA_API,
-  USA_ENGLISH_STATUSES,
-  USA_GROUPS,
-  USA_INTAKES,
-  USA_SAT_STATUSES,
-  USA_SOURCES,
-  USA_STATUSES,
-} from '@/data/usaUndergradRegistration';
+  EMPTY_FORM,
+  type FormKey,
+  type RegistrationForm,
+} from '@/components/usa-workshop/registration/formRules';
+import { USA_API } from '@/data/usaUndergradRegistration';
 import { USA_WORKSHOP_PATH } from '@/data/usaUndergradWorkshop';
 
 const BASE = USA_WORKSHOP_PATH;
 
-function Field({
-  label,
-  hint,
-  children,
-}: {
-  label: string;
-  hint?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <label className="block">
-      <span className="mb-2 block text-sm font-semibold text-slate-700">
-        {label}
-      </span>
-      {children}
-      {hint && (
-        <span className="mt-1.5 block text-xs leading-5 text-slate-500">
-          {hint}
-        </span>
-      )}
-    </label>
-  );
-}
+// Answers survive a refresh, in this browser tab only.
+const DRAFT_KEY = 'usa-workshop-registration-draft';
 
-// One answer from a short list, as large tap targets (most visitors are on a phone).
-function Choices({
-  legend,
-  name,
-  options,
-  value,
-  onChange,
-}: {
-  legend: string;
-  name: string;
-  options: string[];
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <fieldset>
-      <legend className="mb-2.5 text-sm font-semibold text-slate-700">{legend}</legend>
-      <div className="flex flex-wrap gap-2">
-        {options.map((option) => (
-          <label
-            key={option}
-            className="cursor-pointer rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-700 transition hover:border-[#3A5A78]/50 has-checked:border-[#263D55] has-checked:bg-[#263D55] has-checked:text-white has-focus-visible:ring-4 has-focus-visible:ring-[#3A5A78]/25"
-          >
-            <input
-              required
-              type="radio"
-              name={name}
-              value={option}
-              checked={value === option}
-              onChange={() => onChange(option)}
-              className="sr-only"
-            />
-            {option}
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
-
-const inputClass = 'w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-hidden transition placeholder:text-slate-400 focus:border-[#3A5A78] focus:ring-4 focus:ring-[#3A5A78]/10';
+const inputClass = 'w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-base text-slate-900 outline-hidden transition placeholder:text-slate-400 focus:border-[#3A5A78] focus:ring-4 focus:ring-[#3A5A78]/10';
 
 
 export default function UsaWorkshopRegistrationPage() {
@@ -116,28 +51,35 @@ export default function UsaWorkshopRegistrationPage() {
     text: string;
   } | null>(null);
 
-  const [form, setForm] = useState({
-    fullName: '',
-    email: '',
-    whatsapp: '',
-    academicStatus: '',
-    universityName: '',
-    department: '',
-    targetIntake: '',
-    intendedMajor: '',
-    englishTestStatus: '',
-    satStatus: '',
-    question: '',
-    registrationSource: '',
-    consent: false,
-  });
+  const [form, setForm] = useState<RegistrationForm>(EMPTY_FORM);
+  const [draftLoaded, setDraftLoaded] = useState(false);
+  const [resumeOpen, setResumeOpen] = useState(false);
+
+  useEffect(() => {
+    try {
+      const draft = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || 'null');
+      if (draft) setForm({ ...EMPTY_FORM, ...draft, consent: false });
+    } catch {
+      // No storage or an unreadable draft: start with an empty form.
+    }
+    setDraftLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (!draftLoaded) return;
+    try {
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify(form));
+    } catch {
+      // Storage is optional.
+    }
+  }, [form, draftLoaded]);
 
   useEffect(() => {
     if (settingsFailed) toast.error('Unable to load workshop information');
   }, [settingsFailed]);
 
   function update(
-    key: keyof typeof form,
+    key: FormKey,
     value: string | boolean,
   ) {
     setForm((previous) => ({
@@ -147,6 +89,7 @@ export default function UsaWorkshopRegistrationPage() {
   }
 
   function showResumeSection() {
+    setResumeOpen(true);
     window.setTimeout(() => {
       document
         .getElementById('resume-section')
@@ -266,14 +209,7 @@ export default function UsaWorkshopRegistrationPage() {
     }
   }
 
-  async function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    if (!form.consent) {
-      toast.error('Please accept the registration declaration');
-      return;
-    }
-
+  async function submitRegistration() {
     setLoading(true);
 
     try {
@@ -307,6 +243,7 @@ export default function UsaWorkshopRegistrationPage() {
         );
       }
 
+      sessionStorage.removeItem(DRAFT_KEY);
       toast.success('Registration information saved');
       router.push(`${BASE}/checkout`);
     } catch (error) {
@@ -464,15 +401,30 @@ export default function UsaWorkshopRegistrationPage() {
 
             <section
               id="resume-section"
-              className="rounded-2xl border border-slate-200 border-l-4 border-l-[#C99589] bg-white p-6 shadow-soft sm:p-7">
-              <h2 className="font-display text-lg font-bold text-[#263D55]">
-                Already registered?
+              className="rounded-2xl border border-slate-200 bg-white">
+              <h2>
+                <button
+                  type="button"
+                  aria-expanded={resumeOpen}
+                  aria-controls="resume-panel"
+                  onClick={() => setResumeOpen((value) => !value)}
+                  className="flex w-full items-center gap-3 rounded-2xl px-5 py-4 text-left text-[15px] text-slate-600 outline-hidden focus-visible:ring-4 focus-visible:ring-[#3A5A78]/30 sm:px-7"
+                >
+                  <span className="flex-1">
+                    Already registered?{' '}
+                    <span className="font-semibold text-[#3A5A78]">Continue where you left off</span>
+                  </span>
+                  <FiChevronDown
+                    aria-hidden="true"
+                    className={`h-5 w-5 shrink-0 text-[#3A5A78] transition-transform duration-300 ${resumeOpen ? 'rotate-180' : ''}`}
+                  />
+                </button>
               </h2>
 
-              <p className="mt-2 text-sm leading-6 text-slate-500">
-                Lost your session or switched device? Enter your registered
-                email address and we will send a six-digit code so you can
-                continue where you left off.
+              <div id="resume-panel" hidden={!resumeOpen} className="px-5 pb-6 sm:px-7">
+              <p className="text-sm leading-6 text-slate-500">
+                Enter your registered email address and we will send a
+                six-digit code.
               </p>
 
               <div className="mt-4 flex flex-col gap-3 sm:flex-row">
@@ -480,6 +432,7 @@ export default function UsaWorkshopRegistrationPage() {
                   type="email"
                   maxLength={254}
                   autoComplete="email"
+                  aria-label="Registered email address"
                   className={`${inputClass} min-w-0 flex-1`}
                   placeholder="Registered email address"
                   value={resumeInput}
@@ -517,205 +470,19 @@ export default function UsaWorkshopRegistrationPage() {
                   {resumeNotice.text}
                 </p>
               )}
-
+              </div>
             </section>
 
-            <form onSubmit={onSubmit} className="space-y-6">
-              <FlowCard
-                step={1}
-                title="About you"
-                description="Your confirmation, invoice and Student Portal access use this email."
-              >
-                <div className="grid gap-5 sm:grid-cols-2">
-                  <div className="sm:col-span-2">
-                    <Field label="Full name *" hint="As you want it on your certificate.">
-                      <input
-                        required
-                        minLength={3}
-                        maxLength={100}
-                        autoComplete="name"
-                        className={inputClass}
-                        placeholder="Enter your full name"
-                        value={form.fullName}
-                        onChange={(e) => update('fullName', e.target.value)}
-                      />
-                    </Field>
-                  </div>
-
-                  <Field
-                    label="Email address *"
-                    hint="Already have a Student Portal account? Use the same email and the workshop is added to it."
-                  >
-                    <input
-                      required
-                      type="email"
-                      maxLength={254}
-                      autoComplete="email"
-                      className={inputClass}
-                      placeholder="you@example.com"
-                      value={form.email}
-                      onChange={(e) => update('email', e.target.value)}
-                    />
-                  </Field>
-
-                  <Field label="WhatsApp number *" hint="Your confirmation SMS is sent to this number.">
-                    <input
-                      required
-                      type="tel"
-                      minLength={10}
-                      maxLength={20}
-                      pattern="\+?[0-9][0-9 \-]{8,18}"
-                      title="Numbers only, for example 01712345678"
-                      autoComplete="tel"
-                      className={inputClass}
-                      placeholder="01XXXXXXXXX"
-                      value={form.whatsapp}
-                      onChange={(e) => update('whatsapp', e.target.value)}
-                    />
-                  </Field>
-                </div>
-              </FlowCard>
-
-              <FlowCard step={2} title="Your studies now">
-                <div className="space-y-6">
-                  <Choices
-                    legend="Which describes you best? *"
-                    name="academicStatus"
-                    options={USA_STATUSES}
-                    value={form.academicStatus}
-                    onChange={(value) => update('academicStatus', value)}
-                  />
-
-                  <Choices
-                    legend="Study group *"
-                    name="department"
-                    options={USA_GROUPS}
-                    value={form.department}
-                    onChange={(value) => update('department', value)}
-                  />
-
-                  <Field label="College or institution *">
-                    <input
-                      required
-                      minLength={2}
-                      maxLength={150}
-                      className={inputClass}
-                      placeholder="e.g. Dhaka College"
-                      value={form.universityName}
-                      onChange={(e) => update('universityName', e.target.value)}
-                    />
-                  </Field>
-                </div>
-              </FlowCard>
-
-              <FlowCard
-                step={3}
-                title="Your USA plan"
-                description="Not sure yet? Choose “Not decided yet” or “Not started”. That is why the workshop exists."
-              >
-                <div className="space-y-6">
-                  <Choices
-                    legend="When do you want to start? *"
-                    name="targetIntake"
-                    options={USA_INTAKES}
-                    value={form.targetIntake}
-                    onChange={(value) => update('targetIntake', value)}
-                  />
-
-                  <Field label="Subject you want to study">
-                    <input
-                      maxLength={100}
-                      className={inputClass}
-                      placeholder="e.g. Computer Science, Biology, Business"
-                      value={form.intendedMajor}
-                      onChange={(e) => update('intendedMajor', e.target.value)}
-                    />
-                  </Field>
-
-                  <Choices
-                    legend="IELTS, TOEFL or Duolingo *"
-                    name="englishTestStatus"
-                    options={USA_ENGLISH_STATUSES}
-                    value={form.englishTestStatus}
-                    onChange={(value) => update('englishTestStatus', value)}
-                  />
-
-                  <Choices
-                    legend="SAT or ACT *"
-                    name="satStatus"
-                    options={USA_SAT_STATUSES}
-                    value={form.satStatus}
-                    onChange={(value) => update('satStatus', value)}
-                  />
-
-                  <Field label="A question for the live Q&A" hint="We collect these before the session.">
-                    <textarea
-                      rows={3}
-                      maxLength={500}
-                      className={inputClass}
-                      placeholder="What do you most want answered?"
-                      value={form.question}
-                      onChange={(e) => update('question', e.target.value)}
-                    />
-                  </Field>
-                </div>
-              </FlowCard>
-
-              <FlowCard step={4} title="Last step">
-                <Field label="How did you hear about this workshop? *">
-                  <select
-                    required
-                    className={inputClass}
-                    value={form.registrationSource}
-                    onChange={(e) => update('registrationSource', e.target.value)}
-                  >
-                    <option value="">Select a source</option>
-                    {USA_SOURCES.map((item) => (
-                      <option key={item}>{item}</option>
-                    ))}
-                  </select>
-                </Field>
-
-                <label className="mt-6 flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-[#F5F8FB] p-5 transition hover:border-[#3A5A78]/40">
-                  <input
-                    type="checkbox"
-                    required
-                    checked={form.consent}
-                    onChange={(e) => update('consent', e.target.checked)}
-                    className="mt-1 h-5 w-5 shrink-0 accent-[#3A5A78]"
-                  />
-
-                  <span className="text-sm leading-7 text-slate-700">
-                    I confirm that this information is accurate. I understand that
-                    my seat is confirmed only after my payment is verified. If I am
-                    under 18, my parent or guardian knows about this registration.
-                  </span>
-                </label>
-              </FlowCard>
-
-              <div className="flex flex-col-reverse gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <Link
-                  href={BASE}
-                  className="rounded-xl border border-slate-300 bg-white px-7 py-4 text-center font-semibold text-slate-700 transition hover:bg-slate-50"
-                >
-                  Back to Workshop
-                </Link>
-
-                <button
-                  type="submit"
-                  disabled={loading || !isOpen}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#3A5A78] px-8 py-4 font-bold text-white transition hover:bg-[#263D55] disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {loading ? 'Saving Registration...' : 'Continue to Checkout'}
-                  {!loading && <FiArrowRight aria-hidden="true" />}
-                </button>
-              </div>
-
-              <p className="flex items-center justify-center gap-2 text-xs text-slate-500">
-                <FiLock aria-hidden="true" className="h-3.5 w-3.5" />
-                Your information is saved securely. You will not be charged on this page.
-              </p>
-            </form>
+            <RegistrationJourney
+              // Starts again at the first unanswered stop once the draft is back.
+              key={draftLoaded ? 'ready' : 'loading'}
+              form={form}
+              onChange={update}
+              onComplete={() => void submitRegistration()}
+              loading={loading}
+              isOpen={isOpen}
+              backHref={BASE}
+            />
           </div>
 
           {/* --------------------------------------------- summary column */}
