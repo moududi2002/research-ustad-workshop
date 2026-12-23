@@ -3,6 +3,7 @@
 
 import type { UsaSlide } from '@/data/usa-undergrad/slides';
 import { CommonApp, Decision, Essay, Folders, Suitcase } from './scenes/applying';
+import { Instructor } from './scenes/instructor';
 import { Cost, Funding, Truth } from './scenes/money';
 import { Board, Cover, Route, System, Terms } from './scenes/opening';
 import { Deadlines, Demo, Eligible, Fit, Strategy } from './scenes/planning';
@@ -13,6 +14,7 @@ import { LiveActions, LiveProfile, LiveQuestions, LiveStart } from './live/LiveS
 export default function UsaRenderer({ slide }: { slide: UsaSlide }) {
   switch (slide.scene) {
     case 'cover': return <Cover slide={slide} />;
+    case 'instructor': return <Instructor slide={slide} />;
     case 'board': return <Board slide={slide} />;
     case 'route': return <Route slide={slide} />;
     case 'system': return <System slide={slide} />;

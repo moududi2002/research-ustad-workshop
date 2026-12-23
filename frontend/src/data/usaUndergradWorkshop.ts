@@ -123,6 +123,38 @@ export const USA_AUDIENCE = [
   'Students planning a US Bachelor’s degree',
 ];
 
+/** Shown on the workshop page and on the "Meet Your Instructor" slide. */
+export const USA_INSTRUCTOR = {
+  name: 'Airin Afroj Aishi',
+  photo: '/images/usa-workshop/airin-afroj-aishi.jpg',
+  study: 'Undergraduate Student',
+  department: 'Dept. of Information Technology',
+  university: 'Georgia Southern University, USA',
+  role: 'Language & Higher Study Coordinator',
+  organisation: 'Research Ustad',
+  interests: ['Cyber Security', 'Artificial Intelligence'],
+  /** From the Research Ustad profile, December 2026. */
+  facts: [
+    { value: '6', label: 'Publications' },
+    { value: '411', label: 'Citations' },
+  ],
+  links: {
+    profile: 'https://researchustad.org/team-members/6973457c9bf3269a4c434ae4',
+    scholar: 'https://scholar.google.com/citations?user=ZnB4YK0AAAAJ&hl=en',
+    linkedin: 'https://www.linkedin.com/in/airin-afroj/',
+  },
+};
+
+/** Georgia Southern University; `source` is the photo's page with its licence. */
+export const USA_CAMPUS = {
+  src: '/images/usa-workshop/georgia-southern-it-building.jpg',
+  alt: 'The curved brick College of Information Technology building at Georgia Southern University',
+  caption: 'Information Technology building, Georgia Southern University',
+  credit: 'Photo: Richard Chambers, Wikimedia Commons (public domain)',
+  source:
+    'https://commons.wikimedia.org/wiki/File:GeorgiaSouthernUniversityCollegeOfInformationTechnologySummer2008.jpg',
+};
+
 export const USA_TAKEAWAYS = [
   { title: 'USA admission roadmap', text: 'A clear month-by-month plan from today to your visa.' },
   { title: 'Search resources', text: 'Curated university and scholarship search tools.' },

@@ -26,6 +26,7 @@ import Footer from '@/components/Footer';
 import Reveal from '@/components/course-module/Reveal';
 import BoardingRoute from '@/components/usa-workshop/BoardingRoute';
 import FaqList from '@/components/usa-workshop/FaqList';
+import InstructorSection from '@/components/usa-workshop/InstructorSection';
 import { RegisterButton, RegistrationNote, SessionDate, WorkshopSettings } from '@/components/usa-workshop/RegisterCta';
 import ModuleRoute from '@/components/usa-workshop/ModuleRoute';
 import {
@@ -186,6 +187,8 @@ export default function UsaUndergradWorkshopPage() {
             </Reveal>
           </div>
         </section>
+
+        <InstructorSection />
 
         {/* Who */}
         <section className="container-custom py-20 lg:py-24">

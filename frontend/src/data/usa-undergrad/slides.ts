@@ -45,6 +45,7 @@ interface Base {
 
 export type UsaScene =
   | (Base & { scene: 'cover'; subtitle: string; line: string; topics: Item[] })
+  | (Base & { scene: 'instructor' })
   | (Base & { scene: 'board'; lead: string; rows: Item[]; closing: string })
   | (Base & { scene: 'route'; lead: string; steps: Item[] })
   | (Base & { scene: 'system'; years: string[]; degree: string; colleges: Item[] })
@@ -109,6 +110,11 @@ export const USA_SLIDES: UsaSlide[] = [
       { icon: 'passport', title: 'Student visa preparation' },
     ],
     notes: 'Welcome everyone and introduce the hosts. Tell students to keep a phone nearby: they will answer with a QR code four times today.',
+  }),
+  slide({
+    id: 'instructor', label: 'Meet your instructor', scene: 'instructor', minutes: 1, stop: 0,
+    title: 'Meet Your Instructor',
+    notes: 'Introduce the instructor in under a minute. The map shows the way from Bangladesh to Georgia Southern University in Statesboro, Georgia.',
   }),
   slide({
     id: 'outcomes', label: 'What you will learn', scene: 'board', minutes: 2, stop: 0,
