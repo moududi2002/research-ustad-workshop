@@ -1,25 +1,43 @@
 // src/components/usa-undergrad/scenes/opening.tsx — cover, outcomes, journey, education system, terms
 'use client';
 
-import { motion } from 'framer-motion';
+import { PresenceContext, motion } from 'framer-motion';
 import Image from 'next/image';
 import { PiCheckFatFill } from 'react-icons/pi';
 import type { UsaSlide } from '@/data/usa-undergrad/slides';
 import { Draw, EASE, FlyingPlane, In, Stage, Takeaway, useStill } from '../kit';
+import UsaFlag from '../UsaFlag';
 import UsaIcon from '../UsaIcon';
+import { USA_LAND, USA_STATE_LINES } from '../usa-map';
 
 type S<K extends UsaSlide['scene']> = { slide: Extract<UsaSlide, { scene: K }> };
 
 /* ---------------- 01 · boarding pass ---------------- */
 const ARC = 'M 50 190 C 130 40, 330 40, 410 190';
 
+// The boarding pass stays hidden while the title is introduced, then fades in slowly.
+const PASS_DELAY = 5;
+const PASS_FADE = 2.5;
+const TAKE_OFF = PASS_DELAY + PASS_FADE * 0.7;
+
 export function Cover({ slide }: S<'cover'>) {
+  const still = useStill();
+  // The last word shares its line with the flag.
+  const words = slide.title.split(' ');
+  const last = words.pop();
+
   return (
     <Stage slide={slide} tone="night" title={null} bare>
-      <svg className="absolute inset-0" width="1280" height="720" aria-hidden>
-        <circle cx="1120" cy="80" r="330" fill="#2c4563" opacity="0.55" />
-        <circle cx="1120" cy="80" r="210" fill="#36557a" opacity="0.45" />
-      </svg>
+      {/* Harvard library at dusk (Mikheil Kuzmidi, Unsplash), darkened where the text sits */}
+      <Image src="/images/usa-workshop/cover-harvard-library.jpg" alt="" fill sizes="1280px" priority className="object-cover" />
+      <div
+        className="absolute inset-0"
+        aria-hidden
+        style={{
+          background:
+            'linear-gradient(0deg, rgba(17,30,47,0.96) 0%, rgba(17,30,47,0.88) 15%, rgba(17,30,47,0) 36%), linear-gradient(90deg, rgba(20,35,55,0.92) 0%, rgba(20,35,55,0.74) 38%, rgba(20,35,55,0.3) 62%, rgba(20,35,55,0.08) 100%)',
+        }}
+      />
 
       <div className="absolute left-16 top-12 flex items-center gap-3">
         <span className="rounded-xl bg-white p-1.5">
@@ -30,7 +48,13 @@ export function Cover({ slide }: S<'cover'>) {
 
       <div className="absolute left-16 top-[152px] w-[660px]">
         <In from="left">
-          <h2 className="text-[84px] font-extrabold! leading-[0.98]">{slide.title}</h2>
+          <h2 className="text-[84px] font-extrabold! leading-[0.98]">
+            {words.join(' ')}{' '}
+            <span className="inline-flex items-center gap-7 whitespace-nowrap">
+              {last}
+              <UsaFlag className="h-[84px] w-auto drop-shadow-[0_10px_18px_rgba(6,14,26,0.55)]" />
+            </span>
+          </h2>
         </In>
         <In from="left" delay={0.25}>
           <p className="u-display mt-6 text-[38px] leading-tight text-[var(--u-sun)]">{slide.subtitle}</p>
@@ -40,36 +64,48 @@ export function Cover({ slide }: S<'cover'>) {
         </In>
       </div>
 
-      {/* boarding pass */}
-      <In from="right" delay={0.3} className="absolute right-16 top-[124px] w-[460px]" >
-        <div className="overflow-hidden rounded-[28px] bg-white text-[#1d3048] shadow-[0_30px_60px_-20px_rgba(6,14,26,0.7)]">
-          <div className="relative h-[270px] bg-[#dfeaf6]">
-            <svg width="460" height="210" className="absolute left-0 top-2" aria-hidden>
-              <path d={ARC} fill="none" stroke="#a9c3de" strokeWidth="3" strokeDasharray="2 10" strokeLinecap="round" />
-              <Draw d={ARC} stroke="#a84a35" strokeWidth={4} strokeLinecap="round" delay={0.9} duration={2} />
-              <circle cx="50" cy="190" r="9" fill="#1d3048" />
-              <circle cx="410" cy="190" r="9" fill="#a84a35" />
-            </svg>
-            <div className="absolute left-0 top-2">
-              <FlyingPlane d={ARC} delay={0.9} duration={2} size={46} className="text-[#1d3048]" />
+      {/* boarding pass. The deck skips entrance motion on the slide it opens with,
+          which is this one, so the pass leaves that context and keeps its own timing. */}
+      <PresenceContext.Provider value={null}>
+        <motion.div
+          className="absolute right-16 top-[124px] w-[460px]"
+          initial={still ? false : { opacity: 0, y: 28 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: PASS_FADE, delay: PASS_DELAY, ease: 'easeInOut' }}
+        >
+          <div className="overflow-hidden rounded-[28px] bg-white text-[#1d3048] shadow-[0_30px_60px_-20px_rgba(6,14,26,0.7)]">
+            <div className="relative h-[270px] bg-[#dfeaf6]">
+              <svg viewBox="0 0 975 610" className="absolute left-[56px] top-[4px] w-[348px]" aria-hidden>
+                <path d={USA_LAND} fill="#b9d0e7" />
+                <path d={USA_STATE_LINES} fill="none" stroke="#dfeaf6" strokeWidth="2.5" strokeLinejoin="round" />
+              </svg>
+              <svg width="460" height="210" className="absolute left-0 top-2" aria-hidden>
+                <path d={ARC} fill="none" stroke="#7f9fc0" strokeWidth="3" strokeDasharray="2 10" strokeLinecap="round" />
+                <Draw d={ARC} stroke="#a84a35" strokeWidth={4} strokeLinecap="round" delay={TAKE_OFF} duration={2} />
+                <circle cx="50" cy="190" r="9" fill="#1d3048" />
+                <circle cx="410" cy="190" r="9" fill="#a84a35" />
+              </svg>
+              <div className="absolute left-0 top-2">
+                <FlyingPlane d={ARC} delay={TAKE_OFF} duration={2} size={46} className="text-[#1d3048]" />
+              </div>
+              <div className="absolute inset-x-8 bottom-4 flex justify-between">
+                <p className="u-display text-[28px]">Bangladesh</p>
+                <p className="u-display text-[28px]">USA</p>
+              </div>
             </div>
-            <div className="absolute inset-x-8 bottom-4 flex justify-between">
-              <p className="u-display text-[28px]">Bangladesh</p>
-              <p className="u-display text-[28px]">USA</p>
+            <div className="relative border-t-[3px] border-dashed! border-[#bccfe2]! px-8 pb-7 pt-6">
+              <span className="absolute -left-4 -top-4 h-8 w-8 rounded-full bg-[#1d3048]" />
+              <span className="absolute -right-4 -top-4 h-8 w-8 rounded-full bg-[#1d3048]" />
+              <dl className="grid grid-cols-2 gap-y-4 text-[17px] text-[#4a6079]">
+                <div><dt>Passenger</dt><dd className="text-[22px] font-bold text-[#1d3048]">You</dd></div>
+                <div><dt>Class</dt><dd className="text-[22px] font-bold text-[#1d3048]">Undergraduate</dd></div>
+                <div><dt>Today</dt><dd className="text-[22px] font-bold text-[#1d3048]">Live workshop</dd></div>
+                <div><dt>Boarding</dt><dd className="text-[22px] font-bold text-[#a84a35]">Now</dd></div>
+              </dl>
             </div>
           </div>
-          <div className="relative border-t-[3px] border-dashed! border-[#bccfe2]! px-8 pb-7 pt-6">
-            <span className="absolute -left-4 -top-4 h-8 w-8 rounded-full bg-[#1d3048]" />
-            <span className="absolute -right-4 -top-4 h-8 w-8 rounded-full bg-[#1d3048]" />
-            <dl className="grid grid-cols-2 gap-y-4 text-[17px] text-[#4a6079]">
-              <div><dt>Passenger</dt><dd className="text-[22px] font-bold text-[#1d3048]">You</dd></div>
-              <div><dt>Class</dt><dd className="text-[22px] font-bold text-[#1d3048]">Undergraduate</dd></div>
-              <div><dt>Today</dt><dd className="text-[22px] font-bold text-[#1d3048]">Live workshop</dd></div>
-              <div><dt>Boarding</dt><dd className="text-[22px] font-bold text-[#a84a35]">Now</dd></div>
-            </dl>
-          </div>
-        </div>
-      </In>
+        </motion.div>
+      </PresenceContext.Provider>
 
       <ul className="absolute inset-x-16 bottom-11 flex justify-between gap-4">
         {slide.topics.map((t, i) => (
