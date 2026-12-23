@@ -89,13 +89,13 @@ const programs: Program[] = [
     title: 'Undergraduate Study in the USA',
     subtitle: 'From Admission to Scholarship',
     description:
-      'A practical two-part workshop for HSC students: university search, scholarships, Common App, financial aid and the F-1 visa, with live demonstrations.',
+      'A practical 2-hour workshop on finding the right universities, scholarships, applications and the F-1 student visa, followed by a 30-minute live Q&A.',
     icon: HiOutlineGlobeAmericas,
     href: USA_WORKSHOP_PATH,
     featured: true,
     available: true,
     badge: '50% OFF · Coming Soon',
-    lessons: '2 Live Sessions · 4 Hours',
+    lessons: '1 Live Session · 2 Hours 30 Mins',
     price: { now: USA_WORKSHOP.price, was: USA_WORKSHOP.regularPrice },
   },
   {

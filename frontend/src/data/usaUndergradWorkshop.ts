@@ -9,7 +9,7 @@ export const USA_WORKSHOP = {
   title: 'Undergraduate Study in the USA',
   subtitle: 'From Admission to Scholarship',
   tagline:
-    'A practical two-part workshop for HSC students: find the right universities, plan your scholarships, build a strong application and get ready for the F-1 visa.',
+    'A practical 2-hour workshop for students planning to pursue an undergraduate degree in the USA. Learn how to find the right universities, explore scholarship opportunities, prepare your applications, and understand the F-1 student visa process.',
   regularPrice: 299,
   price: 149,
   // Registration is not open yet: the button is shown but does nothing.
@@ -17,146 +17,94 @@ export const USA_WORKSHOP = {
 };
 
 export const USA_FACTS = [
-  { value: '02', label: 'Live sessions' },
-  { value: '4 hrs', label: 'In total' },
-  { value: 'Live', label: 'Demonstrations' },
-  { value: 'Q&A', label: 'After each part' },
+  { value: '1', label: 'Live session' },
+  { value: '2 hours', label: 'Workshop' },
+  { value: '30 min', label: 'Live Q&A' },
+  { value: '6', label: 'Modules' },
 ];
 
-export interface ModuleGroup {
-  title: string;
-  points: string[];
-}
-
-export interface WorkshopPart {
+export interface WorkshopModule {
   number: string;
-  label: string;
   title: string;
-  duration: string;
-  goal: string;
-  groups: ModuleGroup[];
+  /** Short name used on the route map. */
+  stop: string;
+  topics: string[];
 }
 
-export const USA_PARTS: WorkshopPart[] = [
+export const USA_MODULES: WorkshopModule[] = [
   {
     number: '01',
-    label: 'Foundation & Preparation',
-    title: 'Understanding the US Education System & Admission Opportunities',
-    duration: '1.5 – 2 hours',
-    goal: 'Everything you need to know before you start: how US colleges work, what they ask for, where to apply and how funding works.',
-    groups: [
-      {
-        title: 'Why study in the USA?',
-        points: [
-          'What a US undergraduate degree gives you',
-          'Public vs private universities',
-          'What a liberal arts college is',
-          'Majors, minors, credits and general education',
-        ],
-      },
-      {
-        title: 'Admission requirements',
-        points: [
-          'Eligibility for HSC students',
-          'SSC and HSC academic requirements',
-          'GPA and academic transcripts',
-          'SAT / ACT: when needed and when test-optional',
-          'IELTS, TOEFL and Duolingo English Test',
-          'Extracurricular activities and leadership',
-        ],
-      },
-      {
-        title: 'Finding the right university',
-        points: [
-          'A step-by-step university search',
-          'Rankings vs real admission chances',
-          'Building a Reach, Match and Safety list',
-          'Finding universities that welcome international students',
-        ],
-      },
-      {
-        title: 'Understanding scholarships',
-        points: [
-          'Merit-based scholarships',
-          'Need-based financial aid',
-          'Full tuition vs full-ride scholarships',
-          'Financial aid for international students',
-          'Which universities offer what kind of funding',
-        ],
-      },
-      {
-        title: 'Planning your application',
-        points: [
-          'When to start preparing',
-          'A month-by-month application timeline',
-          'Early Action, Early Decision and Regular Decision',
-          'Application deadlines',
-        ],
-      },
+    title: 'Understanding US Undergraduate Education',
+    stop: 'US education',
+    topics: [
+      'US Education System',
+      'Why Study in the USA?',
+      'Types of Universities and Colleges',
+      'Undergraduate Admission Overview',
+      'Opportunities for HSC Students',
     ],
   },
   {
     number: '02',
-    label: 'Practical Application',
-    title: 'Application Process, Scholarships & Student Visa',
-    duration: '2 hours',
-    goal: 'Hands-on: how to actually apply, prepare every document, ask for aid and move from the offer letter to the F-1 visa.',
-    groups: [
-      {
-        title: 'Application platforms',
-        points: [
-          'Common App: a guided walkthrough',
-          'Coalition Application',
-          'Applying directly to a university',
-          'Application fee waivers',
-          'Using university application portals',
-        ],
-      },
-      {
-        title: 'Application documents',
-        points: [
-          'Academic transcripts',
-          'Statement of purpose / personal essay',
-          'The Common App personal statement',
-          'Letters of recommendation',
-          'Extracurricular activities list',
-          'CV / resume',
-          'Financial documents',
-        ],
-      },
-      {
-        title: 'Writing a strong application',
-        points: [
-          'How to write a personal essay that stands out',
-          'Presenting your extracurricular activities',
-          'Why leadership and volunteering matter',
-          'Getting strong recommendation letters',
-          'Common mistakes to avoid',
-        ],
-      },
-      {
-        title: 'Scholarship & financial aid application',
-        points: [
-          'The CSS Profile',
-          'FAFSA: who can use it and its limits',
-          'University financial aid forms',
-          'Scholarship applications',
-          'Reading a financial aid package',
-          'Using a Net Price Calculator',
-        ],
-      },
-      {
-        title: 'After getting admission',
-        points: [
-          'Comparing admission offers',
-          'The I-20 document',
-          'SEVIS fee',
-          'DS-160 form',
-          'F-1 student visa interview',
-          'Visa preparation and common mistakes',
-          'Pre-departure preparation',
-        ],
-      },
+    title: 'Admission Requirements & University Selection',
+    stop: 'Requirements',
+    topics: [
+      'Academic Requirements for HSC Students',
+      'IELTS/TOEFL Requirements',
+      'SAT/ACT: Required or Optional?',
+      'Finding Suitable Universities',
+      'University Selection Strategy',
+      'Application Deadlines',
+    ],
+  },
+  {
+    number: '03',
+    title: 'Scholarships & Financial Aid',
+    stop: 'Scholarships',
+    topics: [
+      'Full vs Partial Scholarships',
+      'Merit-Based Scholarships',
+      'Need-Based Financial Aid',
+      'Finding Scholarship Opportunities',
+      'Tuition Fees & Living Expenses',
+      'Family Contribution and Financial Planning',
+    ],
+  },
+  {
+    number: '04',
+    title: 'Application Process & Common App',
+    stop: 'Common App',
+    topics: [
+      'Step-by-Step Application Process',
+      'Common App Walkthrough',
+      'Completing Application Sections',
+      'Transcripts & Recommendation Letters',
+      'Personal Statement & Essay Basics',
+      'Application Fees & Fee Waivers',
+    ],
+  },
+  {
+    number: '05',
+    title: 'Admission Decision & F-1 Student Visa',
+    stop: 'F-1 visa',
+    topics: [
+      'Understanding Admission Offers',
+      'Comparing Financial Aid Packages',
+      'I-20 and SEVIS Overview',
+      'DS-160 Application Overview',
+      'F-1 Visa Interview Preparation',
+    ],
+  },
+  {
+    number: '06',
+    title: 'Final Roadmap & Live Q&A',
+    stop: 'Final Q&A',
+    topics: [
+      'Student Next Steps',
+      'Important Resources',
+      'Common Application Mistakes',
+      'Final Action Plan',
+      'Live Questions & Answers',
     ],
   },
 ];
@@ -171,10 +119,10 @@ export const USA_DEMOS = [
 ];
 
 export const USA_AUDIENCE = [
-  'HSC 2025–2027 students',
-  'Students who have just finished HSC',
-  'Gap-year students',
-  'Anyone planning a Bachelor’s degree in the USA',
+  'HSC 2026–2027 students',
+  'Students planning to transfer credit to US universities',
+  'Recently graduated HSC students',
+  'Students planning a US Bachelor’s degree',
 ];
 
 export const USA_TAKEAWAYS = [
@@ -191,14 +139,14 @@ export const USA_FAQ = [
   },
   {
     q: 'Do I need SAT scores?',
-    a: 'Many universities are test-optional, but some require or strongly prefer SAT/ACT, especially for scholarships. Part 01 explains how to decide for each university on your list.',
+    a: 'Many universities are test-optional, but some require or strongly prefer SAT/ACT, especially for scholarships. Module 02 explains how to decide for each university on your list.',
   },
   {
     q: 'I am in HSC first year. Is it too early?',
     a: 'No, it is the best time. Most of the work (tests, activities, essays) takes 12–18 months, and starting early opens more scholarship options.',
   },
   {
-    q: 'Will the sessions be recorded?',
+    q: 'Will the session be recorded?',
     a: 'Details about recordings and resources will be shared when registration opens.',
   },
 ];

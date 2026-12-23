@@ -20,18 +20,20 @@ import {
   FiMap,
   FiMonitor,
   FiSearch,
-  FiUsers,
+  FiRepeat,
 } from 'react-icons/fi';
 
 import Footer from '@/components/Footer';
 import Reveal from '@/components/course-module/Reveal';
-import SessionExplorer, { FaqList } from '@/components/usa-workshop/SessionExplorer';
+import BoardingRoute from '@/components/usa-workshop/BoardingRoute';
+import FaqList from '@/components/usa-workshop/FaqList';
+import ModuleRoute from '@/components/usa-workshop/ModuleRoute';
 import {
   USA_AUDIENCE,
   USA_DEMOS,
   USA_FACTS,
   USA_FAQ,
-  USA_PARTS,
+  USA_MODULES,
   USA_TAKEAWAYS,
   USA_WORKSHOP,
   USA_WORKSHOP_PATH,
@@ -50,6 +52,7 @@ export const metadata: Metadata = {
 };
 
 const DEMO_ICONS = [FiSearch, FiDollarSign, FiMonitor, FiFileText, FiClipboard, FiGlobe];
+const AUDIENCE_ICONS = [FiBookOpen, FiRepeat, FiAward, FiGlobe];
 const TAKEAWAY_ICONS = [FiMap, FiCompass, FiClipboard, FiAward];
 
 const discount = Math.round((1 - USA_WORKSHOP.price / USA_WORKSHOP.regularPrice) * 100);
@@ -106,7 +109,7 @@ export default function UsaUndergradWorkshopPage() {
           </Link>
           <nav className="flex items-center gap-2 sm:gap-6">
             <a href="#modules" className="hidden text-sm font-semibold text-slate-600 transition-colors hover:text-[#263D55] sm:inline">
-              Session Modules
+              Modules
             </a>
             <RegisterButton className="px-5! py-3!" />
           </nav>
@@ -149,20 +152,37 @@ export default function UsaUndergradWorkshopPage() {
 
             {/* Price card */}
             <Reveal delay={200} className="lg:col-span-5">
-              <div className="rounded-3xl border border-white/15 bg-white/10 p-7 backdrop-blur-sm">
-                <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#F0C9BE]">Early price</p>
-                <div className="mt-3">
-                  <Price dark />
+              <div className="overflow-hidden rounded-3xl bg-white text-[#263D55] shadow-2xl shadow-[#14222F]/40">
+                <div className="bg-[#EAF0F6] px-6 pb-5 pt-6 sm:px-8">
+                  <BoardingRoute />
                 </div>
-                <ul className="mt-6 space-y-3 text-sm text-slate-100">
-                  {['2 live sessions · about 4 hours', 'Live demos: search, Common App, aid, visa', 'Roadmap, checklist and resources', 'Participation certificate'].map((t) => (
-                    <li key={t} className="flex gap-3">
-                      <FiCheckCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-[#F0C9BE]" />
-                      {t}
-                    </li>
-                  ))}
-                </ul>
-                <RegisterButton light className="mt-7 w-full" />
+
+                {/* Tear line of the boarding pass */}
+                <div aria-hidden="true" className="relative h-0 border-t-2 border-dashed border-[#B9C8D6]">
+                  <span className="absolute -left-3 -top-3.5 h-6 w-6 rounded-full bg-[#2B435C]" />
+                  <span className="absolute -right-3 -top-3.5 h-6 w-6 rounded-full bg-[#2B435C]" />
+                </div>
+
+                <div className="px-6 pb-7 pt-6 sm:px-8">
+                  <p className="text-sm font-semibold text-slate-600">Early price</p>
+                  <div className="mt-1">
+                    <Price />
+                  </div>
+                  <ul className="mt-5 space-y-3 text-sm text-slate-700">
+                    {[
+                      '1 live session: 2 hours + 30 min Q&A',
+                      'Live demos: search, Common App, aid, visa',
+                      'Roadmap, checklist and resources',
+                      'Participation certificate',
+                    ].map((t) => (
+                      <li key={t} className="flex gap-3">
+                        <FiCheckCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-[#B07468]" />
+                        {t}
+                      </li>
+                    ))}
+                  </ul>
+                  <RegisterButton className="mt-6 w-full" />
+                </div>
               </div>
             </Reveal>
           </div>
@@ -188,20 +208,23 @@ export default function UsaUndergradWorkshopPage() {
         <section className="container-custom py-20 lg:py-24">
           <div className="grid gap-12 lg:grid-cols-2 lg:items-start">
             <Reveal>
-              <SectionHeading eyebrow="Who should join" title="For students who dream of a US bachelor’s">
+              <SectionHeading eyebrow="Who should join" title="For Students Who Dream of a US Bachelor’s Degree">
                 Not a lecture about “studying abroad”. By the end, you will know exactly how to apply to US universities yourself.
               </SectionHeading>
             </Reveal>
             <Reveal delay={100}>
               <ul className="grid gap-3 sm:grid-cols-2">
-                {USA_AUDIENCE.map((a) => (
-                  <li key={a} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-sm font-semibold text-slate-700 shadow-soft">
-                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#F5F8FB] text-[#3A5A78]">
-                      <FiUsers aria-hidden="true" />
-                    </span>
-                    {a}
-                  </li>
-                ))}
+                {USA_AUDIENCE.map((a, i) => {
+                  const Icon = AUDIENCE_ICONS[i % AUDIENCE_ICONS.length];
+                  return (
+                    <li key={a} className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 font-semibold leading-snug text-[#263D55] shadow-soft">
+                      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#263D55] text-[#F0C9BE]">
+                        <Icon aria-hidden="true" className="h-5 w-5" />
+                      </span>
+                      {a}
+                    </li>
+                  );
+                })}
               </ul>
             </Reveal>
           </div>
@@ -211,15 +234,11 @@ export default function UsaUndergradWorkshopPage() {
         <section id="modules" className="scroll-mt-24 bg-[#F5F8FB] py-20 lg:py-24">
           <div className="container-custom">
             <Reveal>
-              <SectionHeading eyebrow="Session modules" title="Two parts, from first idea to visa">
-                Pick a part, then open a module to see every topic.
+              <SectionHeading eyebrow="Workshop modules" title="Six stops between HSC and a US campus">
+                One live session takes you through all six modules, then stays open for your questions.
               </SectionHeading>
             </Reveal>
-            <Reveal delay={100}>
-              <div className="mt-10">
-                <SessionExplorer parts={USA_PARTS} />
-              </div>
-            </Reveal>
+            <ModuleRoute modules={USA_MODULES} />
           </div>
         </section>
 
