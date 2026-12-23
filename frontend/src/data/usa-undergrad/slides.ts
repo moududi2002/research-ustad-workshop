@@ -98,7 +98,7 @@ const slide = <T extends Omit<UsaScene, 'kind'>>(s: T) => ({ kind: 'usa' as cons
 export const USA_SLIDES: UsaSlide[] = [
   slide({
     id: 'welcome', label: 'Welcome', scene: 'cover', minutes: 3, stop: 0,
-    title: 'Undergraduate Study in the USA',
+    title: 'Undergraduate Study in the USA 🇺🇸',
     subtitle: 'From Admission to Scholarship',
     line: 'Your roadmap to studying in the United States',
     topics: [
