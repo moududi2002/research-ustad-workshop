@@ -16,9 +16,26 @@ export async function submitRegistration(
   return response.data;
 }
 
-export async function getRegistration(id: string): Promise<RegistrationResponse> {
-  const response = await api.get<RegistrationResponse>(`/registrations/${id}`);
-  return response.data;
+const LAST_REGISTRATION = 'ru-last-registration';
+
+type SavedRegistration = Pick<RegistrationResponse, 'registrationId' | 'fullName' | 'email'>;
+
+/** Kept in this browser tab only, so the success page needs no public lookup. */
+export function rememberRegistration({ registrationId, fullName, email }: RegistrationResponse) {
+  try {
+    sessionStorage.setItem(LAST_REGISTRATION, JSON.stringify({ registrationId, fullName, email }));
+  } catch {
+    // Storage is blocked: the page then shows the registration ID alone
+  }
+}
+
+export function recallRegistration(id: string): SavedRegistration | null {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(LAST_REGISTRATION) || 'null');
+    return saved?.registrationId === id ? saved : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function getAdminStats(): Promise<AdminStats> {

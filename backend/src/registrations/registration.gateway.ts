@@ -15,7 +15,9 @@ export class RegistrationGateway {
   @WebSocketServer()
   server: Server;
 
-  notifyNewRegistration(data: any) {
-    this.server.emit('new-registration', data);
+  // Everyone can open this socket, so it only says that there is something new.
+  // The admin page then loads the list with its own login.
+  notifyNewRegistration() {
+    this.server.emit('new-registration');
   }
 }

@@ -62,10 +62,7 @@ export class RegistrationsService {
 
   const savedRegistration = await this.registrationRepo.save(registration);
 
-  this.registrationGateway.notifyNewRegistration({
-  id: registration.id,
-  name: registration.fullName,
-  });
+  this.registrationGateway.notifyNewRegistration();
 
   // Send confirmation email after successful registration
   try {

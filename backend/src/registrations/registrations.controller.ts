@@ -47,8 +47,10 @@ export class RegistrationsController {
     };
   }
 
-  // Public — participant can look up their own registration by ID
+  // 🔒 Admin only — the IDs follow each other, so anyone could read every
+  // participant's name and email here. The success page keeps its own copy.
   @Get(':registrationId')
+  @UseGuards(JwtAuthGuard)
   async findOne(@Param('registrationId') registrationId: string) {
     const reg = await this.registrationsService.findByRegistrationId(
       registrationId

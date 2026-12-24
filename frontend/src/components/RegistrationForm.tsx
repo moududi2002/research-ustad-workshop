@@ -16,7 +16,7 @@ import {
   HiOutlineCheckCircle,
 } from 'react-icons/hi2';
 import { registrationSchema, type RegistrationSchemaType } from '@/lib/validation';
-import { submitRegistration } from '@/lib/api';
+import { rememberRegistration, submitRegistration } from '@/lib/api';
 
 const academicStatuses = [
   'Undergraduate Student',
@@ -91,6 +91,7 @@ export default function RegistrationForm() {
     try {
       setSubmitting(true);
       const response = await submitRegistration(data);
+      rememberRegistration(response);
       toast.success('Registration successful!');
       router.push(`/success?id=${response.registrationId}`);
     } catch (error: any) {

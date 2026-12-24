@@ -18,8 +18,7 @@ import {
 } from 'react-icons/fi';
 import { HiOutlineAcademicCap } from 'react-icons/hi2';
 
-import { getRegistration } from '@/lib/api';
-import type { RegistrationResponse } from '@/types';
+import { recallRegistration } from '@/lib/api';
 import { SiGmail } from "react-icons/si";
 import { BiLogoZoom } from "react-icons/bi";
 
@@ -28,29 +27,12 @@ import { BiLogoZoom } from "react-icons/bi";
 function SuccessContent() {
   const searchParams = useSearchParams();
   const registrationId = searchParams.get('id') || '';
-  const [mounted, setMounted] = useState(false);
   const [registration, setRegistration] =
-    useState<RegistrationResponse | null>(null);
-  const [loading, setLoading] = useState(true);
+    useState<ReturnType<typeof recallRegistration>>(null);
 
+  // Only in the tab where the form was sent; elsewhere the ID is shown alone
   useEffect(() => {
-  setMounted(true);
-
-  if (!registrationId) {
-    setLoading(false);
-    return;
-  }
-
-  getRegistration(registrationId)
-    .then((data) => {
-      setRegistration(data);
-    })
-    .catch((error) => {
-      console.error('Failed to load registration:', error);
-    })
-    .finally(() => {
-      setLoading(false);
-    });
+    setRegistration(recallRegistration(registrationId));
   }, [registrationId]);
 
   const workshopDate = ' 17 October 2026';
@@ -98,22 +80,22 @@ function SuccessContent() {
                 <DetailRow
                   icon={<FiHash className="h-4 w-4" />}
                   label="Registration ID"
-                  value={
-                    loading
-                      ? '...'
-                      : registration?.registrationId || registrationId || 'N/A'
-                  }
+                  value={registrationId || 'N/A'}
                 />
-                <DetailRow
-                  icon={<FiUser className="h-4 w-4" />}
-                  label="Participant Name"
-                  value={loading ? 'Loading...' : registration?.fullName || 'N/A'}
-                />
-                <DetailRow
-                  icon={<FiMail className="h-4 w-4" />}
-                  label="Registered Email"
-                  value={loading ? 'Loading...' : registration?.email || 'N/A'}
-                />
+                {registration && (
+                  <>
+                    <DetailRow
+                      icon={<FiUser className="h-4 w-4" />}
+                      label="Participant Name"
+                      value={registration.fullName}
+                    />
+                    <DetailRow
+                      icon={<FiMail className="h-4 w-4" />}
+                      label="Registered Email"
+                      value={registration.email}
+                    />
+                  </>
+                )}
                 <DetailRow
                   icon={<FiCalendar className="h-4 w-4" />}
                   label="Workshop Date"
