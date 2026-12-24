@@ -76,6 +76,9 @@ import {
   ClassProgramsController,
   ClassProgramsLearnController,
 } from './controllers/class-programs.controller';
+import { ClassSiteController } from './controllers/class-site.controller';
+import { ClassSiteService } from './services/class-site.service';
+import { SiteAdminGuard } from './auth/site-admin.guard';
 import { ClassProgramSourcesService } from './services/class-program-sources.service';
 import { ClassProgramsService } from './services/class-programs.service';
 import { ClassStudentRegistryService } from './services/class-student-registry.service';
@@ -164,6 +167,8 @@ import { LiveStore } from './classroom-live/live-store';
     ClassProgramsController,
     ClassProgramsLearnController,
     ClassBatchManagementController,
+    // Read by the main website (researchustad.org).
+    ClassSiteController,
     // Live classroom (ice-breakers, activities) of Batch-02 onwards.
     LiveIcebreakerController,
     LiveActivitiesController,
@@ -225,6 +230,8 @@ import { LiveStore } from './classroom-live/live-store';
     ClassStudentRegistryService,
     ClassProgramsService,
     ClassTeamMembersService,
+    ClassSiteService,
+    SiteAdminGuard,
     ClassAuthGuard,
   ],
   // Later steps (courses, exams ...) import these.
