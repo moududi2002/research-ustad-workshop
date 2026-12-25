@@ -4,7 +4,7 @@
 // Session 02 · evaluating papers, the literature matrix, summary vs
 // synthesis, and the wrap-up with the take-home challenge.
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { FiAlertOctagon, FiCheck, FiChevronDown, FiExternalLink, FiStar, FiX } from 'react-icons/fi';
 import type {
@@ -17,7 +17,7 @@ import SlideFrame from '../../primitives/SlideFrame';
 import Reveal from '../../primitives/Reveal';
 import Icon from '../../primitives/Icon';
 import Sources from '../../primitives/Sources';
-import { useIsPrint } from '../../primitives/DeckMode';
+import { useDeckMode, useIsPrint } from '../../primitives/DeckMode';
 import { cn } from '@/lib/utils';
 
 /* ------------------------------------------------------------------ */
@@ -113,8 +113,95 @@ export function C2Evaluate({ slide }: { slide: C2EvaluateSlide }) {
 /* Literature review matrix                                            */
 /* ------------------------------------------------------------------ */
 
+/**
+ * One box of the worked row: empty at first, the presenter types in it.
+ * "show ★" puts the prepared answer in its place; "hide ★" brings the
+ * presenter's own text back.
+ */
+function MatrixBox({
+  label,
+  answer,
+  bold,
+  value,
+  onChange,
+}: {
+  label: string;
+  answer: string;
+  bold: boolean;
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  const [shown, setShown] = useState(false);
+  const text = cn('leading-snug', bold ? 'text-[13px] font-bold' : 'text-[12.5px]');
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      {shown ? (
+        <motion.p initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className={cn('h-[124px] px-1.5 py-1', text)}>
+          {answer}
+        </motion.p>
+      ) : (
+        <textarea
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          // Selecting text by touch must not swipe to another slide.
+          onTouchStart={(e) => e.stopPropagation()}
+          aria-label={label}
+          placeholder="Write here…"
+          spellCheck={false}
+          className={cn(
+            'block h-[124px] w-full resize-none rounded-lg border border-border bg-surface px-1.5 py-1 text-foreground outline-none placeholder:font-normal placeholder:text-foreground-subtle/60 focus:border-accent!',
+            text,
+          )}
+        />
+      )}
+      <button
+        type="button"
+        onClick={() => setShown((v) => !v)}
+        aria-pressed={shown}
+        aria-label={`${shown ? 'Hide' : 'Show'} the prepared answer: ${label}`}
+        className={cn(
+          'self-start rounded-full border border-highlight/40! px-2.5 py-0.5 text-[11.5px] font-semibold text-highlight hover:bg-highlight/10',
+          shown && 'bg-highlight/10',
+        )}
+      >
+        {shown ? 'hide' : 'show'} ★
+      </button>
+    </div>
+  );
+}
+
 export function C2Matrix({ slide }: { slide: C2MatrixSlide }) {
   const isPrint = useIsPrint();
+  const { meta } = useDeckMode();
+  // The presenter's text stays in this browser tab, separately for each
+  // batch, so it survives moving between slides and a page refresh.
+  const storeKey = `fc-matrix:${meta.exitHref}:${meta.slug}`;
+  const [typed, setTyped] = useState<string[]>([]);
+  // The other papers' rows stay hidden until "Load Example" is clicked.
+  const [example, setExample] = useState(false);
+  const rows = isPrint || example ? slide.rows : slide.rows.slice(0, 1);
+
+  useEffect(() => {
+    if (isPrint) return;
+    try {
+      const saved: unknown = JSON.parse(sessionStorage.getItem(storeKey) ?? '[]');
+      if (Array.isArray(saved)) setTyped(saved.map((v) => (typeof v === 'string' ? v : '')));
+    } catch {
+      /* storage not available */
+    }
+  }, [isPrint, storeKey]);
+
+  const type = (ci: number, v: string) => {
+    const next = slide.columns.map((_, i) => (i === ci ? v : (typed[i] ?? '')));
+    setTyped(next);
+    try {
+      sessionStorage.setItem(storeKey, JSON.stringify(next));
+    } catch {
+      /* storage not available */
+    }
+  };
+
   return (
     <SlideFrame eyebrow={slide.eyebrow} title={slide.title}>
       <Reveal>
@@ -142,25 +229,35 @@ export function C2Matrix({ slide }: { slide: C2MatrixSlide }) {
               </tr>
             </thead>
             <tbody>
-              {slide.rows.map((row, ri) => {
+              {rows.map((row, ri) => {
                 const worked = ri === 0;
                 return (
                   <tr key={row[0]} className={cn('border-t border-border align-top', worked ? 'bg-accent-soft/30' : 'bg-surface')}>
                     {row.map((cell, ci) => (
-                      <td key={ci} className={cn('px-2.5 py-2', worked ? 'h-[112px]' : 'h-[46px]')}>
-                        <motion.span
-                          initial={isPrint ? false : { opacity: 0, y: 6 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ delay: 0.3 + (worked ? ci * 0.18 : 1.5 + ri * 0.1) }}
-                          className={cn(
-                            'block leading-snug',
-                            ci === 0 ? 'text-[13px] font-bold' : 'text-[12.5px]',
-                            !worked && ci > 0 && 'text-foreground-subtle',
-                            !worked && ci === row.length - 1 && 'rounded-md bg-highlight/10 px-1.5 py-0.5 font-semibold text-highlight',
-                          )}
-                        >
-                          {cell}
-                        </motion.span>
+                      <td key={ci} className={cn(worked && !isPrint ? 'px-1.5 py-2' : 'px-2.5 py-2', worked ? 'h-[112px]' : 'h-[46px]')}>
+                        {worked && !isPrint ? (
+                          <MatrixBox
+                            label={slide.columns[ci]}
+                            answer={cell}
+                            bold={ci === 0}
+                            value={typed[ci] ?? ''}
+                            onChange={(v) => type(ci, v)}
+                          />
+                        ) : (
+                          <motion.span
+                            initial={isPrint ? false : { opacity: 0, y: 6 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ delay: (ri - 1) * 0.15 }}
+                            className={cn(
+                              'block leading-snug',
+                              ci === 0 ? 'text-[13px] font-bold' : 'text-[12.5px]',
+                              !worked && ci > 0 && 'text-foreground-subtle',
+                              !worked && ci === row.length - 1 && 'rounded-md bg-highlight/10 px-1.5 py-0.5 font-semibold text-highlight',
+                            )}
+                          >
+                            {cell}
+                          </motion.span>
+                        )}
                       </td>
                     ))}
                   </tr>
@@ -170,6 +267,19 @@ export function C2Matrix({ slide }: { slide: C2MatrixSlide }) {
           </table>
         </div>
       </Reveal>
+      {!isPrint && (
+        <Reveal delay={0.3}>
+          <button
+            type="button"
+            onClick={() => setExample((v) => !v)}
+            aria-expanded={example}
+            className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-accent/50! px-4 py-1.5 text-[13px] font-semibold text-accent hover:bg-accent-soft"
+          >
+            <FiChevronDown className={cn('h-4 w-4 transition-transform', example && 'rotate-180')} />
+            {example ? 'Hide Example' : 'Load Example'}
+          </button>
+        </Reveal>
+      )}
       <Reveal delay={0.4}>
         <p className="mt-3 text-[13.5px] italic text-foreground-muted">{slide.note}</p>
       </Reveal>
