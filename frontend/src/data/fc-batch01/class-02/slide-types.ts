@@ -209,6 +209,10 @@ export interface C2Paper {
   data: string;
   findings: string;
   limitations: string[];
+  /** open-access copy on our site: <base>.pdf and <base>/<n>.webp per page */
+  pdf?: { base: string; fileName: string; pages: number; width: number; height: number; licence: string };
+  /** free full text on another site (used when we may not host a copy) */
+  freeCopy?: { site: string; read: string; pdf: string };
 }
 
 export interface C2PaperPackSlide extends Base {

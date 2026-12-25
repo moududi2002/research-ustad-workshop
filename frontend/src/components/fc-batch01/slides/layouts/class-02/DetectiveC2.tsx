@@ -32,9 +32,11 @@ import ActivityHeader from '../../primitives/ActivityHeader';
 import { useIsPrint } from '../../primitives/DeckMode';
 import { LiveStatusPill, QrBadge, QrBig, StageOverlay, StatTrio } from '../../../live/PresenterKit';
 import { activityAdmin, usePresenterAction } from '@/lib/fc-batch01/activity-client';
+import { useGroupShared } from '@/lib/fc-batch01/group-client';
 import { useSlideLive } from '../activities/useSlideLive';
 import { SmallButton } from '../activities/Activity1Slide';
 import { cn } from '@/lib/utils';
+import GroupDetectiveC2 from './GroupDetectiveC2';
 
 export const PAPER_COLORS: Record<string, string> = { P1: '#0f766e', P2: '#d97706', P3: '#4f46e5' };
 const pc = (id: string) => PAPER_COLORS[id] ?? '#57534e';
@@ -71,7 +73,7 @@ export function C2PaperPack({ slide }: { slide: C2PaperPackSlide }) {
               <article className="flex h-[452px] flex-col rounded-2xl border border-border bg-surface shadow-sm">
                 <div className="rounded-t-2xl px-4 py-2.5 text-white" style={{ background: pc(p.id) }}>
                   <div className="flex items-center justify-between">
-                    <span className="font-mono text-[13px] font-bold">{p.id}</span>
+                    <span className="mr-auto font-mono text-[13px] font-bold">{p.id}</span>
                     <a
                       href={p.url}
                       target="_blank"
@@ -80,6 +82,16 @@ export function C2PaperPack({ slide }: { slide: C2PaperPackSlide }) {
                     >
                       Open DOI <FiExternalLink className="h-3 w-3" />
                     </a>
+                    {(p.pdf || p.freeCopy) && (
+                      <a
+                        href={p.pdf ? `${p.pdf.base}.pdf` : p.freeCopy!.read}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="ml-1.5 inline-flex items-center gap-1 rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-semibold hover:bg-white/30"
+                      >
+                        {p.pdf ? 'PDF' : 'Full text'} <FiBookOpen className="h-3 w-3" />
+                      </a>
+                    )}
                   </div>
                   <p className="mt-0.5 text-[15px] font-bold leading-tight">{p.short}</p>
                   <p className="text-[11.5px] text-white/80">{p.venue}</p>
@@ -147,7 +159,16 @@ export function C2PaperPack({ slide }: { slide: C2PaperPackSlide }) {
 /* Research Detective (live)                                           */
 /* ------------------------------------------------------------------ */
 
+// With Group mode on (Classroom Management) the slide runs the virtual groups;
+// off, in print, or without the server it is the one-form-per-group activity.
 export function C2Detective({ slide }: { slide: C2DetectiveSlide }) {
+  const isPrint = useIsPrint();
+  const { shared, apply, offset } = useGroupShared(slide.live?.slug ?? '', Boolean(slide.live) && !isPrint);
+  if (shared?.enabled) return <GroupDetectiveC2 slide={slide} shared={shared} apply={apply} offsetMs={offset} />;
+  return <SimpleDetective slide={slide} />;
+}
+
+function SimpleDetective({ slide }: { slide: C2DetectiveSlide }) {
   const { isPrint, view, mode, offsetMs, canControl, joinUrl } = useSlideLive(slide.live);
   const { busy, error, run } = usePresenterAction();
   const [qrOpen, setQrOpen] = useState(false);
@@ -385,7 +406,7 @@ export function C2Detective({ slide }: { slide: C2DetectiveSlide }) {
   );
 }
 
-function EvidenceChips({ ids }: { ids: string }) {
+export function EvidenceChips({ ids }: { ids: string }) {
   const list = ids.split(',').filter(Boolean);
   if (!list.length) return null;
   return (
@@ -399,7 +420,7 @@ function EvidenceChips({ ids }: { ids: string }) {
   );
 }
 
-function ZoomCard({
+export function ZoomCard({
   card,
   fields,
   canControl,
@@ -407,7 +428,7 @@ function ZoomCard({
   onVerify,
   onClose,
 }: {
-  card: GapCardView;
+  card: Pick<GapCardView, 'name' | 'values' | 'verified'>;
   fields: { key: string; label: string; evidence?: boolean }[];
   canControl: boolean;
   busy: boolean;
@@ -474,7 +495,7 @@ function ZoomCard({
   );
 }
 
-function AnswerKey({
+export function AnswerKey({
   items,
   canControl,
   onPhones,

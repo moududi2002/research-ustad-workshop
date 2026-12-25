@@ -112,7 +112,77 @@ export interface DeckSettingsDoc extends Timestamps, Partial<DeckSettings> {
   courseKey: string;
 }
 
+/* ---------------- Virtual groups (./groups) */
+
+/** idle → work (join, chat, write) → vote → ended */
+export type GroupPhase = 'idle' | 'work' | 'vote' | 'ended';
+
+export interface GroupSessionDoc extends Timestamps {
+  _id?: ObjectId;
+  slug: string;
+  /** off: the slide and the phones use the simple one-form activity */
+  enabled: boolean;
+  phase: GroupPhase;
+  durationSec: number;
+  endsAt: Date | null;
+  /** at most this many groups are opened */
+  groupCount: number;
+  /** small groups were merged: no new empty groups any more */
+  sealed: boolean;
+  /** instructor's answer key is shown on the phones */
+  keyShown: boolean;
+}
+
+export interface GroupDoc extends Timestamps {
+  _id?: ObjectId;
+  sessionSlug: string;
+  number: number;
+  name: string;
+  /** code name of the member who named the group */
+  namedBy: string | null;
+  values: Record<string, string>;
+  /** code name of the member who is writing */
+  pen: string | null;
+  penAt: Date | null;
+  submittedAt: Date | null;
+  submittedBy: string | null;
+  hidden: boolean;
+  verified: boolean;
+}
+
+/** One student in one group activity. The real user stays on the server. */
+export interface GroupMemberDoc extends Timestamps {
+  _id?: ObjectId;
+  sessionSlug: string;
+  userId: string;
+  fullName: string;
+  studentId: string | null;
+  /** code name shown to the others, e.g. "Curious Owl" */
+  code: string;
+  emoji: string;
+  groupId: string | null;
+  seat: number | null;
+  /** group id this student voted for */
+  vote: string | null;
+  blocked: boolean;
+}
+
+export interface GroupMessageDoc extends Timestamps {
+  _id?: ObjectId;
+  sessionSlug: string;
+  groupId: string;
+  /** null: a system line ("Curious Owl joined") */
+  userId: string | null;
+  code: string;
+  text: string;
+  hidden: boolean;
+}
+
 export const LIVE_COLLECTIONS = {
+  groupSessions: 'classroom_live_group_sessions',
+  groups: 'classroom_live_groups',
+  groupMembers: 'classroom_live_group_members',
+  groupMessages: 'classroom_live_group_messages',
   deckSettings: 'classroom_live_deck_settings',
   icebreakerSessions: 'classroom_live_icebreaker_sessions',
   icebreakerResponses: 'classroom_live_icebreaker_responses',

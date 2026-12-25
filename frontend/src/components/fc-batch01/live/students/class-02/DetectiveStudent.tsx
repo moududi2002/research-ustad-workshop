@@ -8,9 +8,12 @@
 
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { FiAward, FiCheckCircle, FiChevronDown, FiExternalLink, FiKey, FiShield } from 'react-icons/fi';
+import { FiAward, FiCheckCircle, FiKey, FiShield } from 'react-icons/fi';
 import type { C2Paper } from '@/data/fc-batch01/class-02/slide-types';
 import { respondActivity, useActivityLive } from '@/lib/fc-batch01/activity-client';
+import { useGroupStudent } from '@/lib/fc-batch01/group-client';
+import GroupStudent from '../../groups/GroupStudent';
+import PaperCard from '../../groups/PaperCard';
 import { Card, Countdown, Loading, StudentShell, SubmitButton, useAccepting, useClientToken, Waiting } from '../StudentShell';
 import { cn } from '@/lib/utils';
 
@@ -29,7 +32,22 @@ const HINTS: Record<string, string> = {
   why: 'Who benefits, and why now?',
 };
 
-export default function DetectiveStudent({ slug, heading, papers }: { slug: string; heading: string; papers: C2Paper[] }) {
+type Props = { slug: string; heading: string; papers: C2Paper[] };
+
+// Group mode (Classroom Management) decides which page the QR code opens:
+// virtual groups with code names, or the one form per group below.
+export default function DetectiveStudent(props: Props) {
+  const live = useGroupStudent(props.slug);
+  if (live.mode === 'on') return <GroupStudent {...props} sub={SUB} live={live} />;
+  if (live.mode === 'off') return <SimpleDetective {...props} />;
+  return (
+    <StudentShell heading={props.heading} sub={SUB}>
+      <Loading error={null} />
+    </StudentShell>
+  );
+}
+
+function SimpleDetective({ slug, heading, papers }: Props) {
   const token = useClientToken();
   const { view, mine, recordMine, error, offline, offset } = useActivityLive(slug, { enabled: Boolean(token), clientToken: token });
 
@@ -63,42 +81,15 @@ export default function DetectiveStudent({ slug, heading, papers }: { slug: stri
 /* ------------------------------------------------------------------ */
 
 function CaseFile({ papers }: { papers: C2Paper[] }) {
-  const [open, setOpen] = useState<string | null>(null);
   return (
-    <Card>
-      <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-accent">The case file · read these papers</p>
-      <ul className="mt-2 space-y-2">
+    <section>
+      <h2 className="mb-2 text-lg">The case file: read these papers</h2>
+      <div className="space-y-3">
         {papers.map((p) => (
-          <li key={p.id} className="rounded-xl border border-border">
-            <button type="button" onClick={() => setOpen(open === p.id ? null : p.id)} className="flex w-full items-center gap-2 px-3 py-2 text-left">
-              <span className="rounded-full px-2 py-0.5 text-[11px] font-bold text-white" style={{ background: COLORS[p.id] }}>
-                {p.id}
-              </span>
-              <span className="flex-1 text-[13.5px] font-semibold">{p.short}</span>
-              <FiChevronDown className={cn('h-4 w-4 text-foreground-subtle transition-transform', open === p.id && 'rotate-180')} />
-            </button>
-            {open === p.id && (
-              <div className="space-y-1 border-t border-border px-3 py-2 text-[12.5px] text-foreground-muted">
-                <p className="italic text-foreground">“{p.title}”</p>
-                <p>
-                  <b>Aim:</b> {p.objective}
-                </p>
-                <p>
-                  <b>Data:</b> {p.data}
-                </p>
-                <p>
-                  <b>Found:</b> {p.findings}
-                </p>
-                <a href={p.url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 font-semibold text-accent">
-                  Read the paper (free) <FiExternalLink className="h-3 w-3" />
-                </a>
-                <p className="text-[11.5px]">Tip: limitations are usually in the Discussion or Conclusion.</p>
-              </div>
-            )}
-          </li>
+          <PaperCard key={p.id} paper={p} />
         ))}
-      </ul>
-    </Card>
+      </div>
+    </section>
   );
 }
 

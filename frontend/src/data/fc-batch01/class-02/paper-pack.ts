@@ -26,6 +26,14 @@ export const CLASS02_PAPERS: C2Paper[] = [
       'Region augmentation increased meningioma–glioma confusion.',
       'The best dilation radius was chosen by trying several values.',
     ],
+    pdf: {
+      base: '/papers/class-02/p1',
+      fileName: 'P1-Cheng-2015-PLOS-ONE.pdf',
+      pages: 13,
+      width: 1105,
+      height: 1430,
+      licence: 'CC BY · PLOS ONE',
+    },
   },
   {
     id: 'P2',
@@ -43,6 +51,14 @@ export const CLASS02_PAPERS: C2Paper[] = [
       'Meningioma had the lowest sensitivity and specificity in every test.',
       'Future work: more subjects, a 3D system, use during surgery.',
     ],
+    pdf: {
+      base: '/papers/class-02/p2',
+      fileName: 'P2-Badza-2020-Applied-Sciences.pdf',
+      pages: 13,
+      width: 1075,
+      height: 1521,
+      licence: 'CC BY 4.0 · MDPI Applied Sciences',
+    },
   },
   {
     id: 'P3',
@@ -60,6 +76,12 @@ export const CLASS02_PAPERS: C2Paper[] = [
       'Non-glioma classes come from one institution — need validation on an independent dataset.',
       'Future work: additional tumour types.',
     ],
+    // © RSNA, no open licence: we may link to the free copy but not host it.
+    freeCopy: {
+      site: 'PubMed Central',
+      read: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8489441/',
+      pdf: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8489441/pdf/ryai.2021200301.pdf',
+    },
   },
 ];
 

@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import IcebreakerAdmin from '@/components/fc-batch01/admin/IcebreakerAdmin';
 import ActivityAdmin from '@/components/fc-batch01/admin/ActivityAdmin';
+import GroupMonitor from '@/components/fc-batch01/admin/GroupMonitor';
 import PresenterAccess from '@/components/fc-batch01/theme/PresenterAccess';
 import {
   classroomCourse,
@@ -100,6 +101,9 @@ function ClassMapping({ courseKey, version }: { courseKey: string; version: numb
     </section>
   );
 }
+
+// Activities that can run in virtual groups (Class 02 · Activity 03, every batch).
+const hasGroups = (slug: string) => slug.endsWith('-class02-activity3');
 
 type ClassTabs = { id: string; label: string; tabs: Tab[] }[];
 
@@ -242,6 +246,17 @@ function BatchClassroom({
 
       {t && t.type === 'icebreaker' ? (
         <IcebreakerAdmin key={t.slug} heading={heading} slug={t.slug} title={t.title} slideHref={t.slideHref} joinPath={t.joinPath} />
+      ) : t && hasGroups(t.slug) ? (
+        <GroupMonitor
+          key={t.slug}
+          heading={heading}
+          slug={t.slug}
+          title={t.title}
+          slideHref={t.slideHref}
+          joinPath={t.joinPath}
+          canReset
+          simple={<ActivityAdmin heading={heading} slug={t.slug} title={t.title} slideHref={t.slideHref} joinPath={t.joinPath} />}
+        />
       ) : t ? (
         <ActivityAdmin key={t.slug} heading={heading} slug={t.slug} title={t.title} slideHref={t.slideHref} joinPath={t.joinPath} />
       ) : null}

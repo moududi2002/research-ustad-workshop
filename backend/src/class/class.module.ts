@@ -113,6 +113,9 @@ import { IcebreakerController as LiveIcebreakerController } from './classroom-li
 import { IcebreakerGateway as LiveIcebreakerGateway } from './classroom-live/icebreaker/icebreaker.gateway';
 import { IcebreakerService as LiveIcebreakerService } from './classroom-live/icebreaker/icebreaker.service';
 import { LiveAccessGuard } from './classroom-live/live-access.guard';
+import { GroupsController as LiveGroupsController } from './classroom-live/groups/groups.controller';
+import { GroupsGateway as LiveGroupsGateway } from './classroom-live/groups/groups.gateway';
+import { GroupsService as LiveGroupsService } from './classroom-live/groups/groups.service';
 import { LiveAccessService } from './classroom-live/live-access.service';
 import { LiveEvents } from './classroom-live/live-events';
 import { LiveStore } from './classroom-live/live-store';
@@ -172,6 +175,7 @@ import { LiveStore } from './classroom-live/live-store';
     // Live classroom (ice-breakers, activities) of Batch-02 onwards.
     LiveIcebreakerController,
     LiveActivitiesController,
+    LiveGroupsController,
   ],
   providers: [
     ClassDatabaseService,
@@ -185,6 +189,8 @@ import { LiveStore } from './classroom-live/live-store';
     LiveActivitiesService,
     LiveIcebreakerGateway,
     LiveActivitiesGateway,
+    LiveGroupsService,
+    LiveGroupsGateway,
     ClassAuthService,
     ClassClassroomService,
     ClassFinanceService,
