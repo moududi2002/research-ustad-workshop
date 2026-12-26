@@ -105,6 +105,10 @@ export interface CoverSlide extends Base {
   time: string;
   speakers: string[];
   background: string;
+  /** 'shelf': text on the left, picture kept clear on the right */
+  layout?: 'shelf';
+  /** same order as `speakers`; shown by the 'shelf' layout */
+  speakerRoles?: string[];
 }
 
 export interface SpeakersSlide extends Base {

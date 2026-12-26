@@ -20,6 +20,8 @@ import { Illustration } from '../primitives/Illustrations';
 /* ------------------------------------------------------------------ */
 
 export function Cover({ slide }: { slide: CoverSlide }) {
+  if (slide.layout === 'shelf') return <ShelfCover slide={slide} />;
+
   return (
     <SlideFrame bare className="bg-gradient-to-br from-stone-900 via-teal-950 to-stone-900">
       <Image
@@ -84,6 +86,64 @@ export function Cover({ slide }: { slide: CoverSlide }) {
         </Reveal>
       </div>
     </SlideFrame>
+  );
+}
+
+/** Cover with the text on the left and a picture that stays clear on the right. */
+function ShelfCover({ slide }: { slide: CoverSlide }) {
+  return (
+    <SlideFrame bare className="bg-stone-900">
+      <Image src={slide.background} alt="" fill priority sizes="1280px" className="object-cover" />
+
+      <div className="relative z-10 flex h-full w-[570px] flex-col justify-between py-12 pl-16 text-white">
+        <Reveal from="left">
+          <div className="flex items-center gap-3.5">
+            <span className="flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full bg-white">
+              <Image src="/RU_logo.png" alt="Research Ustad" width={36} height={36} className="object-contain" />
+            </span>
+            <div className="leading-snug">
+              <p className="text-[16px] font-semibold">{slide.course}</p>
+              <p className="text-[14px] text-teal-200">
+                {slide.batch}, {slide.session.split(' · ')[0]}
+              </p>
+            </div>
+          </div>
+        </Reveal>
+
+        <div>
+          <Reveal delay={0.1}>
+            <h1 className="max-w-[490px] text-balance font-serif text-[47px] font-medium leading-[1.14] tracking-[-0.02em]">
+              {slide.title}
+            </h1>
+          </Reveal>
+          <Reveal delay={0.25}>
+            <p className="mt-5 max-w-[410px] font-serif text-[18px] italic leading-[1.55] text-white/80">
+              {slide.subtitle}
+            </p>
+          </Reveal>
+        </div>
+
+        <Reveal delay={0.4}>
+          <div className="flex gap-9">
+            {slide.speakers.map((name, i) => (
+              <CoverFact key={name} main={name} detail={slide.speakerRoles?.[i]} />
+            ))}
+          </div>
+          <div className="mt-4">
+            <CoverFact main={slide.date} detail={slide.time} />
+          </div>
+        </Reveal>
+      </div>
+    </SlideFrame>
+  );
+}
+
+function CoverFact({ main, detail }: { main: string; detail?: string }) {
+  return (
+    <div className="leading-normal">
+      <p className="text-[17px] font-semibold">{main}</p>
+      {detail && <p className="text-[14px] text-teal-200">{detail}</p>}
+    </div>
   );
 }
 
