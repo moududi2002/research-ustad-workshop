@@ -23,7 +23,7 @@ export const TEAM = {
   anichur: { id: '6971f1c09bf3269a4c43457d', name: 'Anichur Rahman', image: PHOTO('file-1791742797428-74814027.jpg') },
   musa: { id: '69731c899bf3269a4c434763', name: 'Dr. Abu Saleh Musa Miah', image: PHOTO('file-1769158308587-118999114.jpg') },
   dipanjali: { id: '69731d2a9bf3269a4c43477b', name: 'Dipanjali Kundu', image: PHOTO('file-1769152218968-253893543.jpg') },
-  jahidul: { id: '697342979bf3269a4c434a66', name: 'Md. Jahidul Islam', image: PHOTO('file-1769162616181-148810370.jpg') },
+  jahidul: { id: '697342979bf3269a4c434a66', name: 'Md. Jahidul Islam', image: PHOTO('file-1798269841043-274830056.jpg') },
   arafat: { id: '697344649bf3269a4c434aa6', name: 'N H M Arafat', image: PHOTO('file-1769163009861-271610997.jpg') },
   mahir: { id: '697345e09bf3269a4c434b00', name: 'Mahir', image: PHOTO('file-1787300064095-461683548.jpg') },
   tashrif: { id: '697345ba9bf3269a4c434af8', name: 'Tashrif', image: PHOTO('file-1786961990360-515864696.jpg') },
