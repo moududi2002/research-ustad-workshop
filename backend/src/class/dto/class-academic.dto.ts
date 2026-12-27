@@ -891,10 +891,12 @@ export class AssignmentExtrasDto {
   @IsBoolean()
   noAi?: boolean;
 
-  // Admin only: the teacher who gives and marks it. null = Admins only.
+  // Admin only: the teachers who see and mark it. [] = Admins only.
   @IsOptional()
-  @IsMongoId()
-  teacherId?: string | null;
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsMongoId({ each: true })
+  teacherIds?: string[];
 }
 
 export class CreateAssignmentDto extends AssignmentExtrasDto {
@@ -1122,6 +1124,13 @@ export class GradeSubmissionDto {
   @Type(() => Number)
   @IsInt()
   attempt?: number;
+
+  // When the marks on the screen were saved ('' = none yet). Stops two teachers
+  // from writing over each other.
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  seen?: string;
 }
 
 // The whole work is cancelled because an answer was written by AI.

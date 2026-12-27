@@ -225,8 +225,10 @@ export interface ClassAssignment {
   sections?: AssignmentSection[];
   // AI-written answers are not allowed: students see a warning and must agree.
   noAi?: boolean;
-  // The only teacher who may see it (Admins always may). null = Admins only,
-  // missing (older assignments) = the one who created it.
+  // The teachers who see and mark it (Admins always may). [] = Admins only.
+  teacherIds?: ObjectId[];
+  // Older assignments: one teacher, null = Admins only, missing = the one who
+  // created it.
   teacherId?: ObjectId | null;
   dueAt: Date;
   maxMarks: number;

@@ -93,7 +93,7 @@ export default function AssignmentsManager() {
     <div className="space-y-6">
       <PageHeader
         title="Assignments"
-        text={user.role === 'teacher' ? 'Only you and the Admins can see your assignments.' : 'Give work to students, read it and give marks.'}
+        text={user.role === 'teacher' ? 'You see the assignments you are a teacher of. Other teachers cannot see them.' : 'Give work to students, read it and give marks.'}
         batches={batches}
         batchId={batchId}
         onBatch={setBatchId}
@@ -125,7 +125,7 @@ export default function AssignmentsManager() {
                   <span className="text-slate-500">{assignment.submissionCount} / {data.studentCount} submitted</span>
                   {assignment.waitingCount > 0 && <Pill tone="needs_review">{assignment.waitingCount} to mark</Pill>}
                   <span className="rounded-full bg-[#F5F8FB] px-2.5 py-0.5 font-semibold text-[#3A5A78]">{assignment.sections.length ? `${assignment.sections.length} sections` : assignmentTypeLabel(assignment.type)}</span>
-                  {user.role !== 'teacher' && <span className="text-slate-500">Teacher: {assignment.teacherName ?? 'Admins only'}</span>}
+                  <span className="text-slate-500">{assignment.teacherNames.length > 1 ? 'Teachers' : 'Teacher'}: {assignment.teacherNames.join(', ') || 'Admins only'}</span>
                   <span className="text-slate-400">{assignment.maxAttempts > 0 ? `${assignment.maxAttempts} attempt${assignment.maxAttempts === 1 ? '' : 's'}` : 'unlimited attempts'}</span>
                   {assignment.allowLate && <span className="text-slate-400">late allowed</span>}
                 </p>

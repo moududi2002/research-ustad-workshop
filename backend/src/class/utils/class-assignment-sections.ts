@@ -1,7 +1,7 @@
 // backend/src/class/utils/class-assignment-sections.ts
 //
 // Pure rules of section by section assignments: the shape of the sections,
-// what is still missing in the answers, marks per section, and which teacher
+// what is still missing in the answers, marks per section, and which teachers
 // an assignment belongs to.
 
 import { BadRequestException } from '@nestjs/common';
@@ -24,32 +24,38 @@ const newId = () => `s${randomBytes(5).toString('hex')}`;
 export const isSectioned = (a: Pick<ClassAssignment, 'sections'>) =>
   (a.sections?.length ?? 0) > 0;
 
-/* ------------------------------------------------------------- owner */
+/* ------------------------------------------------------------- teachers */
 
 const isAdmin = (user: Pick<ClassSessionUser, 'role'>) =>
   user.role === 'admin' || user.role === 'super_admin';
 
-// Whose assignment it is: the chosen teacher, or (older ones) who made it.
-export function assignmentOwner(a: Pick<ClassAssignment, 'teacherId' | 'createdBy'>): string | null {
-  if (a.teacherId !== undefined) return a.teacherId ? a.teacherId.toHexString() : null;
+type Owned = Pick<ClassAssignment, 'teacherIds' | 'teacherId' | 'createdBy'>;
 
-  return a.createdBy ?? null;
+// The teachers of an assignment. Older ones have a single teacherId, or
+// nothing: then it is the one who made it.
+export function assignmentTeachers(a: Owned): string[] {
+  if (a.teacherIds) return a.teacherIds.map((id) => id.toHexString());
+  if (a.teacherId !== undefined) return a.teacherId ? [a.teacherId.toHexString()] : [];
+
+  return a.createdBy ? [a.createdBy] : [];
 }
 
-// Admins see every assignment, a teacher only their own.
-export const ownsAssignment = (
-  user: Pick<ClassSessionUser, 'id' | 'role'>,
-  a: Pick<ClassAssignment, 'teacherId' | 'createdBy'>,
-) => isAdmin(user) || (user.role === 'teacher' && assignmentOwner(a) === user.id);
+// Admins see every assignment, a teacher only those they are on.
+export const ownsAssignment = (user: Pick<ClassSessionUser, 'id' | 'role'>, a: Owned) =>
+  isAdmin(user) || (user.role === 'teacher' && assignmentTeachers(a).includes(user.id));
 
 // The same rule as a database filter.
 export function assignmentScope(user: Pick<ClassSessionUser, 'id' | 'role'>): Record<string, unknown> {
   if (isAdmin(user)) return {};
 
+  const me = new ObjectId(user.id);
+  const older = { teacherIds: { $exists: false } };
+
   return {
     $or: [
-      { teacherId: new ObjectId(user.id) },
-      { teacherId: { $exists: false }, createdBy: user.id },
+      { teacherIds: me },
+      { ...older, teacherId: me },
+      { ...older, teacherId: { $exists: false }, createdBy: user.id },
     ],
   };
 }

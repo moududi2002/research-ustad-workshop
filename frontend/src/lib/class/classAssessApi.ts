@@ -327,9 +327,9 @@ export interface ManagedAssignment {
   status: PublishStatus;
   sections: AssignmentSection[];
   noAi: boolean;
-  // Only this teacher (and Admins) may see it. null = Admins only.
-  teacherId: string | null;
-  teacherName: string | null;
+  // Only these teachers (and Admins) see and mark it. [] = Admins only.
+  teacherIds: string[];
+  teacherNames: string[];
   instructionFile: FileInfo | null;
   submissionCount: number;
   // Handed in and not marked yet.
@@ -355,7 +355,7 @@ export interface AssignmentBody {
   sessionId: string | null;
   sections: SectionBody[];
   noAi: boolean;
-  teacherId: string | null;
+  teacherIds: string[];
   instructionFileId: string | null;
 }
 
@@ -363,7 +363,7 @@ export interface ManagedAssignments {
   batch: { id: string; code: string; name: string };
   studentCount: number;
   sessions: { id: string; title: string; teacherIds: string[] }[];
-  // Filled for Admins only.
+  // Everyone who teaches in this batch.
   teachers: { id: string; name: string }[];
   rows: ManagedAssignment[];
 }
@@ -434,7 +434,7 @@ export interface SubmissionRow {
 }
 
 export interface AssignmentSubmissions {
-  assignment: Omit<ManagedAssignment, 'submissionCount' | 'waitingCount' | 'teacherName'>;
+  assignment: Omit<ManagedAssignment, 'submissionCount' | 'waitingCount' | 'teacherNames'>;
   summary: { students: number; submitted: number; graded: number };
   rows: SubmissionRow[];
 }
@@ -453,9 +453,12 @@ export async function gradeSubmission(
     // false = keep it for later, the student sees nothing yet.
     release: boolean;
     attempt: number;
+    // When the marks on the screen were saved, '' = none yet.
+    seen: string;
   },
 ) {
-  await classApi.patch(`/assess/submissions/${id}/grade`, body);
+  const { data } = await classApi.patch<{ seen: string }>(`/assess/submissions/${id}/grade`, body);
+  return data.seen;
 }
 
 // Cancels the whole work because of an AI-written answer.

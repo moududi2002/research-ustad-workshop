@@ -8,7 +8,8 @@
 // text, files, link or table and its own marks). Students save those answers
 // as a draft, part by part, and hand in the draft when everything is there.
 //
-// Every assignment belongs to one teacher: other teachers never see it.
+// Every assignment belongs to its teachers (at first those of the class):
+// other teachers never see it. Only an Admin adds or removes teachers.
 
 import {
   BadRequestException,
@@ -38,8 +39,8 @@ import {
 import {
   answerFileIds,
   answersView,
-  assignmentOwner,
   assignmentScope,
+  assignmentTeachers,
   buildReview,
   buildSections,
   cleanAnswers,
@@ -99,7 +100,7 @@ export class ClassAssignmentsService {
       status: a.status,
       sections: a.sections ?? [],
       noAi: a.noAi === true,
-      teacherId: assignmentOwner(a),
+      teacherIds: assignmentTeachers(a),
     };
   }
 
@@ -131,18 +132,28 @@ export class ClassAssignmentsService {
     };
   }
 
-  // A teacher always owns what they make; an Admin chooses the teacher.
-  private async ownerFor(user: ClassSessionUser, batchId: ObjectId, teacherId?: string | null) {
-    if (!this.access.isStaffAdmin(user)) return new ObjectId(user.id);
-    if (!teacherId) return null;
+  // The teachers of a class, or nobody when no class is chosen.
+  private async classTeachers(sessionId?: ObjectId): Promise<string[]> {
+    const session = sessionId ? await this.db.sessions().findOne({ _id: sessionId }) : null;
 
+    return (session?.teacherIds ?? []).map((id) => id.toHexString());
+  }
+
+  // Only teachers of this batch can be added. Those already on the assignment
+  // may stay, even after leaving the batch.
+  private async checkTeachers(batchId: ObjectId, ids: string[], current: string[] = []) {
     const { teachers } = await this.batchPeople(batchId);
+    const known = new Set([...teachers.map((t) => t.id), ...current]);
 
-    if (!teachers.some((t) => t.id === teacherId)) {
-      throw new BadRequestException('That teacher does not teach this batch.');
+    if (ids.some((id) => !known.has(id))) {
+      throw new BadRequestException('One of these teachers does not teach this batch.');
     }
 
-    return new ObjectId(teacherId);
+    return this.idList(ids);
+  }
+
+  private idList(ids: string[]) {
+    return [...new Set(ids)].map((id) => new ObjectId(id));
   }
 
   private checkInstruction(
@@ -213,8 +224,8 @@ export class ClassAssignmentsService {
         {
           _id: {
             $in: assignments
-              .map(assignmentOwner)
-              .filter((id): id is string => Boolean(id) && ObjectId.isValid(id as string))
+              .flatMap(assignmentTeachers)
+              .filter((id) => ObjectId.isValid(id))
               .map((id) => new ObjectId(id)),
           },
         },
@@ -227,12 +238,11 @@ export class ClassAssignmentsService {
       batch: { id: batch._id.toHexString(), code: batch.code, name: batch.name },
       studentCount: students.length,
       sessions: people.sessions,
-      // Only an Admin chooses the teacher.
-      teachers: this.access.isStaffAdmin(user) ? people.teachers : [],
+      teachers: people.teachers,
       rows: assignments.map((a) => ({
         ...this.toManage(a),
         instructionFile: infos.get(a.instructionFileId?.toHexString() ?? '') ?? null,
-        teacherName: ownerName.get(assignmentOwner(a) ?? '') ?? null,
+        teacherNames: assignmentTeachers(a).map((id) => ownerName.get(id) ?? 'Teacher'),
         submissionCount: countMap.get(a._id.toHexString()) ?? 0,
         waitingCount: waitingMap.get(a._id.toHexString()) ?? 0,
       })),
@@ -268,7 +278,15 @@ export class ClassAssignmentsService {
     const now = new Date();
     const _id = new ObjectId();
     const sections = buildSections(dto.sections ?? []);
-    const teacherId = await this.ownerFor(user, batch._id, dto.teacherId);
+    const sessionId = await this.checkSession(batch._id, dto.sessionId);
+    // An Admin chooses. A teacher shares it with the other teachers of the class.
+    const teacherIds =
+      this.access.isStaffAdmin(user) && dto.teacherIds
+        ? await this.checkTeachers(batch._id, dto.teacherIds)
+        : this.idList([
+            ...(this.access.isStaffAdmin(user) ? [] : [user.id]),
+            ...(await this.classTeachers(sessionId)),
+          ]);
     const instruction = dto.instructionFileId
       ? await this.checkInstruction(user, batch._id, dto.instructionFileId, _id)
       : null;
@@ -277,13 +295,13 @@ export class ClassAssignmentsService {
       _id,
       courseId: batch.courseId,
       batchId: batch._id,
-      sessionId: await this.checkSession(batch._id, dto.sessionId),
+      sessionId,
       title: dto.title.trim(),
       instructions: (dto.instructions ?? '').trim(),
       ...(instruction ? { instructionFileId: instruction._id } : {}),
       sections,
       noAi: dto.noAi === true,
-      teacherId,
+      teacherIds,
       dueAt,
       maxMarks: sections.length ? totalMarks(sections) : dto.maxMarks,
       allowLate: dto.allowLate === true,
@@ -327,13 +345,6 @@ export class ClassAssignmentsService {
     if (dto.status !== undefined) set.status = dto.status;
     if (dto.maxAttempts !== undefined) set.maxAttempts = dto.maxAttempts;
     if (dto.noAi !== undefined) set.noAi = dto.noAi;
-
-    if (dto.teacherId !== undefined && this.access.isStaffAdmin(user)) {
-      // Unchanged: keep it, even when that teacher left the batch.
-      if (dto.teacherId !== assignmentOwner(assignment)) {
-        set.teacherId = await this.ownerFor(user, batch._id, dto.teacherId);
-      }
-    }
 
     let oldInstruction: ObjectId | undefined;
 
@@ -417,7 +428,32 @@ export class ClassAssignmentsService {
       const sessionId = await this.checkSession(batch._id, dto.sessionId);
       if (sessionId) set.sessionId = sessionId;
       else unset.sessionId = '';
+
+      // A teacher moves it to another class: its teachers take the place of
+      // those of the old class.
+      if (
+        !this.access.isStaffAdmin(user) &&
+        sessionId?.toHexString() !== assignment.sessionId?.toHexString()
+      ) {
+        const before = await this.classTeachers(assignment.sessionId);
+
+        set.teacherIds = this.idList([
+          user.id,
+          ...assignmentTeachers(assignment).filter((t) => !before.includes(t)),
+          ...(await this.classTeachers(sessionId)),
+        ]);
+      }
     }
+
+    if (dto.teacherIds !== undefined && this.access.isStaffAdmin(user)) {
+      set.teacherIds = await this.checkTeachers(
+        batch._id,
+        dto.teacherIds,
+        assignmentTeachers(assignment),
+      );
+    }
+
+    if (set.teacherIds) unset.teacherId = '';
 
     await this.db.assignments().updateOne(
       { _id: assignment._id },
@@ -589,6 +625,15 @@ export class ClassAssignmentsService {
       throw new ConflictException('The student sent a new version. Please refresh and read it first.');
     }
 
+    // Another teacher of this assignment (or an Admin) may have marked it too.
+    const lastSaved = submission.review?.savedAt ?? submission.gradedAt;
+
+    if (dto.seen !== undefined && dto.seen !== (lastSaved?.toISOString() ?? '')) {
+      throw new ConflictException(
+        'Someone else has saved marks for this student. Please refresh to see them first.',
+      );
+    }
+
     const release = dto.release !== false;
     const graded = submission.marks !== undefined && submission.marks !== null;
 
@@ -620,7 +665,13 @@ export class ClassAssignmentsService {
     }
 
     const result = await this.db.submissions().updateOne(
-      { _id: submission._id, submittedAt: submission.submittedAt, cancelled: { $exists: false } },
+      {
+        _id: submission._id,
+        submittedAt: submission.submittedAt,
+        cancelled: { $exists: false },
+        'review.savedAt': submission.review?.savedAt ?? { $exists: false },
+        gradedAt: submission.gradedAt ?? { $exists: false },
+      },
       {
         $set: set,
         ...(release ? { $unset: { returnedAt: '', returnedBy: '', returnNote: '' } } : {}),
@@ -631,7 +682,10 @@ export class ClassAssignmentsService {
       throw new ConflictException('This submission changed. Please refresh and try again.');
     }
 
-    if (!release) return { success: true };
+    // Send this back as `seen` when saving again.
+    const seen = now.toISOString();
+
+    if (!release) return { success: true, seen };
 
     await this.audit.record({
       action: 'assignment.graded',
@@ -643,7 +697,7 @@ export class ClassAssignmentsService {
       ip,
     });
 
-    return { success: true };
+    return { success: true, seen };
   }
 
   /* ---------------------------------------------------------- student */

@@ -26,6 +26,7 @@ import FileUploader from '../shared/FileUploader';
 import { Field, FormButtons, FormError, inputClass } from '../shared/ModalFrame';
 import AssignmentPreview from './AssignmentPreview';
 import SectionEditor, { emptySection } from './SectionEditor';
+import TeacherPicker from './TeacherPicker';
 
 const card = 'rounded-2xl border border-slate-200 bg-white p-5 shadow-soft sm:p-6';
 
@@ -52,7 +53,7 @@ export default function AssignmentEditor({
   const [instructions, setInstructions] = useState(assignment?.instructions ?? '');
   const [file, setFile] = useState<FileInfo | null>(assignment?.instructionFile ?? null);
   const [sessionId, setSessionId] = useState(assignment?.sessionId ?? '');
-  const [teacherId, setTeacherId] = useState(assignment?.teacherId ?? '');
+  const [teacherIds, setTeacherIds] = useState<string[]>(assignment?.teacherIds ?? []);
   const [dueAt, setDueAt] = useState(toDhakaInput(assignment?.dueAt));
   const [allowLate, setAllowLate] = useState(assignment?.allowLate ?? false);
   const [noAi, setNoAi] = useState(assignment?.noAi ?? true);
@@ -71,19 +72,25 @@ export default function AssignmentEditor({
   const [preview, setPreview] = useState(false);
 
   const total = sections.reduce((sum, s) => sum + (s.marks || 0), 0);
-  // The current teacher stays in the list even after leaving the batch.
-  const teachers =
-    assignment?.teacherId && !data.teachers.some((t) => t.id === assignment.teacherId)
-      ? [...data.teachers, { id: assignment.teacherId, name: assignment.teacherName ?? 'Current owner' }]
-      : data.teachers;
+  // Teachers already on it stay in the list even after leaving the batch.
+  const teachers = [
+    ...data.teachers,
+    ...(assignment?.teacherIds ?? [])
+      .map((id, i) => ({ id, name: assignment!.teacherNames[i] }))
+      .filter((t) => !data.teachers.some((x) => x.id === t.id)),
+  ];
+  const ofClass = (id: string) => data.sessions.find((s) => s.id === id)?.teacherIds ?? [];
+  // What the server will do for a teacher: they and the teachers of the class.
+  const shared = isAdmin
+    ? teacherIds
+    : [...new Set([user.id, ...teacherIds, ...ofClass(sessionId)])];
 
+  // The teachers of the class are selected automatically; those added by hand stay.
   function chooseClass(id: string) {
+    const before = ofClass(sessionId);
+
     setSessionId(id);
-
-    const theirs = data.sessions.find((s) => s.id === id)?.teacherIds ?? [];
-
-    // One teacher for that class: most likely their assignment.
-    if (isAdmin && !teacherId && theirs.length === 1) setTeacherId(theirs[0]);
+    setTeacherIds((list) => [...new Set([...list.filter((t) => !before.includes(t)), ...ofClass(id)])]);
   }
 
   function loadTemplate(key: string) {
@@ -151,7 +158,7 @@ export default function AssignmentEditor({
         maxAttempts: Number(maxAttempts),
         status,
         sessionId: sessionId || null,
-        ...(isAdmin ? { teacherId: teacherId || null } : {}),
+        ...(isAdmin ? { teacherIds } : {}),
       });
 
       toast.success(assignment ? 'Assignment updated' : 'Assignment created');
@@ -228,14 +235,7 @@ export default function AssignmentEditor({
           </select>
         </Field>
 
-        {isAdmin && (
-          <Field label="Teacher (only this teacher and Admins see it)">
-            <select value={teacherId} onChange={(e) => setTeacherId(e.target.value)} className={inputClass}>
-              <option value="">Admins only</option>
-              {teachers.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-            </select>
-          </Field>
-        )}
+        <TeacherPicker teachers={teachers} selected={shared} onChange={isAdmin ? setTeacherIds : undefined} />
 
         <div>
           <Field label="Due (Dhaka time) *">

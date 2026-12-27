@@ -4,7 +4,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { FiAlertTriangle, FiCheck, FiCornerUpLeft, FiRotateCcw, FiSave } from 'react-icons/fi';
 
@@ -180,6 +180,9 @@ export default function SubmissionGrader({
   const [typed, setTyped] = useState(false);
   const [asking, setAsking] = useState<'return' | 'cancel' | null>(null);
 
+  // Stops two teachers from writing over each other's marks.
+  const seen = useRef(row.review?.savedAt ?? row.gradedAt ?? '');
+
   const graded = row.marks !== null;
   const marked = sections.filter((s) => s.marks > 0);
   const open = marked.filter((s) => marks[s.id] === '');
@@ -200,11 +203,12 @@ export default function SubmissionGrader({
   async function keepTyped() {
     if (!typed || !sections.length || graded) return;
 
-    await gradeSubmission(row.submissionId as string, {
+    seen.current = await gradeSubmission(row.submissionId as string, {
       sections: sectionGrades(),
       feedback: feedback.trim(),
       release: false,
       attempt: row.attempt,
+      seen: seen.current,
     });
   }
 
@@ -238,13 +242,14 @@ export default function SubmissionGrader({
     setSaving(true);
 
     try {
-      await gradeSubmission(row.submissionId as string, {
+      seen.current = await gradeSubmission(row.submissionId as string, {
         ...(sections.length
           ? { sections: sectionGrades() }
           : { marks: Number(simpleMarks) }),
         feedback: feedback.trim(),
         release,
         attempt: row.attempt,
+        seen: seen.current,
       });
       toast.success(release ? 'Marks given to the student' : 'Saved. The student does not see it yet.');
       onSaved(release && !graded);
