@@ -273,6 +273,45 @@ export function assignmentTypeLabel(type: AssignmentType) {
   return ASSIGNMENT_TYPES.find((t) => t.value === type)?.label ?? 'Anything';
 }
 
+// Is a part of a section asked for?
+export type AnswerMode = 'off' | 'optional' | 'required';
+
+export interface SectionFileSlot {
+  id: string;
+  label: string;
+  required: boolean;
+  pdfOnly: boolean;
+}
+
+export interface SectionTable {
+  columns: string[];
+  rowCount: number;
+  rowLabel: string;
+}
+
+// One question of an assignment with its own answer and marks.
+export interface AssignmentSection {
+  id: string;
+  title: string;
+  question: string;
+  // 0 = not marked.
+  marks: number;
+  text: AnswerMode;
+  link: AnswerMode;
+  files: SectionFileSlot[];
+  // An uploaded file of the same section is accepted instead of the table.
+  table?: SectionTable;
+}
+
+export interface SectionAnswer {
+  text: string;
+  link: string;
+  files: Record<string, FileInfo | null>;
+  rows: string[][];
+}
+
+export type SectionAnswers = Record<string, SectionAnswer>;
+
 export interface ManagedAssignment {
   id: string;
   batchId: string;
@@ -286,8 +325,23 @@ export interface ManagedAssignment {
   // 0 = students may send as many versions as they like.
   maxAttempts: number;
   status: PublishStatus;
+  sections: AssignmentSection[];
+  noAi: boolean;
+  // Only this teacher (and Admins) may see it. null = Admins only.
+  teacherId: string | null;
+  teacherName: string | null;
+  instructionFile: FileInfo | null;
   submissionCount: number;
+  // Handed in and not marked yet.
+  waitingCount: number;
 }
+
+// New sections and file slots have no id yet.
+export type SectionBody = Omit<AssignmentSection, 'id' | 'files' | 'table'> & {
+  id?: string;
+  files: (Omit<SectionFileSlot, 'id'> & { id?: string })[];
+  table: SectionTable | null;
+};
 
 export interface AssignmentBody {
   title: string;
@@ -299,14 +353,23 @@ export interface AssignmentBody {
   maxAttempts: number;
   status: PublishStatus;
   sessionId: string | null;
+  sections: SectionBody[];
+  noAi: boolean;
+  teacherId: string | null;
+  instructionFileId: string | null;
+}
+
+export interface ManagedAssignments {
+  batch: { id: string; code: string; name: string };
+  studentCount: number;
+  sessions: { id: string; title: string; teacherIds: string[] }[];
+  // Filled for Admins only.
+  teachers: { id: string; name: string }[];
+  rows: ManagedAssignment[];
 }
 
 export async function getManagedAssignments(batchId: string) {
-  const { data } = await classApi.get<{
-    batch: { id: string; code: string; name: string };
-    studentCount: number;
-    rows: ManagedAssignment[];
-  }>(`/assess/batches/${batchId}/assignments`);
+  const { data } = await classApi.get<ManagedAssignments>(`/assess/batches/${batchId}/assignments`);
   return data;
 }
 
@@ -332,8 +395,14 @@ export interface SubmissionVersion {
   text: string;
   link: string;
   file: FileInfo | null;
+  answers: SectionAnswers;
   submittedAt: string;
   late: boolean;
+}
+
+export interface SectionReview {
+  marks?: number;
+  feedback?: string;
 }
 
 export interface SubmissionRow {
@@ -342,10 +411,13 @@ export interface SubmissionRow {
   studentId: string | null;
   avatar: AvatarInfo;
   submitted: boolean;
+  // Writing, but nothing handed in yet.
+  started: boolean;
   submissionId: string | null;
   text: string;
   link: string;
   file: FileInfo | null;
+  answers: SectionAnswers;
   submittedAt: string | null;
   late: boolean;
   // Which attempt this is (0 = nothing sent) and the older versions, newest first.
@@ -356,10 +428,13 @@ export interface SubmissionRow {
   marks: number | null;
   feedback: string;
   gradedAt: string | null;
+  // What the teacher saved, also before the marks are given.
+  review: { sections: Record<string, SectionReview>; feedback: string; savedAt: string } | null;
+  cancelled: { at: string; reason: string; sectionIds: string[] } | null;
 }
 
 export interface AssignmentSubmissions {
-  assignment: Omit<ManagedAssignment, 'submissionCount'>;
+  assignment: Omit<ManagedAssignment, 'submissionCount' | 'waitingCount' | 'teacherName'>;
   summary: { students: number; submitted: number; graded: number };
   rows: SubmissionRow[];
 }
@@ -369,8 +444,27 @@ export async function getSubmissions(id: string) {
   return data;
 }
 
-export async function gradeSubmission(id: string, marks: number, feedback: string) {
-  await classApi.patch(`/assess/submissions/${id}/grade`, { marks, feedback });
+export async function gradeSubmission(
+  id: string,
+  body: {
+    marks?: number;
+    sections?: { sectionId: string; marks: number | null; feedback: string }[];
+    feedback: string;
+    // false = keep it for later, the student sees nothing yet.
+    release: boolean;
+    attempt: number;
+  },
+) {
+  await classApi.patch(`/assess/submissions/${id}/grade`, body);
+}
+
+// Cancels the whole work because of an AI-written answer.
+export async function cancelSubmission(id: string, reason: string, sectionIds: string[]) {
+  await classApi.post(`/assess/submissions/${id}/cancel`, { reason, sectionIds });
+}
+
+export async function restoreSubmission(id: string) {
+  await classApi.post(`/assess/submissions/${id}/restore`);
 }
 
 export async function returnSubmission(id: string, note: string) {
@@ -550,6 +644,15 @@ export type StudentAssignmentState = 'todo' | 'submitted' | 'graded' | 'returned
 
 export interface StudentAssignment {
   id: string;
+  batchId: string;
+  // The class it belongs to.
+  className: string | null;
+  instructionFile: FileInfo | null;
+  // 0 = one simple answer, otherwise it opens on its own page.
+  sectionCount: number;
+  noAi: boolean;
+  // Something is saved (list only).
+  started?: boolean;
   title: string;
   instructions: string;
   dueAt: string;
@@ -573,7 +676,46 @@ export interface StudentAssignment {
     late: boolean;
     marks: number | null;
     feedback: string;
+    cancelled: { reason: string; sectionIds: string[] } | null;
   } | null;
+}
+
+export interface StudentAssignmentDetail extends StudentAssignment {
+  sections: AssignmentSection[];
+  answers: SectionAnswers;
+  // Marks and comments per section, once the student may see them.
+  review: Record<string, { marks: number | null; feedback: string }> | null;
+  draftSavedAt: string | null;
+  // Saved changes that were not sent to the teacher yet.
+  unsent: boolean;
+}
+
+export async function getStudentAssignment(id: string) {
+  const { data } = await classApi.get<{ assignment: StudentAssignmentDetail }>(`/learn/assignments/${id}`);
+  return data.assignment;
+}
+
+// Only the parts that changed. Saving is not handing in.
+export async function saveAssignmentDraft(
+  id: string,
+  body: {
+    sectionId: string;
+    text?: string;
+    link?: string;
+    rows?: { index: number; cells: string[] }[];
+    file?: { slotId: string; fileId: string | null };
+  },
+) {
+  const { data } = await classApi.put<{ savedAt: string }>(`/learn/assignments/${id}/draft`, body);
+  return data.savedAt;
+}
+
+export async function submitSections(id: string, agree: boolean) {
+  const { data } = await classApi.post<{ assignment: StudentAssignmentDetail }>(
+    `/learn/assignments/${id}/submit`,
+    { agree },
+  );
+  return data.assignment;
 }
 
 export async function getStudentAssignments(batchId: string) {
@@ -583,7 +725,7 @@ export async function getStudentAssignments(batchId: string) {
 
 export async function submitAssignment(
   id: string,
-  body: { text: string; link: string; fileId?: string },
+  body: { text: string; link: string; fileId?: string; agree?: boolean },
 ) {
   const { data } = await classApi.post<{ assignment: StudentAssignment }>(
     `/learn/assignments/${id}/submit`,
@@ -591,6 +733,7 @@ export async function submitAssignment(
       text: body.text,
       ...(body.link ? { link: body.link } : {}),
       ...(body.fileId ? { fileId: body.fileId } : {}),
+      ...(body.agree ? { agree: true } : {}),
     },
   );
   return data.assignment;
@@ -605,6 +748,7 @@ export interface MyResults {
     status: 'not_submitted' | 'waiting' | 'returned' | 'graded';
     marks: number | null;
     feedback: string;
+    cancelled?: boolean;
   }[];
   summary: { earned: number; possible: number; percent: number | null; grade: LetterGrade | null };
 }

@@ -31,6 +31,7 @@ export default function FileUploader({
   label = 'Choose a file',
   deleteOnRemove = true,
   hideHint = false,
+  pdfOnly = false,
 }: {
   purpose: FilePurpose;
   context: UploadContext;
@@ -42,6 +43,8 @@ export default function FileUploader({
   // answers: the saved answer decides what is kept).
   deleteOnRemove?: boolean;
   hideHint?: boolean;
+  // Only a PDF is accepted here.
+  pdfOnly?: boolean;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const fresh = useRef<string | null>(null);
@@ -68,7 +71,10 @@ export default function FileUploader({
 
     if (!file || busy) return;
 
-    const problem = quickCheck(file, purpose);
+    const problem =
+      pdfOnly && !/\.pdf$/i.test(file.name)
+        ? 'Please choose a PDF file.'
+        : quickCheck(file, purpose);
 
     if (problem) {
       setError(problem);
@@ -105,7 +111,7 @@ export default function FileUploader({
       <input
         ref={input}
         type="file"
-        accept={acceptAttr(purpose)}
+        accept={pdfOnly ? '.pdf' : acceptAttr(purpose)}
         onChange={pick}
         disabled={disabled || busy}
         className="sr-only"
@@ -116,7 +122,7 @@ export default function FileUploader({
       {value && (
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-[#F5F8FB] px-4 py-3">
           <FiPaperclip aria-hidden="true" className="shrink-0 text-[#3A5A78]" />
-          <span className="min-w-0 flex-1">
+          <span className="min-w-0 flex-1 basis-40">
             <span className="block truncate text-sm font-semibold text-slate-800">{value.name}</span>
             <span className="block text-xs text-slate-500">{formatBytes(value.size)}</span>
           </span>
@@ -159,7 +165,7 @@ export default function FileUploader({
       )}
 
       {!hideHint && !disabled && !error && (
-        <p className="text-xs text-slate-500">{PURPOSE_RULES[purpose].hint}</p>
+        <p className="text-xs text-slate-500">{pdfOnly ? `PDF only. Up to ${formatBytes(PURPOSE_RULES[purpose].maxBytes)}.` : PURPOSE_RULES[purpose].hint}</p>
       )}
 
       {error && (

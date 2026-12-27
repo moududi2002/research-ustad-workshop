@@ -13,6 +13,7 @@ import { ClassDatabaseService } from '../database/class-database.service';
 import { ClassBatch } from '../types/class-academic.types';
 import { ClassSessionUser } from '../types/class.types';
 import { toObjectId } from '../utils/class-academic-helpers';
+import { assignmentScope } from '../utils/class-assignment-sections';
 import { ClassAttendanceService } from './class-attendance.service';
 import { ClassBatchAccessService } from './class-batch-access.service';
 import { ClassResultsService } from './class-results.service';
@@ -53,11 +54,13 @@ export class ClassPerformanceService {
     batch: ClassBatch,
     userId: ObjectId,
     attendance: { attended: number; total: number; percent: number | null },
+    // Which assignments the reader may see.
+    scope: Record<string, unknown> = {},
   ) {
     const [course, student, results, roster] = await Promise.all([
       this.db.courses().findOne({ _id: batch.courseId }),
       this.db.users().findOne({ _id: userId }, { projection: { fullName: 1, studentId: 1 } }),
-      this.results.resultsOf(batch._id, userId),
+      this.results.resultsOf(batch._id, userId, scope),
       this.access.enrolledStudents(batch._id),
     ]);
 
@@ -65,7 +68,7 @@ export class ClassPerformanceService {
 
     const [exams, assignments, attempts, subs] = await Promise.all([
       this.db.exams().find({ batchId: batch._id, status: 'published' }).toArray(),
-      this.db.assignments().find({ batchId: batch._id, status: 'published' }).toArray(),
+      this.db.assignments().find({ batchId: batch._id, status: 'published', ...scope }).toArray(),
       this.db
         .examAttempts()
         .find({ batchId: batch._id, submittedAt: { $type: 'date' }, evaluation: { $ne: 'pending' } })
@@ -222,11 +225,16 @@ export class ClassPerformanceService {
     const report = await this.attendance.report(user, batchId);
     const row = report.rows.find((r) => r.userId === studentUserId);
 
-    return this.batchData(batch, userId, {
-      attended: row?.attended ?? 0,
-      total: row?.total ?? 0,
-      percent: row?.percent ?? null,
-    });
+    return this.batchData(
+      batch,
+      userId,
+      {
+        attended: row?.attended ?? 0,
+        total: row?.total ?? 0,
+        percent: row?.percent ?? null,
+      },
+      assignmentScope(user),
+    );
   }
 
   // The same data for a student's own batch (used by the result PDF).

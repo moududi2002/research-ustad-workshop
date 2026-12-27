@@ -125,10 +125,12 @@ export function FormButtons({
   onClose,
   saving,
   label,
+  closeLabel = 'Cancel',
 }: {
   onClose: () => void;
   saving: boolean;
   label: string;
+  closeLabel?: string;
 }) {
   return (
     <>
@@ -138,7 +140,7 @@ export function FormButtons({
         disabled={saving}
         className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
       >
-        Cancel
+        {closeLabel}
       </button>
       <button
         type="submit"

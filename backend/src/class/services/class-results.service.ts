@@ -7,6 +7,7 @@ import { ObjectId } from 'mongodb';
 
 import { ClassDatabaseService } from '../database/class-database.service';
 import { ClassSessionUser } from '../types/class.types';
+import { assignmentScope } from '../utils/class-assignment-sections';
 import { gradeOf } from '../utils/class-grade-helpers';
 import { ClassBatchAccessService } from './class-batch-access.service';
 import { ClassExamsService } from './class-exams.service';
@@ -22,14 +23,20 @@ export class ClassResultsService {
   ) {}
 
   // One row per student: score per exam and per assignment plus the total.
-  async gradebook(user: ClassSessionUser, batchId: string) {
+  // A teacher sees only their own assignments here. `everything` keeps the full
+  // figures for things that depend on the whole result (certificates).
+  async gradebook(user: ClassSessionUser, batchId: string, everything = false) {
     const batch = await this.access.manageableBatch(user, batchId);
 
     const [exams, assignments, students] = await Promise.all([
       this.db.exams().find({ batchId: batch._id, status: 'published' }).sort({ createdAt: 1 }).toArray(),
       this.db
         .assignments()
-        .find({ batchId: batch._id, status: 'published' })
+        .find({
+          batchId: batch._id,
+          status: 'published',
+          ...(everything ? {} : assignmentScope(user)),
+        })
         .sort({ dueAt: 1 })
         .toArray(),
       this.access.enrolledStudents(batch._id),
@@ -100,10 +107,11 @@ export class ClassResultsService {
   }
 
   // The same figures for any enrolled student (access is checked by the caller).
-  async resultsOf(batchId: ObjectId, userId: ObjectId) {
+  // `scope` limits which assignments are shown (see assignmentScope).
+  async resultsOf(batchId: ObjectId, userId: ObjectId, scope: Record<string, unknown> = {}) {
     const [exams, assignments] = await Promise.all([
       this.db.exams().find({ batchId, status: 'published' }).sort({ createdAt: 1 }).toArray(),
-      this.db.assignments().find({ batchId, status: 'published' }).sort({ dueAt: 1 }).toArray(),
+      this.db.assignments().find({ batchId, status: 'published', ...scope }).sort({ dueAt: 1 }).toArray(),
     ]);
 
     for (const exam of exams) await this.exams.finalizeExpired(exam);
@@ -150,6 +158,7 @@ export class ClassResultsService {
               : 'waiting',
         marks: graded ? (sub!.marks as number) : null,
         feedback: graded ? sub!.feedback ?? '' : '',
+        cancelled: Boolean(sub?.cancelled),
       };
     });
 

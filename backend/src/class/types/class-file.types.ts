@@ -9,10 +9,12 @@ export type FilePurpose =
   | 'exam_question_image'
   | 'exam_answer'
   | 'assignment_submission'
+  // The question paper of an assignment (PDF), for its students.
+  | 'assignment_instruction'
   // Invoice / receipt of an Investment & Earning record (Admin only).
   | 'finance_invoice';
 
-export type FileRefType = 'resource' | 'exam' | 'exam_attempt' | 'submission' | 'finance';
+export type FileRefType = 'resource' | 'exam' | 'exam_attempt' | 'assignment' | 'assignment_draft' | 'submission' | 'finance';
 
 export type FileKind = 'image' | 'pdf' | 'office' | 'archive' | 'text';
 

@@ -11,6 +11,7 @@ import type { FileInfo } from '@/lib/class/classFilesApi';
 import { apiError } from '@/lib/class/classApi';
 import { assignmentTypeLabel, submitAssignment, type StudentAssignment } from '@/lib/class/classAssessApi';
 import { formatDhaka } from '@/lib/class/dhakaTime';
+import AiWarning, { AiPromise } from '../assess/AiWarning';
 import { Pill } from '../assess/AssessUi';
 import FileDownloadButton from '../shared/FileDownloadButton';
 import FileUploader from '../shared/FileUploader';
@@ -38,6 +39,7 @@ export default function AssignmentSubmitModal({
   const [text, setText] = useState(sub?.text ?? '');
   const [link, setLink] = useState(sub?.link ?? '');
   const [file, setFile] = useState<FileInfo | null>(sub?.file ?? null);
+  const [agree, setAgree] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -54,6 +56,8 @@ export default function AssignmentSubmitModal({
       return setError('Write your answer, add a link or attach a file.');
     }
 
+    if (assignment.noAi && !agree) return setError('Please confirm that this is your own work.');
+
     setSaving(true);
     setError('');
 
@@ -62,6 +66,7 @@ export default function AssignmentSubmitModal({
         text: text.trim(),
         link: link.trim(),
         ...(file ? { fileId: file.id } : {}),
+        ...(agree ? { agree } : {}),
       });
       toast.success(sub ? 'New version sent' : 'Submitted');
       onSaved();
@@ -106,6 +111,15 @@ export default function AssignmentSubmitModal({
         <p className="whitespace-pre-line rounded-xl bg-[#F5F8FB] p-4 text-sm leading-6 text-slate-700">{assignment.instructions}</p>
       )}
 
+      {assignment.instructionFile && (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 px-4 py-3">
+          <span className="min-w-0 flex-1 text-sm font-bold text-[#263D55]">Assignment instructions (PDF)</span>
+          <FileDownloadButton file={assignment.instructionFile} />
+        </div>
+      )}
+
+      {assignment.noAi && !graded && <AiWarning />}
+
       {returned && sub && (
         <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4" data-testid="return-note">
           <p className="text-sm font-bold text-rose-800">Your teacher sent this back for changes</p>
@@ -115,9 +129,9 @@ export default function AssignmentSubmitModal({
       )}
 
       {graded && sub && (
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
-          <p className="text-sm font-bold text-emerald-800">Marks: {sub.marks} / {assignment.maxMarks}</p>
-          {sub.feedback && <p className="mt-1 text-sm text-emerald-800">Feedback: {sub.feedback}</p>}
+        <div className={`rounded-2xl border p-4 ${sub.cancelled ? 'border-red-300 bg-red-50 text-red-800' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}>
+          <p className="text-sm font-bold">Marks: {sub.marks} / {assignment.maxMarks}</p>
+          {sub.feedback && <p className="mt-1 whitespace-pre-line text-sm">{sub.cancelled ? '' : 'Feedback: '}{sub.feedback}</p>}
         </div>
       )}
 
@@ -180,6 +194,8 @@ export default function AssignmentSubmitModal({
       )}
 
       {sub && <p className="text-xs text-slate-400">Last sent {formatDhaka(sub.submittedAt)}</p>}
+
+      {assignment.noAi && !readOnly && <AiPromise checked={agree} onChange={setAgree} />}
 
       <FormError message={error} />
     </ModalFrame>

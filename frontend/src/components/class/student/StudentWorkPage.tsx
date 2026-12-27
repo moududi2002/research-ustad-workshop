@@ -83,6 +83,20 @@ function ExamsTab({ rows }: { rows: StudentExamRow[] }) {
   );
 }
 
+const openClass = (a: StudentAssignment) =>
+  `rounded-xl px-5 py-2.5 text-sm font-bold ${
+    a.state === 'todo' || a.state === 'returned'
+      ? 'bg-[#3A5A78] text-white hover:bg-[#263D55]'
+      : 'border border-slate-200 text-slate-700 hover:bg-slate-50'
+  }`;
+
+function openLabel(a: StudentAssignment) {
+  if (a.state === 'todo') return a.sectionCount > 0 ? (a.started ? 'Continue' : 'Start') : 'Open & submit';
+  if (a.state === 'returned') return 'Fix & resubmit';
+
+  return a.state === 'submitted' && a.canSubmit ? 'View / edit' : 'View';
+}
+
 function AssignmentsTab({
   rows,
   onOpen,
@@ -97,9 +111,10 @@ function AssignmentsTab({
       {rows.map((assignment) => (
         <li key={assignment.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-soft">
           <div className="min-w-0">
+            {assignment.className && <p className="text-xs font-semibold text-[#3A5A78]">{assignment.className}</p>}
             <p className="font-bold text-slate-900">{assignment.title}</p>
             <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-              <Pill tone={assignment.state} />
+              {assignment.submission?.cancelled ? <Pill tone="missed">Cancelled</Pill> : <Pill tone={assignment.state} />}
               {assignment.submission?.late && <Pill tone="late">Late</Pill>}
               <span>Due {formatDhaka(assignment.dueAt)}</span>
               <span>{assignment.maxMarks} marks</span>
@@ -116,9 +131,11 @@ function AssignmentsTab({
                 {assignment.submission.marks}<span className="text-sm text-slate-400"> / {assignment.maxMarks}</span>
               </p>
             )}
-            <button type="button" onClick={() => onOpen(assignment)} className={`rounded-xl px-5 py-2.5 text-sm font-bold ${assignment.state === 'todo' || assignment.state === 'returned' ? 'bg-[#3A5A78] text-white hover:bg-[#263D55]' : 'border border-slate-200 text-slate-700 hover:bg-slate-50'}`}>
-              {assignment.state === 'todo' ? 'Open & submit' : assignment.state === 'returned' ? 'Fix & resubmit' : assignment.state === 'submitted' && assignment.canSubmit ? 'View / edit' : 'View'}
-            </button>
+            {assignment.sectionCount > 0 ? (
+              <Link href={`/class/student/assignments/${assignment.id}`} className={openClass(assignment)}>{openLabel(assignment)}</Link>
+            ) : (
+              <button type="button" onClick={() => onOpen(assignment)} className={openClass(assignment)}>{openLabel(assignment)}</button>
+            )}
           </div>
         </li>
       ))}
@@ -193,7 +210,9 @@ function ResultsTab({ data, batchId }: { data: MyResults; batchId: string }) {
               <li key={assignment.id} className="px-5 py-3 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-semibold text-slate-800">{assignment.title}</span>
-                  {assignment.status === 'graded' ? (
+                  {assignment.cancelled ? (
+                    <Pill tone="missed">Cancelled</Pill>
+                  ) : assignment.status === 'graded' ? (
                     <strong className="text-[#263D55]">{assignment.marks} / {assignment.maxMarks}</strong>
                   ) : (
                     <Pill tone={assignment.status} />

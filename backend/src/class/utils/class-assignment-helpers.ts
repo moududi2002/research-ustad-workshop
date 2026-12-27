@@ -64,6 +64,7 @@ export function archiveCurrent(
     text: sub.text ?? '',
     link: sub.link ?? '',
     ...(sub.fileId ? { fileId: sub.fileId } : {}),
+    ...(sub.answers ? { answers: sub.answers } : {}),
     submittedAt: sub.submittedAt,
     late: sub.late === true,
   };

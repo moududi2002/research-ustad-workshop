@@ -17,6 +17,8 @@ export const CLASS_COLLECTIONS = {
   examAttempts: 'class_exam_attempts',
   assignments: 'class_assignments',
   submissions: 'class_submissions',
+  // Answers a student is still writing (section by section), before Submit.
+  assignmentDrafts: 'class_assignment_drafts',
   attendance: 'class_attendance',
   notices: 'class_notices',
   certificates: 'class_certificates',

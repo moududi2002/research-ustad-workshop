@@ -16,7 +16,7 @@ import { Request } from 'express';
 
 import { ClassAuthGuard } from '../auth/class-auth.guard';
 import { ClassRoles } from '../auth/class-roles.decorator';
-import { ExamAnswersDto, ExamEventsDto, SubmitAssignmentDto } from '../dto/class-academic.dto';
+import { ExamAnswersDto, ExamEventsDto, SaveDraftDto, SubmitAssignmentDto } from '../dto/class-academic.dto';
 import { ClassAssignmentsService } from '../services/class-assignments.service';
 import { ClassExamsService } from '../services/class-exams.service';
 import { ClassResultsService } from '../services/class-results.service';
@@ -94,6 +94,12 @@ export class ClassAssessLearnController {
   @Get('assignments/:id')
   assignment(@Param('id') id: string, @Req() req: Request) {
     return this.assignments.studentGet(userOf(req), id);
+  }
+
+  // Saves a part of a section; nothing is handed in yet.
+  @Put('assignments/:id/draft')
+  saveDraft(@Param('id') id: string, @Body() dto: SaveDraftDto, @Req() req: Request) {
+    return this.assignments.saveDraft(userOf(req), id, dto);
   }
 
   @Post('assignments/:id/submit')

@@ -33,6 +33,7 @@ import {
   FileRefType,
 } from '../types/class-file.types';
 import { ClassSessionUser } from '../types/class.types';
+import { ownsAssignment } from '../utils/class-assignment-sections';
 import { resourceAccess, studentMaySee } from '../utils/class-resource-access';
 import { toObjectId } from '../utils/class-academic-helpers';
 import {
@@ -151,8 +152,18 @@ export class ClassFilesService {
       return { batchId: FINANCE_FILE_SCOPE } as Partial<ClassFile> & { batchId: ObjectId };
     }
 
-    if (purpose === 'resource' || purpose === 'resource_instruction' || purpose === 'exam_question_image') {
-      const permission = purpose === 'exam_question_image' ? 'exams.manage' : 'resources.manage';
+    if (
+      purpose === 'resource' ||
+      purpose === 'resource_instruction' ||
+      purpose === 'exam_question_image' ||
+      purpose === 'assignment_instruction'
+    ) {
+      const permission =
+        purpose === 'exam_question_image'
+          ? 'exams.manage'
+          : purpose === 'assignment_instruction'
+            ? 'assignments.manage'
+            : 'resources.manage';
 
       // Notes for teachers are written by Admin / Super Admin only.
       if (purpose === 'resource_instruction' && user.role !== 'admin' && user.role !== 'super_admin') {
@@ -328,6 +339,7 @@ export class ClassFilesService {
         exam_question_image: ['exams.manage'],
         exam_answer: ['evaluation.manage', 'exams.manage'],
         assignment_submission: ['evaluation.manage', 'assignments.manage'],
+        assignment_instruction: ['evaluation.manage', 'assignments.manage'],
         finance_invoice: ['finance.view', 'finance.manage'],
       };
 
@@ -337,6 +349,14 @@ export class ClassFilesService {
       // Resource files: the same who-sees-what rules as the resource list.
       if (file.purpose === 'resource' || file.purpose === 'resource_instruction') {
         return this.staffReadsResourceFile(user, file);
+      }
+
+      // Files of an assignment: only its own teacher (and Admins).
+      if (file.purpose === 'assignment_submission' || file.purpose === 'assignment_instruction') {
+        const id = file.purpose === 'assignment_submission' ? file.assignmentId : file.refId;
+        const assignment = id ? await this.db.assignments().findOne({ _id: id }) : null;
+
+        return !!assignment && ownsAssignment(user, assignment);
       }
 
       return true;
@@ -354,6 +374,18 @@ export class ClassFilesService {
 
         if (!resource || !studentMaySee(resource)) return false;
         if (resource.releaseAt && resource.releaseAt.getTime() > Date.now()) return false;
+
+        await this.access.studentEnrollment(user, file.batchId);
+
+        return true;
+      }
+
+      if (file.purpose === 'assignment_instruction' && file.refType === 'assignment') {
+        const assignment = await this.db
+          .assignments()
+          .findOne({ _id: file.refId, batchId: file.batchId, status: 'published' });
+
+        if (!assignment?.instructionFileId?.equals(file._id)) return false;
 
         await this.access.studentEnrollment(user, file.batchId);
 

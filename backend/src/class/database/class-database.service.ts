@@ -30,6 +30,7 @@ import {
   ClassAssignment,
   ClassExam,
   ClassExamAttempt,
+  ClassAssignmentDraft,
   ClassSubmission,
 } from '../types/class-assess.types';
 import { ClassAttendance, ClassNotice } from '../types/class-engage.types';
@@ -270,6 +271,12 @@ export class ClassDatabaseService implements OnModuleInit {
       .collection<ClassChatMessage>(CLASS_COLLECTIONS.chatMessages);
   }
 
+  assignmentDrafts(): Collection<ClassAssignmentDraft> {
+    return this.batchDb
+      .getDb()
+      .collection<ClassAssignmentDraft>(CLASS_COLLECTIONS.assignmentDrafts);
+  }
+
   submissions(): Collection<ClassSubmission> {
     return this.batchDb
       .getDb()
@@ -421,6 +428,12 @@ export class ClassDatabaseService implements OnModuleInit {
       { unique: true, name: 'uniq_class_submission' },
     );
     await this.submissions().createIndex({ userId: 1, batchId: 1 });
+
+    // One draft per student per assignment.
+    await this.assignmentDrafts().createIndex(
+      { assignmentId: 1, userId: 1 },
+      { unique: true, name: 'uniq_class_assignment_draft' },
+    );
 
     // One attendance record per student per class (it can be corrected).
     await this.attendance().createIndex(

@@ -160,7 +160,7 @@ export class ClassCertificatesService {
     const [students, attendance, gradebook, certs] = await Promise.all([
       this.access.enrolledStudents(batch._id),
       this.attendance.report(user, batchId),
-      this.results.gradebook(user, batchId),
+      this.results.gradebook(user, batchId, true),
       this.db.certificates().find({ batchId: batch._id }).toArray(),
     ]);
 

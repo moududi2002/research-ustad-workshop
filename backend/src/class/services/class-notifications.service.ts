@@ -10,6 +10,8 @@ import { ObjectId } from 'mongodb';
 
 import { ClassDatabaseService } from '../database/class-database.service';
 import { ClassSessionUser } from '../types/class.types';
+import { ClassAssignment } from '../types/class-assess.types';
+import { assignmentScope, isSectioned } from '../utils/class-assignment-sections';
 import { ClassBatchAccessService } from './class-batch-access.service';
 
 const WINDOW_DAYS = 30;
@@ -36,6 +38,12 @@ interface Item {
   at: Date;
   href: string;
 }
+
+// Section by section work has its own page, simple work opens from the list.
+const assignmentHref = (a: ClassAssignment) =>
+  isSectioned(a)
+    ? `/class/student/assignments/${a._id.toHexString()}`
+    : `/class/student/courses/${a.batchId.toHexString()}/work?tab=assignments`;
 
 const clip = (value: string, length = 90) =>
   value.length > length ? `${value.slice(0, length - 1)}…` : value;
@@ -268,7 +276,7 @@ export class ClassNotificationsService {
           title: a.title,
           text: `New assignment · ${code.get(a.batchId.toHexString()) ?? ''}`,
           at: a.createdAt,
-          href: `/class/student/courses/${a.batchId.toHexString()}/work`,
+          href: assignmentHref(a),
         });
       }
 
@@ -299,9 +307,11 @@ export class ClassNotificationsService {
           key: `graded:${s._id.toHexString()}`,
           type: 'graded',
           title: assignment.title,
-          text: `Graded · ${s.marks ?? 0} / ${assignment.maxMarks}`,
+          text: s.cancelled
+            ? 'Cancelled · AI-written answer'
+            : `Graded · ${s.marks ?? 0} / ${assignment.maxMarks}`,
           at: s.gradedAt as Date,
-          href: `/class/student/courses/${s.batchId.toHexString()}/work`,
+          href: assignmentHref(assignment),
         });
       }
 
@@ -332,7 +342,7 @@ export class ClassNotificationsService {
             title: assignment.title,
             text: 'Sent back for changes',
             at: s.returnedAt as Date,
-            href: `/class/student/courses/${s.batchId.toHexString()}/work`,
+            href: assignmentHref(assignment),
           });
         }
       }
@@ -530,11 +540,19 @@ export class ClassNotificationsService {
       });
     }
 
-    // Work waiting for a grade.
+    // Work waiting for a grade. A teacher hears only about their own assignments.
+    const own = isAdmin
+      ? null
+      : await this.db
+          .assignments()
+          .find({ ...scope, ...assignmentScope(user) }, { projection: { _id: 1 } })
+          .toArray();
+
     const submissions = await this.db
       .submissions()
       .find({
         ...scope,
+        ...(own ? { assignmentId: { $in: own.map((a) => a._id) } } : {}),
         submittedAt: { $gte: since },
         gradedAt: { $exists: false },
         returnedAt: { $exists: false },
@@ -565,7 +583,7 @@ export class ClassNotificationsService {
           title: `${name.get(s.userId.toHexString()) ?? 'A student'} submitted work`,
           text: `${clip(title.get(s.assignmentId.toHexString()) ?? 'Assignment')} · waiting for a grade`,
           at: s.submittedAt,
-          href: `/class/${area}/assignments`,
+          href: `/class/${area}/assignments/${s.assignmentId.toHexString()}`,
         });
       }
     }

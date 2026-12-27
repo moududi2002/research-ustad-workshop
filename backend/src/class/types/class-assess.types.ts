@@ -151,6 +151,67 @@ export interface ProctorLog {
 // What a student has to hand in. Missing = any (text, link or file).
 export type AssignmentType = 'any' | 'text' | 'file' | 'link';
 
+// Is a part of a section asked for?
+export type AnswerMode = 'off' | 'optional' | 'required';
+
+// One named file of a section, for example "Highlighted paper 1".
+export interface SectionFileSlot {
+  id: string;
+  label: string;
+  required: boolean;
+  pdfOnly: boolean;
+}
+
+// A table the student fills in (for example a literature review matrix).
+export interface SectionTable {
+  columns: string[];
+  rowCount: number;
+  // Name of a row: "Paper" gives Paper 1, Paper 2 ...
+  rowLabel: string;
+}
+
+// One question of an assignment, with its own answer and its own marks.
+export interface AssignmentSection {
+  // Stable id, so answers keep pointing to the right question after edits.
+  id: string;
+  title: string;
+  question: string;
+  // 0 = not marked (for example "upload the final report").
+  marks: number;
+  text: AnswerMode;
+  link: AnswerMode;
+  files: SectionFileSlot[];
+  // With a table, an uploaded file in the same section is accepted instead.
+  table?: SectionTable;
+}
+
+export interface SectionAnswer {
+  text?: string;
+  link?: string;
+  // slot id -> file id
+  files?: Record<string, ObjectId>;
+  // row number (from 0) -> cells
+  rows?: Record<string, string[]>;
+}
+
+// section id -> answer
+export type SectionAnswers = Record<string, SectionAnswer>;
+
+export interface ClassAssignmentDraft {
+  _id: ObjectId;
+  assignmentId: ObjectId;
+  batchId: ObjectId;
+  userId: ObjectId;
+  answers: SectionAnswers;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface SectionReview {
+  marks?: number;
+  feedback?: string;
+}
+
 export interface ClassAssignment {
   _id: ObjectId;
   courseId: ObjectId;
@@ -158,6 +219,15 @@ export interface ClassAssignment {
   sessionId?: ObjectId;
   title: string;
   instructions: string;
+  // The question paper / guideline as a PDF (id in class_files).
+  instructionFileId?: ObjectId;
+  // Section by section work. Missing / empty = one simple answer (see type).
+  sections?: AssignmentSection[];
+  // AI-written answers are not allowed: students see a warning and must agree.
+  noAi?: boolean;
+  // The only teacher who may see it (Admins always may). null = Admins only,
+  // missing (older assignments) = the one who created it.
+  teacherId?: ObjectId | null;
   dueAt: Date;
   maxMarks: number;
   // Accept submissions after the due time (they are marked late).
@@ -178,6 +248,7 @@ export interface SubmissionVersion {
   text: string;
   link: string;
   fileId?: ObjectId;
+  answers?: SectionAnswers;
   submittedAt: Date;
   late: boolean;
 }
@@ -192,6 +263,8 @@ export interface ClassSubmission {
   link?: string;
   // An uploaded file (id in class_files).
   fileId?: ObjectId;
+  // Section by section work: the answers as they were handed in.
+  answers?: SectionAnswers;
   submittedAt: Date;
   updatedAt: Date;
   late: boolean;
@@ -209,4 +282,18 @@ export interface ClassSubmission {
   feedback?: string;
   gradedBy?: string;
   gradedAt?: Date;
+  // Section marks and comments as the teacher last saved them. The student
+  // sees them only after the marks are given or the work was sent back.
+  review?: {
+    sections: Record<string, SectionReview>;
+    feedback: string;
+    savedAt: Date;
+  };
+  // The whole work was cancelled (AI-written answers): marks are 0.
+  cancelled?: {
+    at: Date;
+    by: string;
+    reason: string;
+    sectionIds: string[];
+  };
 }

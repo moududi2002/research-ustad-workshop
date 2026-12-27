@@ -5,6 +5,8 @@
 
 'use client';
 
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { FiClipboard, FiEdit2, FiEye, FiEyeOff, FiPlus, FiTrash2 } from 'react-icons/fi';
@@ -19,19 +21,18 @@ import {
 } from '@/lib/class/classAssessApi';
 import { formatDhaka } from '@/lib/class/dhakaTime';
 import { useClassUser } from '../shared/ClassGuard';
-import AssignmentFormModal from './AssignmentFormModal';
+import AssignmentEditor from './AssignmentEditor';
 import { EmptyBox, ErrorBox, PageHeader, Pill, useBatchData } from './AssessUi';
-import SubmissionsModal from './SubmissionsModal';
 
 export default function AssignmentsManager() {
   const user = useClassUser();
+  const pathname = usePathname();
   const can = (key: string) => user.role === 'super_admin' || user.permissions.includes(key);
 
   const { batches, batchId, setBatchId, data, loading, error, load, noBatches, noBatchText } =
     useBatchData(getManagedAssignments, 'assignments');
 
   const [form, setForm] = useState<{ assignment: ManagedAssignment | null } | null>(null);
-  const [grading, setGrading] = useState<ManagedAssignment | null>(null);
 
   async function toggle(assignment: ManagedAssignment) {
     const next = assignment.status === 'published' ? 'draft' : 'published';
@@ -59,11 +60,25 @@ export default function AssignmentsManager() {
 
   const manage = can('assignments.manage');
 
+  if (form && data) {
+    return (
+      <AssignmentEditor
+        data={data}
+        assignment={form.assignment}
+        onClose={() => setForm(null)}
+        onSaved={() => {
+          setForm(null);
+          void load();
+        }}
+      />
+    );
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
         title="Assignments"
-        text="Students send a written answer or a link. You read it and give marks."
+        text={user.role === 'teacher' ? 'Only you and the Admins can see your assignments.' : 'Give work to students, read it and give marks.'}
         batches={batches}
         batchId={batchId}
         onBatch={setBatchId}
@@ -93,7 +108,9 @@ export default function AssignmentsManager() {
                   <span className="text-slate-500">Due {formatDhaka(assignment.dueAt)}</span>
                   <span className="text-slate-500">{assignment.maxMarks} marks</span>
                   <span className="text-slate-500">{assignment.submissionCount} / {data.studentCount} submitted</span>
-                  <span className="rounded-full bg-[#F5F8FB] px-2.5 py-0.5 font-semibold text-[#3A5A78]">{assignmentTypeLabel(assignment.type)}</span>
+                  {assignment.waitingCount > 0 && <Pill tone="needs_review">{assignment.waitingCount} to mark</Pill>}
+                  <span className="rounded-full bg-[#F5F8FB] px-2.5 py-0.5 font-semibold text-[#3A5A78]">{assignment.sections.length ? `${assignment.sections.length} sections` : assignmentTypeLabel(assignment.type)}</span>
+                  {user.role !== 'teacher' && <span className="text-slate-500">Teacher: {assignment.teacherName ?? 'Admins only'}</span>}
                   <span className="text-slate-400">{assignment.maxAttempts > 0 ? `${assignment.maxAttempts} attempt${assignment.maxAttempts === 1 ? '' : 's'}` : 'unlimited attempts'}</span>
                   {assignment.allowLate && <span className="text-slate-400">late allowed</span>}
                 </p>
@@ -101,9 +118,9 @@ export default function AssignmentsManager() {
 
               <div className="flex flex-wrap gap-2">
                 {can('evaluation.manage') && (
-                  <button type="button" onClick={() => setGrading(assignment)} className="inline-flex items-center gap-1.5 rounded-lg bg-[#263D55] px-3 py-2 text-xs font-bold text-white hover:bg-[#3A5A78]">
-                    <FiClipboard aria-hidden="true" /> Submissions
-                  </button>
+                  <Link href={`${pathname}/${assignment.id}`} className="inline-flex items-center gap-1.5 rounded-lg bg-[#263D55] px-3 py-2 text-xs font-bold text-white hover:bg-[#3A5A78]">
+                    <FiClipboard aria-hidden="true" /> Read & mark
+                  </Link>
                 )}
                 {manage && (
                   <>
@@ -122,28 +139,6 @@ export default function AssignmentsManager() {
             </li>
           ))}
         </ul>
-      )}
-
-      {form && data && (
-        <AssignmentFormModal
-          batchId={data.batch.id}
-          assignment={form.assignment}
-          onClose={() => setForm(null)}
-          onSaved={() => {
-            setForm(null);
-            void load();
-          }}
-        />
-      )}
-
-      {grading && (
-        <SubmissionsModal
-          assignmentId={grading.id}
-          title={grading.title}
-          canGrade
-          onClose={() => setGrading(null)}
-          onChanged={() => void load()}
-        />
       )}
     </div>
   );

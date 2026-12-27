@@ -12,6 +12,7 @@ import { EmptyBox, ErrorBox, PageHeader, Pill, useBatchData } from './AssessUi';
 import StudentPerformanceModal from './StudentPerformanceModal';
 
 import Avatar from '../shared/Avatar';
+import { useClassUser } from '../shared/ClassGuard';
 import type { AvatarInfo } from '@/lib/class/classProfileApi';
 
 // Spreadsheet programs run text starting with = + - @ as a formula.
@@ -56,6 +57,7 @@ function downloadCsv(book: Gradebook) {
 }
 
 export default function GradebookManager() {
+  const isTeacher = useClassUser().role === 'teacher';
   const { batches, batchId, setBatchId, data, loading, error, load, noBatches, noBatchText } =
     useBatchData(getGradebook, 'results');
   const [viewing, setViewing] = useState<{ userId: string; name: string; avatar?: AvatarInfo; studentId?: string | null } | null>(null);
@@ -64,7 +66,7 @@ export default function GradebookManager() {
     <div className="space-y-6">
       <PageHeader
         title="Results"
-        text="Marks of every student in this batch. A dash means not attempted / not graded yet."
+        text={`Marks of every student in this batch. A dash means not attempted / not graded yet.${isTeacher ? ' Of the assignments, only your own are shown and counted here.' : ''}`}
         batches={batches}
         batchId={batchId}
         onBatch={setBatchId}

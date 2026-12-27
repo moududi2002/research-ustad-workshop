@@ -789,7 +789,115 @@ export class GradeExamAttemptDto {
 
 export const ASSIGNMENT_TYPES = ['any', 'text', 'file', 'link'] as const;
 
-export class CreateAssignmentDto {
+export const ANSWER_MODES = ['off', 'optional', 'required'] as const;
+
+export class SectionFileSlotDto {
+  // Given for a slot that already exists.
+  @IsOptional()
+  @IsString()
+  @Matches(/^[a-z0-9]{4,20}$/)
+  id?: string;
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(80)
+  label!: string;
+
+  @IsBoolean()
+  required!: boolean;
+
+  @IsBoolean()
+  pdfOnly!: boolean;
+}
+
+export class SectionTableDto {
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(10)
+  @IsString({ each: true })
+  @MinLength(1, { each: true })
+  @MaxLength(60, { each: true })
+  columns!: string[];
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(20)
+  rowCount!: number;
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(30)
+  rowLabel!: string;
+}
+
+export class AssignmentSectionDto {
+  // Given for a section that already exists.
+  @IsOptional()
+  @IsString()
+  @Matches(/^[a-z0-9]{4,20}$/)
+  id?: string;
+
+  @IsString()
+  @MinLength(2)
+  @MaxLength(150)
+  title!: string;
+
+  @IsString()
+  @MaxLength(4000)
+  question!: string;
+
+  // 0 = not marked.
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(1000)
+  marks!: number;
+
+  @IsIn(ANSWER_MODES as unknown as string[])
+  text!: (typeof ANSWER_MODES)[number];
+
+  @IsIn(ANSWER_MODES as unknown as string[])
+  link!: (typeof ANSWER_MODES)[number];
+
+  @IsArray()
+  @ArrayMaxSize(6)
+  @ValidateNested({ each: true })
+  @Type(() => SectionFileSlotDto)
+  files!: SectionFileSlotDto[];
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => SectionTableDto)
+  table?: SectionTableDto | null;
+}
+
+// The parts shared by create and update.
+export class AssignmentExtrasDto {
+  // Section by section work. An empty list = one simple answer.
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(15)
+  @ValidateNested({ each: true })
+  @Type(() => AssignmentSectionDto)
+  sections?: AssignmentSectionDto[];
+
+  // An uploaded PDF (purpose "assignment_instruction"). null removes it.
+  @IsOptional()
+  @IsMongoId()
+  instructionFileId?: string | null;
+
+  @IsOptional()
+  @IsBoolean()
+  noAi?: boolean;
+
+  // Admin only: the teacher who gives and marks it. null = Admins only.
+  @IsOptional()
+  @IsMongoId()
+  teacherId?: string | null;
+}
+
+export class CreateAssignmentDto extends AssignmentExtrasDto {
   @IsString()
   @MinLength(3)
   @MaxLength(150)
@@ -835,7 +943,7 @@ export class CreateAssignmentDto {
   status?: 'draft' | 'published';
 }
 
-export class UpdateAssignmentDto {
+export class UpdateAssignmentDto extends AssignmentExtrasDto {
   @IsOptional()
   @IsString()
   @MinLength(3)
@@ -897,6 +1005,65 @@ export class SubmitAssignmentDto {
   @IsOptional()
   @IsMongoId()
   fileId?: string;
+
+  // "This is my own work, not written by AI" (needed when AI is not allowed).
+  @IsOptional()
+  @IsBoolean()
+  agree?: boolean;
+}
+
+export class DraftRowDto {
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(19)
+  index!: number;
+
+  @IsArray()
+  @ArrayMaxSize(10)
+  @IsString({ each: true })
+  @MaxLength(1500, { each: true })
+  cells!: string[];
+}
+
+export class DraftFileDto {
+  @IsString()
+  @Matches(/^[a-z0-9]{4,20}$/)
+  slotId!: string;
+
+  // null removes the file.
+  @IsOptional()
+  @IsMongoId()
+  fileId?: string | null;
+}
+
+// Saves only the parts of one section that are sent.
+export class SaveDraftDto {
+  @IsString()
+  @Matches(/^[a-z0-9]{4,20}$/)
+  sectionId!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(10000)
+  text?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  link?: string;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @ValidateNested({ each: true })
+  @Type(() => DraftRowDto)
+  rows?: DraftRowDto[];
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => DraftFileDto)
+  file?: DraftFileDto;
 }
 
 // A teacher sends the work back to the student to change it.
@@ -907,16 +1074,68 @@ export class ReturnSubmissionDto {
   note!: string;
 }
 
-export class GradeSubmissionDto {
+export class SectionReviewDto {
+  @IsString()
+  @Matches(/^[a-z0-9]{4,20}$/)
+  sectionId!: string;
+
+  // Half marks are allowed. null = not marked yet.
+  @IsOptional()
   @Type(() => Number)
-  @IsInt()
+  @IsNumber()
   @Min(0)
-  marks!: number;
+  marks?: number | null;
 
   @IsOptional()
   @IsString()
-  @MaxLength(1000)
+  @MaxLength(2000)
   feedback?: string;
+}
+
+export class GradeSubmissionDto {
+  // Simple assignments. With sections the total is counted from them.
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  marks?: number;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(15)
+  @ValidateNested({ each: true })
+  @Type(() => SectionReviewDto)
+  sections?: SectionReviewDto[];
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(3000)
+  feedback?: string;
+
+  // false = only keep it for later, the student sees nothing yet.
+  @IsOptional()
+  @IsBoolean()
+  release?: boolean;
+
+  // The version the teacher was reading (a newer one must be read first).
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  attempt?: number;
+}
+
+// The whole work is cancelled because an answer was written by AI.
+export class CancelSubmissionDto {
+  @IsString()
+  @MinLength(3)
+  @MaxLength(1000)
+  reason!: string;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(15)
+  @IsString({ each: true })
+  sectionIds?: string[];
 }
 
 /* --------------------------------------------------------------- files */
@@ -927,6 +1146,7 @@ export const FILE_UPLOAD_PURPOSES = [
   'exam_question_image',
   'exam_answer',
   'assignment_submission',
+  'assignment_instruction',
   'finance_invoice',
 ] as const;
 

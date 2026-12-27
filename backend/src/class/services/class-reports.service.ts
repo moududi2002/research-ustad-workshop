@@ -11,6 +11,7 @@ import { Injectable } from '@nestjs/common';
 
 import { ClassDatabaseService } from '../database/class-database.service';
 import { ClassSessionUser } from '../types/class.types';
+import { assignmentScope } from '../utils/class-assignment-sections';
 import { ClassAttendanceService } from './class-attendance.service';
 import { ClassBatchAccessService } from './class-batch-access.service';
 import { dhakaDate } from './class-certificates.service';
@@ -82,14 +83,17 @@ export class ClassReportsService {
     const report = await this.attendance.report(user, batchId);
     const book = await this.results.gradebook(user, batchId);
 
-    const [sessions, exams, assignments, attempts, submissions, certs] = await Promise.all([
+    const [sessions, exams, assignments, attempts, allSubmissions, certs] = await Promise.all([
       this.db.sessions().find({ batchId: batch._id }).toArray(),
       this.db.exams().find({ batchId: batch._id, status: 'published' }).sort({ createdAt: 1 }).toArray(),
-      this.db.assignments().find({ batchId: batch._id, status: 'published' }).sort({ dueAt: 1 }).toArray(),
+      this.db.assignments().find({ batchId: batch._id, status: 'published', ...assignmentScope(user) }).sort({ dueAt: 1 }).toArray(),
       this.db.examAttempts().find({ batchId: batch._id, submittedAt: { $type: 'date' }, evaluation: { $ne: 'pending' } }).toArray(),
       this.db.submissions().find({ batchId: batch._id }).toArray(),
       this.db.certificates().find({ batchId: batch._id }).toArray(),
     ]);
+
+    // Only the work of the assignments this user may see.
+    const submissions = allSubmissions.filter((s) => assignments.some((a) => a._id.equals(s.assignmentId)));
 
     const students = report.rows.length;
     const active = new Set(report.rows.map((r) => r.userId));

@@ -12,6 +12,8 @@ export type FilePurpose =
   | 'exam_question_image'
   | 'exam_answer'
   | 'assignment_submission'
+  // The question paper of an assignment (PDF).
+  | 'assignment_instruction'
   // Invoice / receipt of an Investment & Earning record.
   | 'finance_invoice';
 
@@ -68,6 +70,11 @@ export const PURPOSE_RULES: Record<
     extensions: [...IMAGES, ...DOCS, ...TEXTS],
     maxBytes: 10 * MB,
     hint: 'PDF, Word, images, zip or code files. Up to 10 MB.',
+  },
+  assignment_instruction: {
+    extensions: ['pdf'],
+    maxBytes: 20 * MB,
+    hint: 'A PDF file. Up to 20 MB.',
   },
   finance_invoice: {
     extensions: [...IMAGES, 'pdf', 'docx', 'xlsx'],

@@ -22,6 +22,7 @@ import { Request } from 'express';
 import { ClassAuthGuard } from '../auth/class-auth.guard';
 import { ClassPermissions, ClassRoles } from '../auth/class-roles.decorator';
 import {
+  CancelSubmissionDto,
   CreateAssignmentDto,
   CreateExamDto,
   GradeExamAttemptDto,
@@ -199,6 +200,22 @@ export class ClassAssessController {
     @Req() req: Request,
   ) {
     return this.assignments.returnSubmission(userOf(req), id, dto, ipOf(req));
+  }
+
+  @Post('submissions/:id/cancel')
+  @ClassPermissions('evaluation.manage')
+  cancelSubmission(
+    @Param('id') id: string,
+    @Body() dto: CancelSubmissionDto,
+    @Req() req: Request,
+  ) {
+    return this.assignments.cancelSubmission(userOf(req), id, dto, ipOf(req));
+  }
+
+  @Post('submissions/:id/restore')
+  @ClassPermissions('evaluation.manage')
+  restoreSubmission(@Param('id') id: string, @Req() req: Request) {
+    return this.assignments.restoreSubmission(userOf(req), id, ipOf(req));
   }
 
   /* ------------------------------------------------------------ results */
