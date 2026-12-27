@@ -48,16 +48,19 @@ function timeLeft(dueAt: string): string {
   return `${minutes} min left`;
 }
 
-function Work({
+export function AssignmentWork({
   assignment,
   onChanged,
+  demo = false,
 }: {
   assignment: StudentAssignmentDetail;
-  onChanged: (next: StudentAssignmentDetail) => void;
+  onChanged?: (next: StudentAssignmentDetail) => void;
+  // Preview for teachers and Admins: nothing is saved or sent.
+  demo?: boolean;
 }) {
   const { sections, submission: sub, review } = assignment;
   const editing = assignment.canSubmit;
-  const draft = useAssignmentDraft(assignment.id, assignment.answers);
+  const draft = useAssignmentDraft(assignment.id, assignment.answers, demo);
   const [agree, setAgree] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
@@ -76,7 +79,7 @@ function Work({
   const cancelled = sub?.cancelled ?? null;
 
   async function submit() {
-    if (sending) return;
+    if (sending || demo) return;
 
     setSending(true);
     setError('');
@@ -90,7 +93,7 @@ function Work({
       const next = await submitSections(assignment.id, agree);
 
       toast.success(sub ? 'New version sent' : 'Assignment submitted');
-      onChanged(next);
+      onChanged?.(next);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       setError(apiError(err, 'Unable to submit. Please try again.'));
@@ -239,7 +242,7 @@ function Work({
               )}
 
               {editing ? (
-                <SectionInput assignmentId={assignment.id} section={section} draft={draft} />
+                <SectionInput assignmentId={assignment.id} section={section} draft={draft} demo={demo} />
               ) : (
                 <SectionAnswerView section={section} answer={assignment.answers[section.id]} />
               )}
@@ -275,12 +278,12 @@ function Work({
           <button
             type="button"
             onClick={() => void submit()}
-            disabled={sending || missing.length > 0 || (assignment.noAi && !agree)}
+            disabled={demo || sending || missing.length > 0 || (assignment.noAi && !agree)}
             className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#3A5A78] px-6 py-4 text-base font-bold text-white hover:bg-[#263D55] disabled:bg-slate-200 disabled:text-slate-500"
           >
             <FiSend aria-hidden="true" /> {sending ? 'Sending...' : sub ? 'Send new version' : 'Submit assignment'}
           </button>
-          <p className="text-center text-xs text-slate-500">Saving keeps your work here. Your teacher sees it only after you press Submit.</p>
+          <p className="text-center text-xs text-slate-500">{demo ? 'Submit is off in the preview.' : 'Saving keeps your work here. Your teacher sees it only after you press Submit.'}</p>
         </section>
       )}
     </div>
@@ -322,7 +325,7 @@ export default function StudentAssignmentPage() {
         </div>
       )}
 
-      {assignment && assignment.sections.length > 0 && <Work key={round} assignment={assignment} onChanged={show} />}
+      {assignment && assignment.sections.length > 0 && <AssignmentWork key={round} assignment={assignment} onChanged={show} />}
 
       {assignment && assignment.sections.length === 0 && (
         <p className="text-sm text-slate-600">Open this assignment from the list of all assignments.</p>

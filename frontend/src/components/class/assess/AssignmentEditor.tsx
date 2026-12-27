@@ -6,7 +6,7 @@
 
 import { useState, type FormEvent } from 'react';
 import toast from 'react-hot-toast';
-import { FiArrowLeft, FiPlus } from 'react-icons/fi';
+import { FiArrowLeft, FiMonitor, FiPlus } from 'react-icons/fi';
 
 import { ASSIGNMENT_TEMPLATES } from '@/lib/class/assignmentTemplates';
 import { apiError } from '@/lib/class/classApi';
@@ -24,6 +24,7 @@ import { fromDhakaInput, toDhakaInput } from '@/lib/class/dhakaTime';
 import { useClassUser } from '../shared/ClassGuard';
 import FileUploader from '../shared/FileUploader';
 import { Field, FormButtons, FormError, inputClass } from '../shared/ModalFrame';
+import AssignmentPreview from './AssignmentPreview';
 import SectionEditor, { emptySection } from './SectionEditor';
 
 const card = 'rounded-2xl border border-slate-200 bg-white p-5 shadow-soft sm:p-6';
@@ -67,6 +68,7 @@ export default function AssignmentEditor({
   const [maxMarks, setMaxMarks] = useState(String(assignment?.maxMarks ?? 10));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [preview, setPreview] = useState(false);
 
   const total = sections.reduce((sum, s) => sum + (s.marks || 0), 0);
   // The current teacher stays in the list even after leaving the batch.
@@ -158,6 +160,27 @@ export default function AssignmentEditor({
       setError(apiError(err, 'Unable to save the assignment.'));
       setSaving(false);
     }
+  }
+
+  // The form keeps everything while the preview is open.
+  if (preview) {
+    return (
+      <AssignmentPreview
+        source={{
+          title,
+          instructions,
+          instructionFile: file,
+          className: data.sessions.find((s) => s.id === sessionId)?.title ?? null,
+          dueAt: fromDhakaInput(dueAt) ?? new Date().toISOString(),
+          maxMarks: total,
+          allowLate,
+          noAi,
+          maxAttempts: Number(maxAttempts),
+          sections,
+        }}
+        onClose={() => setPreview(false)}
+      />
+    );
   }
 
   return (
@@ -303,7 +326,12 @@ export default function AssignmentEditor({
             <option value="published">Published</option>
           </select>
         </div>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
+          {bySection && (
+            <button type="button" onClick={() => setPreview(true)} className="inline-flex items-center gap-2 rounded-xl border border-[#3A5A78] px-5 py-3 text-sm font-bold text-[#3A5A78] hover:bg-[#F5F8FB]">
+              <FiMonitor aria-hidden="true" /> Preview
+            </button>
+          )}
           <FormButtons onClose={onClose} saving={saving} label={assignment ? 'Save changes' : 'Create assignment'} />
         </div>
       </div>

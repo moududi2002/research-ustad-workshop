@@ -18,7 +18,8 @@ export const textKey = (sectionId: string) => `${sectionId}|text`;
 export const linkKey = (sectionId: string) => `${sectionId}|link`;
 export const rowKey = (sectionId: string, row: number) => `${sectionId}|row|${row}`;
 
-export function useAssignmentDraft(id: string, initial: SectionAnswers) {
+// In a demo (preview for teachers) everything works but nothing is sent.
+export function useAssignmentDraft(id: string, initial: SectionAnswers, demo = false) {
   const [answers, setAnswers] = useState(initial);
   // part -> version of its latest change
   const [dirty, setDirty] = useState<Record<string, number>>({});
@@ -55,7 +56,7 @@ export function useAssignmentDraft(id: string, initial: SectionAnswers) {
           setSaving((list) => [...list, key]);
 
           try {
-            await saveAssignmentDraft(id, {
+            if (!demo) await saveAssignmentDraft(id, {
               sectionId,
               ...(part === 'text' ? { text: answer.text } : {}),
               ...(part === 'link' ? { link: answer.link } : {}),
@@ -86,7 +87,7 @@ export function useAssignmentDraft(id: string, initial: SectionAnswers) {
 
       return result;
     },
-    [id, mark],
+    [demo, id, mark],
   );
 
   const touch = useCallback(
@@ -169,14 +170,14 @@ export function useAssignmentDraft(id: string, initial: SectionAnswers) {
 
   // Leaving the page with unsaved text: the browser asks first.
   useEffect(() => {
-    if (!unsaved) return undefined;
+    if (!unsaved || demo) return undefined;
 
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
 
     window.addEventListener('beforeunload', warn);
 
     return () => window.removeEventListener('beforeunload', warn);
-  }, [unsaved]);
+  }, [demo, unsaved]);
 
   // Going to another page inside the site: save what is left.
   useEffect(

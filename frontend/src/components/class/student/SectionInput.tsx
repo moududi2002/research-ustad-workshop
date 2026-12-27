@@ -4,7 +4,7 @@
 
 'use client';
 
-import { FiSave } from 'react-icons/fi';
+import { FiSave, FiUploadCloud } from 'react-icons/fi';
 
 import type { AssignmentSection } from '@/lib/class/classAssessApi';
 import FileUploader from '../shared/FileUploader';
@@ -18,10 +18,13 @@ export default function SectionInput({
   assignmentId,
   section,
   draft,
+  demo = false,
 }: {
   assignmentId: string;
   section: AssignmentSection;
   draft: AssignmentDraft;
+  // Preview for teachers: no real uploads.
+  demo?: boolean;
 }) {
   const answer = draft.answers[section.id];
   const keys = [textKey(section.id), linkKey(section.id)];
@@ -80,16 +83,23 @@ export default function SectionInput({
             {slot.label}
             {!slot.required && optional}
           </p>
-          <FileUploader
-            purpose="assignment_submission"
-            context={{ assignmentId }}
-            value={answer.files[slot.id]}
-            onChange={(file) => void draft.setFile(section.id, slot.id, file)}
-            pdfOnly={slot.pdfOnly}
-            // The server removes a replaced file when no version needs it.
-            deleteOnRemove={false}
-            label={slot.pdfOnly ? 'Upload PDF' : 'Upload file'}
-          />
+          {demo ? (
+            <span className="inline-flex items-center gap-2 rounded-xl border border-dashed border-[#3A5A78]/50 px-4 py-3 text-sm font-bold text-[#3A5A78]">
+              <FiUploadCloud aria-hidden="true" /> {slot.pdfOnly ? 'Upload PDF' : 'Upload file'}
+              <span className="font-normal text-slate-500">(off in preview)</span>
+            </span>
+          ) : (
+            <FileUploader
+              purpose="assignment_submission"
+              context={{ assignmentId }}
+              value={answer.files[slot.id]}
+              onChange={(file) => void draft.setFile(section.id, slot.id, file)}
+              pdfOnly={slot.pdfOnly}
+              // The server removes a replaced file when no version needs it.
+              deleteOnRemove={false}
+              label={slot.pdfOnly ? 'Upload PDF' : 'Upload file'}
+            />
+          )}
         </div>
       ))}
     </div>

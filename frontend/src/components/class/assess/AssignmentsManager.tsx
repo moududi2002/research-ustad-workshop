@@ -9,7 +9,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import toast from 'react-hot-toast';
-import { FiClipboard, FiEdit2, FiEye, FiEyeOff, FiPlus, FiTrash2 } from 'react-icons/fi';
+import { FiClipboard, FiEdit2, FiEye, FiEyeOff, FiMonitor, FiPlus, FiTrash2 } from 'react-icons/fi';
 
 import { apiError } from '@/lib/class/classApi';
 import {
@@ -22,6 +22,7 @@ import {
 import { formatDhaka } from '@/lib/class/dhakaTime';
 import { useClassUser } from '../shared/ClassGuard';
 import AssignmentEditor from './AssignmentEditor';
+import AssignmentPreview from './AssignmentPreview';
 import { EmptyBox, ErrorBox, PageHeader, Pill, useBatchData } from './AssessUi';
 
 export default function AssignmentsManager() {
@@ -33,6 +34,7 @@ export default function AssignmentsManager() {
     useBatchData(getManagedAssignments, 'assignments');
 
   const [form, setForm] = useState<{ assignment: ManagedAssignment | null } | null>(null);
+  const [preview, setPreview] = useState<ManagedAssignment | null>(null);
 
   async function toggle(assignment: ManagedAssignment) {
     const next = assignment.status === 'published' ? 'draft' : 'published';
@@ -70,6 +72,19 @@ export default function AssignmentsManager() {
           setForm(null);
           void load();
         }}
+      />
+    );
+  }
+
+  if (preview) {
+    return (
+      <AssignmentPreview
+        source={{
+          ...preview,
+          className: data?.sessions.find((s) => s.id === preview.sessionId)?.title ?? null,
+          sections: preview.sections.map((s) => ({ ...s, table: s.table ?? null })),
+        }}
+        onClose={() => setPreview(null)}
       />
     );
   }
@@ -121,6 +136,11 @@ export default function AssignmentsManager() {
                   <Link href={`${pathname}/${assignment.id}`} className="inline-flex items-center gap-1.5 rounded-lg bg-[#263D55] px-3 py-2 text-xs font-bold text-white hover:bg-[#3A5A78]">
                     <FiClipboard aria-hidden="true" /> Read & mark
                   </Link>
+                )}
+                {assignment.sections.length > 0 && (
+                  <button type="button" onClick={() => setPreview(assignment)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">
+                    <FiMonitor aria-hidden="true" /> Preview
+                  </button>
                 )}
                 {manage && (
                   <>

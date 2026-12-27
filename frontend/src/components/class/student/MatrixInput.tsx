@@ -3,6 +3,7 @@
 // A table the student fills in (literature review matrix). Every row has its
 // own Save button and there is one for the whole table. On a phone each row is
 // a card that opens and closes, on a wide screen the boxes stand in columns.
+// Below them the answers show as a normal table that grows row by row.
 
 'use client';
 
@@ -11,6 +12,7 @@ import { FiCheck, FiChevronDown, FiSave } from 'react-icons/fi';
 
 import { rowIsFull } from '@/lib/class/assignmentSections';
 import type { AssignmentSection } from '@/lib/class/classAssessApi';
+import MatrixTable, { hasAnswer } from '../shared/MatrixTable';
 import { rowKey, type AssignmentDraft } from './useAssignmentDraft';
 
 export default function MatrixInput({
@@ -94,6 +96,13 @@ export default function MatrixInput({
           );
         })}
       </ol>
+
+      {rows.some(hasAnswer) && (
+        <div className="space-y-2 pt-2">
+          <p className="text-sm font-bold text-slate-700">Your table</p>
+          <MatrixTable table={table} rows={rows} />
+        </div>
+      )}
 
       <button
         type="button"
