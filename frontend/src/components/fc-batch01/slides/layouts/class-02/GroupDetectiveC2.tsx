@@ -128,6 +128,8 @@ export default function GroupDetectiveC2({
         status={
           phase === 'vote' ? (
             <span className="rounded-full bg-highlight/10 px-3 py-1 text-[12px] font-bold text-highlight">Voting is open</span>
+          ) : phase === 'work' && shared.homework ? (
+            <span className="rounded-full bg-highlight/10 px-3 py-1 text-[12px] font-bold text-highlight">Open in the LMS</span>
           ) : (
             <LiveStatusPill status={phase === 'work' ? 'live' : phase} endsAt={shared.endsAt} offsetMs={offsetMs} />
           )
@@ -171,13 +173,13 @@ export default function GroupDetectiveC2({
                 <FiExternalLink className="h-3.5 w-3.5" /> Monitor
               </a>
               {phase === 'idle' && button('start', `Start · ${Math.round(shared.durationSec / 60)} min`, <FiPlay />, true)}
-              {phase === 'work' && [
+              {phase === 'work' && !shared.homework && [
                 button('merge', 'Merge small groups', <FiGitMerge />, false, undefined, 'Move students who are alone or in pairs into other small groups?'),
                 button('timer', '5 more minutes', <FiPlus />, false, 300),
                 button('vote', 'Open voting', <FiBarChart2 />, true, undefined, 'Close the writing and open the vote? Groups that wrote a gap are submitted as they are.'),
               ]}
               {phase === 'vote' && [
-                button('start', 'Back to writing', <FiChevronLeft />, false, 300),
+                !shared.homework && button('start', 'Back to writing', <FiChevronLeft />, false, 300),
                 button('end', 'Show winners', <FiAward />, true),
               ]}
               {phase === 'ended' && button('vote', 'Open voting again', <FiChevronLeft />)}

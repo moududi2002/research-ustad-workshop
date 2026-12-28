@@ -50,6 +50,8 @@ export interface GroupSharedView {
   enabled: boolean;
   phase: GroupPhase;
   endsAt: string | null;
+  /** set: open in the LMS after the class, one final answer per group */
+  homework: { openedAt: string; dueAt: string } | null;
   durationSec: number;
   serverNow: string;
   size: number;
@@ -83,13 +85,17 @@ export interface GroupRoomView {
   submittedAt: string | null;
   submittedBy: string | null;
   verified: boolean;
+  /** homework: this group already submitted in the live class */
+  fromClass: boolean;
+  /** homework: sent to this group only, once its answer is final */
+  modelAnswer?: GapModelAnswer[];
 }
 
 export interface GroupStudentView {
   shared: GroupSharedView;
   login: boolean;
   allowed: boolean;
-  me: { code: string; emoji: string; blocked: boolean; vote: string | null } | null;
+  me: { code: string; emoji: string; blocked: boolean; vote: string | null; canLeave: boolean } | null;
   room: GroupRoomView | null;
   messages: GroupMessageView[];
 }
@@ -113,6 +119,7 @@ export interface GroupMonitorGroup {
   submittedAt: string | null;
   hidden: boolean;
   verified: boolean;
+  fromClass: boolean;
   votes: number;
 }
 
@@ -133,4 +140,20 @@ export interface GroupMonitorMessage {
   at: string;
   system: boolean;
   hidden: boolean;
+}
+
+/** One activity in the "Class Activity" menu of the LMS. */
+export interface GroupActivityItem {
+  slug: string;
+  title: string;
+  course: string;
+  batch: string;
+  classLabel: string;
+  phase: GroupPhase;
+  homework: GroupSharedView['homework'];
+  /** student: the own group, null before joining */
+  group: { name: string; submitted: boolean } | null;
+  voted: boolean;
+  /** admins and the teacher of the class */
+  staff?: { stats: GroupSharedView['stats']; monitorHref: string; canManage: boolean };
 }

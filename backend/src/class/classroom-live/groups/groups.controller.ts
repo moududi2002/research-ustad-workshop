@@ -1,11 +1,12 @@
 // backend/src/class/classroom-live/groups/groups.controller.ts
 //
 // Virtual groups of a live activity: /api/classroom/groups/:slug
+//   LMS menu  : GET  (list of the activities this user may open)
 //   Everyone  : GET  :slug                 (state; without login only the shared part)
 //   Student   : POST :slug/{enter,join,leave,name,pen,draft,submit,reopen,chat,vote}
 //   Instructor: GET  :slug/monitor[/:groupId]
 //               POST :slug/{control,settings}, :slug/groups/:id, :slug/members/:id, :slug/messages/:id
-//   Admin     : POST :slug/reset
+//   Admin     : POST :slug/{homework,reset}
 
 import {
   Body,
@@ -30,6 +31,7 @@ import {
   GroupDraftDto,
   GroupFlagsDto,
   GroupHiddenDto,
+  GroupHomeworkDto,
   GroupIdDto,
   GroupNameDto,
   GroupPenDto,
@@ -43,6 +45,14 @@ export class GroupsController {
     private readonly groups: GroupsService,
     private readonly access: LiveAccessService,
   ) {}
+
+  /* ---------------- LMS menu ---------------- */
+
+  @Get()
+  async list(@Req() req: Request) {
+    const user = await this.user(req);
+    return { activities: await this.groups.list(user, this.access.isAdmin(user)) };
+  }
 
   /* ---------------- Everyone ---------------- */
 
@@ -160,6 +170,14 @@ export class GroupsController {
   async hideMessage(@Param('slug') slug: string, @Param('id') id: string, @Body() dto: GroupHiddenDto, @Req() req: Request) {
     await this.presenter(slug, req);
     return { messages: await this.groups.hideMessage(slug, id, dto.hidden) };
+  }
+
+  @Post(':slug/homework')
+  @HttpCode(200)
+  async homework(@Param('slug') slug: string, @Body() dto: GroupHomeworkDto, @Req() req: Request) {
+    const user = await this.presenter(slug, req);
+    if (!this.access.isAdmin(user)) throw new ForbiddenException('Only an admin can open the activity or change its deadline.');
+    return { view: await this.groups.homework(slug, dto.action, dto.dueAt) };
   }
 
   @Post(':slug/reset')

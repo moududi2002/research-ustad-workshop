@@ -11,6 +11,11 @@
 // The timer only informs: writing stays open until the instructor opens the
 // vote. Then every group with a name and a gap is submitted as it is, so no
 // group loses its work at the last second.
+//
+// Homework: after the class an admin opens the same activity in the LMS for
+// some days. Groups of the class stay together and may improve their answer;
+// students without a group choose one. Then a submit is final and shows the
+// answer key to that group. At the deadline the vote opens by itself.
 
 import {
   BadRequestException,
@@ -21,9 +26,11 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  OnModuleDestroy,
   OnModuleInit,
 } from '@nestjs/common';
 
+import { CLASSROOM_COURSES } from '../../config/class-classroom.config';
 import { ClassClassroomService } from '../../services/class-classroom.service';
 import type { ClassSessionUser } from '../../types/class.types';
 import { LiveEvents } from '../live-events';
@@ -38,11 +45,14 @@ import {
   GROUP_MAX,
   GROUP_SIZE,
   GROUPS_SHOWN,
+  HOMEWORK_GROUP_COUNT,
+  HOMEWORK_MAX_DAYS,
   PEN_IDLE_MS,
   pickCodeName,
   type GroupActivity,
 } from './groups.config';
 import type {
+  GroupActivityItem,
   GroupCardView,
   GroupLobbyItem,
   GroupMessageView,
@@ -67,19 +77,23 @@ export type GroupsEvent =
 const ACCESS_CACHE_MS = 60_000;
 const CHAT_GAP_MS = 700;
 const HISTORY = 150;
+const DUE_CHECK_MS = 5000;
 
 const idOf = (d: { _id: { toHexString(): string } }) => d._id.toHexString();
 const tidy = (v: unknown) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '');
 const isDuplicate = (e: unknown) => (e as { code?: number })?.code === 11000;
 
 @Injectable()
-export class GroupsService implements OnModuleInit {
+export class GroupsService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(GroupsService.name);
   private readonly access = new Map<string, { at: number; take: boolean; present: boolean }>();
   private readonly lastChat = new Map<string, number>();
   private readonly pending = new Map<string, NodeJS.Timeout>();
   // Joining, merging and phase changes of one activity run one after another.
   private readonly queues = new Map<string, Promise<unknown>>();
+  /** Deadlines of open homework, so that waiting costs no database reads. */
+  private readonly due = new Map<string, number>();
+  private dueTimer?: NodeJS.Timeout;
 
   constructor(
     private readonly store: LiveStore,
@@ -106,8 +120,14 @@ export class GroupsService implements OnModuleInit {
         },
         { upsert: true },
       );
+      this.watchDue(await this.session(a.slug));
     }
+    this.dueTimer = setInterval(() => this.closeDue(), DUE_CHECK_MS);
     this.logger.log(`Group activities ready: ${GROUP_ACTIVITIES.map((a) => a.slug).join(', ')}`);
+  }
+
+  onModuleDestroy() {
+    clearInterval(this.dueTimer);
   }
 
   /* ---------------------------------------------------------- access */
@@ -193,6 +213,7 @@ export class GroupsService implements OnModuleInit {
       this.requirePhase(s, 'work', 'You cannot change your group now.');
       const { me, group } = await this.mine(slug, user);
       if (group.submittedAt) throw new ForbiddenException('Your group has already submitted.');
+      if (s.homework && me.fixed) throw new ForbiddenException('You stay in the group you had in the class.');
       await this.unseat(me, group);
       return this.studentView(slug, user);
     });
@@ -220,8 +241,7 @@ export class GroupsService implements OnModuleInit {
       if (action === 'release') {
         if (group.pen === me.code) await this.store.groups.updateOne({ _id: idOf(group) }, { $set: { pen: null, penAt: null } });
       } else {
-        const busy = group.pen && group.pen !== me.code && group.penAt && Date.now() - group.penAt.getTime() < PEN_IDLE_MS;
-        if (busy) throw new ConflictException(`${group.pen} is writing right now.`);
+        if (this.penBusy(group, me)) throw new ConflictException(`${group.pen} is writing right now.`);
         await this.store.groups.updateOne({ _id: idOf(group) }, { $set: { pen: me.code, penAt: new Date() } });
       }
       this.roomChanged(slug, idOf(group), false);
@@ -252,13 +272,18 @@ export class GroupsService implements OnModuleInit {
   async submit(slug: string, user: ClassSessionUser) {
     return this.inOrder(slug, async () => {
       const { me, group } = await this.writable(slug, user);
+      const { homework } = await this.session(slug);
+      // A final answer must not cut off a member in the middle of a sentence.
+      if (homework && this.penBusy(group, me)) {
+        throw new ConflictException(`${group.pen} is writing right now. Please wait a moment, then submit.`);
+      }
       const missing = this.missing(this.activity(slug), group);
       if (missing.length) throw new BadRequestException(`Still needed: ${missing[0]}`);
       await this.store.groups.updateOne(
         { _id: idOf(group) },
         { $set: { submittedAt: new Date(), submittedBy: me.code, pen: null, penAt: null } },
       );
-      await this.system(slug, idOf(group), `${me.code} submitted your analysis`);
+      await this.system(slug, idOf(group), homework ? `${me.code} submitted the final answer` : `${me.code} submitted your analysis`);
       this.roomChanged(slug, idOf(group));
       return this.studentView(slug, user);
     });
@@ -269,6 +294,7 @@ export class GroupsService implements OnModuleInit {
     return this.inOrder(slug, async () => {
       const s = await this.session(slug);
       this.requirePhase(s, 'work', 'The time for changes is over.');
+      if (s.homework) throw new ForbiddenException('Your answer is final and cannot be changed.');
       const { me, group } = await this.mine(slug, user);
       await this.store.groups.updateOne({ _id: idOf(group) }, { $set: { submittedAt: null, submittedBy: null } });
       await this.system(slug, idOf(group), `${me.code} opened the form again`);
@@ -324,6 +350,10 @@ export class GroupsService implements OnModuleInit {
     return this.inOrder(slug, async () => {
       const s = await this.session(slug);
       if (!s.enabled) throw new ForbiddenException('Group mode is switched off.');
+      // Homework follows its deadline; only the vote is ended by hand.
+      if (s.homework && (s.phase === 'work' || !['vote', 'end'].includes(action))) {
+        throw new ForbiddenException('This activity is open as homework. Please use Class Activity in the LMS menu.');
+      }
       const after = (from: number) => new Date(from + (durationSec ?? s.durationSec) * 1000);
 
       if (action === 'start') {
@@ -362,6 +392,7 @@ export class GroupsService implements OnModuleInit {
   settings(slug: string, patch: { enabled?: boolean; groupCount?: number }) {
     return this.inOrder(slug, async () => {
       const s = await this.session(slug);
+      if (s.homework && patch.enabled === false) throw new ForbiddenException('Students are using the groups for homework.');
       if (patch.enabled !== undefined) s.enabled = patch.enabled;
       if (patch.groupCount !== undefined) s.groupCount = patch.groupCount;
       await s.save();
@@ -369,6 +400,159 @@ export class GroupsService implements OnModuleInit {
       this.changed(slug, true);
       return this.monitor(slug);
     });
+  }
+
+  /* -------------------------------------------------------- homework */
+
+  /** Class Activity menu: homework for students, every own activity for staff. */
+  async list(user: ClassSessionUser, isAdmin: boolean): Promise<GroupActivityItem[]> {
+    const out: GroupActivityItem[] = [];
+    for (const a of GROUP_ACTIVITIES) {
+      const access = await this.accessOf(a.slug, user);
+      const student = user.role === 'student';
+      if (student ? !access.take : !access.present) continue;
+      const s = await this.session(a.slug);
+      if (student && !s.homework) continue;
+
+      const course = CLASSROOM_COURSES.find((c) => c.key === a.courseKey)!;
+      const me = student ? await this.store.groupMembers.findOne({ sessionSlug: a.slug, userId: user.id }) : null;
+      const group = me?.groupId ? await this.store.groups.findOne({ _id: me.groupId }) : null;
+      out.push({
+        slug: a.slug,
+        title: a.title,
+        course: course.course,
+        batch: course.batch,
+        classLabel: `Class ${a.classSlug.replace('class-', '')}`,
+        phase: s.phase,
+        homework: this.homeworkView(s),
+        group: group ? { name: group.name || `Group ${group.number}`, submitted: Boolean(group.submittedAt) } : null,
+        voted: Boolean(me?.vote),
+        ...(student
+          ? {}
+          : {
+              staff: {
+                stats: (await this.sharedView(a.slug)).stats,
+                monitorHref: `${course.href}/${a.classSlug}/groups`,
+                canManage: isAdmin,
+              },
+            }),
+      });
+    }
+    return out;
+  }
+
+  homework(slug: string, action: 'open' | 'due' | 'close', dueAt?: string) {
+    return this.inOrder(slug, async () => {
+      const s = await this.session(slug);
+      if (action === 'open') await this.openHomework(s, this.dueDate(dueAt));
+      else if (!s.homework || s.phase !== 'work') throw new ForbiddenException('The activity is not open for answers.');
+      else if (action === 'close') await this.closeHomework(s);
+      else {
+        const date = this.dueDate(dueAt);
+        s.homework = { ...s.homework, dueAt: date };
+        s.endsAt = date;
+        await s.save();
+      }
+      this.watchDue(s);
+      if (action === 'open') await this.openMore(slug);
+      await this.allRoomsChanged(slug);
+      return this.monitor(slug);
+    });
+  }
+
+  private dueDate(raw?: string): Date {
+    const at = raw ? new Date(raw) : null;
+    if (!at || Number.isNaN(at.getTime())) throw new BadRequestException('Please choose a deadline.');
+    if (at.getTime() <= Date.now()) throw new BadRequestException('The deadline must be in the future.');
+    if (at.getTime() > Date.now() + HOMEWORK_MAX_DAYS * 86_400_000) {
+      throw new BadRequestException(`The deadline can be at most ${HOMEWORK_MAX_DAYS} days away.`);
+    }
+    return at;
+  }
+
+  /** Keeps groups, texts and chats. Answers and votes of the class are set aside. */
+  private async openHomework(s: Saved<GroupSessionDoc>, dueAt: Date) {
+    if (s.homework) throw new ConflictException('This activity is already open.');
+    if (s.phase === 'idle') throw new ForbiddenException('Please run this activity in the class first.');
+    const { groups, members } = await this.load(s.slug);
+    for (const g of groups) {
+      const { name, values, submittedAt, submittedBy, verified } = g;
+      await this.store.groups.updateOne(
+        { _id: idOf(g) },
+        {
+          $set: {
+            pen: null,
+            penAt: null,
+            ...(submittedAt
+              ? { classAnswer: { name, values, submittedAt, submittedBy, verified }, submittedAt: null, submittedBy: null, verified: false }
+              : {}),
+          },
+        },
+      );
+    }
+    for (const m of members) {
+      if (!m.groupId && !m.vote) continue;
+      await this.store.groupMembers.updateOne(
+        { _id: idOf(m) },
+        { $set: { ...(m.groupId ? { fixed: true } : {}), ...(m.vote ? { classVote: m.vote, vote: null } : {}) } },
+      );
+    }
+    Object.assign(s, {
+      enabled: true,
+      phase: 'work',
+      endsAt: dueAt,
+      sealed: false,
+      keyShown: false,
+      homework: { openedAt: new Date(), dueAt },
+    });
+    await s.save();
+  }
+
+  /**
+   * Deadline: open answers are handed in and the vote starts. A group that
+   * left its new version unfinished keeps the answer it gave in the class.
+   */
+  private async closeHomework(s: Saved<GroupSessionDoc>) {
+    const { groups } = await this.load(s.slug);
+    const activity = this.activity(s.slug);
+    for (const g of groups) {
+      if (g.submittedAt || !g.classAnswer) continue;
+      const old = g.classAnswer;
+      const same = [...new Set([...Object.keys(old.values), ...Object.keys(g.values)])].every(
+        (k) => (old.values[k] ?? '') === (g.values[k] ?? ''),
+      );
+      if (same || this.missing(activity, g).length) {
+        await this.store.groups.updateOne({ _id: idOf(g) }, { $set: { ...old, pen: null, penAt: null } });
+      }
+    }
+    await this.submitOpenDrafts(s.slug);
+    s.phase = 'vote';
+    s.endsAt = null;
+    await s.save();
+  }
+
+  private watchDue(s: GroupSessionDoc) {
+    if (s.homework && s.phase === 'work') this.due.set(s.slug, s.homework.dueAt.getTime());
+    else this.due.delete(s.slug);
+  }
+
+  private closeDue() {
+    for (const [slug, at] of this.due) {
+      if (Date.now() < at) continue;
+      this.inOrder(slug, async () => {
+        const s = await this.session(slug);
+        // The deadline may have moved while this waited for its turn.
+        if (s.homework && s.phase === 'work' && s.homework.dueAt.getTime() <= Date.now()) {
+          await this.closeHomework(s);
+          await this.allRoomsChanged(slug);
+        }
+        this.watchDue(s);
+      }).catch((e) => this.logger.error(`Homework of ${slug} could not be closed, trying again`, e as Error));
+    }
+  }
+
+  private homeworkView(s: GroupSessionDoc) {
+    return s.homework ? { openedAt: s.homework.openedAt.toISOString(), dueAt: s.homework.dueAt.toISOString() } : null;
   }
 
   /** Deletes the groups, chats and code names of this activity. */
@@ -381,8 +565,9 @@ export class GroupsService implements OnModuleInit {
         this.store.groupMembers.deleteMany({ sessionSlug: slug }),
         this.store.groups.deleteMany({ sessionSlug: slug }),
       ]);
-      Object.assign(s, { phase: 'idle', endsAt: null, sealed: false, keyShown: false });
+      Object.assign(s, { phase: 'idle', endsAt: null, sealed: false, keyShown: false, homework: null });
       await s.save();
+      this.watchDue(s);
       for (const m of members) {
         this.events.emit(GROUPS_EVENT, { type: 'moved', slug, userId: m.userId, groupId: null } satisfies GroupsEvent);
       }
@@ -446,6 +631,7 @@ export class GroupsService implements OnModuleInit {
       enabled: s.enabled,
       phase: s.phase,
       endsAt: s.endsAt?.toISOString() ?? null,
+      homework: this.homeworkView(s),
       durationSec: s.durationSec,
       serverNow: new Date().toISOString(),
       size: GROUP_SIZE,
@@ -494,7 +680,8 @@ export class GroupsService implements OnModuleInit {
               ...(s.phase === 'ended' ? { votes: votes(g) } : {}),
             }))
         : [],
-      ...(s.keyShown ? { modelAnswer: activity.modelAnswer } : {}),
+      // Homework: nobody can change an answer any more once the vote is open.
+      ...(s.keyShown || (s.homework && showCards) ? { modelAnswer: activity.modelAnswer } : {}),
     };
   }
 
@@ -513,7 +700,13 @@ export class GroupsService implements OnModuleInit {
       shared,
       login: true,
       allowed: true,
-      me: { code: me.code, emoji: me.emoji, blocked: me.blocked, vote: me.vote },
+      me: {
+        code: me.code,
+        emoji: me.emoji,
+        blocked: me.blocked,
+        vote: me.vote,
+        canLeave: !(shared.homework && me.fixed),
+      },
       room,
       messages: messages.map((m) => this.messageView(m)),
     };
@@ -522,7 +715,8 @@ export class GroupsService implements OnModuleInit {
   /** What the members of one group share. Code names only. */
   async roomView(slug: string, groupId: string): Promise<GroupRoomView | null> {
     const activity = this.activity(slug);
-    const [g, members] = await Promise.all([
+    const [s, g, members] = await Promise.all([
+      this.session(slug),
       this.store.groups.findOne({ _id: groupId, sessionSlug: slug }),
       this.store.groupMembers.find({ sessionSlug: slug, groupId }),
     ]);
@@ -540,6 +734,8 @@ export class GroupsService implements OnModuleInit {
       submittedAt: g.submittedAt?.toISOString() ?? null,
       submittedBy: g.submittedBy,
       verified: g.verified,
+      fromClass: Boolean(s.homework && g.classAnswer),
+      ...(s.homework && g.submittedAt ? { modelAnswer: activity.modelAnswer } : {}),
     };
   }
 
@@ -572,6 +768,7 @@ export class GroupsService implements OnModuleInit {
         submittedAt: g.submittedAt?.toISOString() ?? null,
         hidden: g.hidden,
         verified: g.verified,
+        fromClass: Boolean(s.homework && g.classAnswer),
         votes: members.filter((m) => m.vote === idOf(g)).length,
       })),
       waiting: members.filter((m) => !m.groupId).map(person),
@@ -632,6 +829,9 @@ export class GroupsService implements OnModuleInit {
 
   private requirePhase(s: GroupSessionDoc, phase: GroupSessionDoc['phase'], text: string) {
     if (!s.enabled || s.phase !== phase) throw new ForbiddenException(text);
+    if (phase === 'work' && s.homework && s.homework.dueAt.getTime() <= Date.now()) {
+      throw new ForbiddenException('The deadline has passed.');
+    }
   }
 
   private async member(slug: string, user: ClassSessionUser): Promise<Member> {
@@ -657,6 +857,15 @@ export class GroupsService implements OnModuleInit {
     return r;
   }
 
+  private penBusy(g: Group, me: Member) {
+    return Boolean(g.pen && g.pen !== me.code && g.penAt && Date.now() - g.penAt.getTime() < PEN_IDLE_MS);
+  }
+
+  /** Can take new members. Homework: a group that answered in the class cannot. */
+  private isOpen(s: GroupSessionDoc, g: Group) {
+    return !g.submittedAt && !g.hidden && !(s.homework && g.classAnswer);
+  }
+
   private counter(members: Member[]) {
     const n = new Map<string, number>();
     for (const m of members) if (m.groupId) n.set(m.groupId, (n.get(m.groupId) ?? 0) + 1);
@@ -677,7 +886,7 @@ export class GroupsService implements OnModuleInit {
    */
   private openGroups(s: GroupSessionDoc, groups: Group[], members: Member[]): Group[] {
     const count = this.counter(members);
-    const open = groups.filter((g) => !g.submittedAt && !g.hidden);
+    const open = groups.filter((g) => this.isOpen(s, g));
     const bySize = (a: Group, b: Group) => count(a) - count(b) || a.number - b.number;
     if (s.sealed) {
       const started = open.filter((g) => count(g) > 0 && count(g) < GROUP_MAX).sort(bySize);
@@ -693,9 +902,10 @@ export class GroupsService implements OnModuleInit {
     const s = await this.session(slug);
     const { groups, members } = await this.load(slug);
     const count = this.counter(members);
-    let unfilled = groups.filter((g) => !g.submittedAt && !g.hidden && count(g) < GROUP_SIZE).length;
+    let unfilled = groups.filter((g) => this.isOpen(s, g) && count(g) < GROUP_SIZE).length;
+    const limit = s.homework ? Math.max(s.groupCount, HOMEWORK_GROUP_COUNT) : s.groupCount;
     let number = groups.reduce((n, g) => Math.max(n, g.number), 0);
-    while (!s.sealed && unfilled < GROUPS_SHOWN && number < s.groupCount) {
+    while (!s.sealed && unfilled < GROUPS_SHOWN && number < limit) {
       number += 1;
       unfilled += 1;
       await this.store.groups.create({
@@ -734,7 +944,7 @@ export class GroupsService implements OnModuleInit {
     const groupId = idOf(group);
     await this.store.groupMembers.updateOne({ _id: idOf(m) }, { $set: { groupId: null, seat: null } });
     const left = await this.store.groupMembers.find({ sessionSlug: slug, groupId });
-    if (!left.length && !group.submittedAt) {
+    if (!left.length && !group.submittedAt && !group.classAnswer) {
       // Empty again: the next students start with a clean group.
       await this.store.groups.updateOne(
         { _id: groupId },

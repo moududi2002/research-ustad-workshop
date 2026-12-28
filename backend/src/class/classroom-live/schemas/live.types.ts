@@ -131,7 +131,12 @@ export interface GroupSessionDoc extends Timestamps {
   sealed: boolean;
   /** instructor's answer key is shown on the phones */
   keyShown: boolean;
+  /** open in the LMS after the class: one final answer per group until dueAt */
+  homework?: { openedAt: Date; dueAt: Date } | null;
 }
+
+/** What a group had submitted in the live class, kept when homework opens. */
+export type GroupClassAnswer = Pick<GroupDoc, 'name' | 'values' | 'submittedAt' | 'submittedBy' | 'verified'>;
 
 export interface GroupDoc extends Timestamps {
   _id?: ObjectId;
@@ -148,6 +153,7 @@ export interface GroupDoc extends Timestamps {
   submittedBy: string | null;
   hidden: boolean;
   verified: boolean;
+  classAnswer?: GroupClassAnswer | null;
 }
 
 /** One student in one group activity. The real user stays on the server. */
@@ -165,6 +171,10 @@ export interface GroupMemberDoc extends Timestamps {
   /** group id this student voted for */
   vote: string | null;
   blocked: boolean;
+  /** was in this group in the live class: stays in it for the homework */
+  fixed?: boolean;
+  /** vote of the live class, kept when homework opens */
+  classVote?: string | null;
 }
 
 export interface GroupMessageDoc extends Timestamps {

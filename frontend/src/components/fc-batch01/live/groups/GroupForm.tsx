@@ -2,14 +2,16 @@
 'use client';
 
 // The shared form of a group. One member holds the pen and types; the others
-// see the text appear. Anyone in the group can submit.
+// see the text appear. Anyone in the group can submit. As homework a submit is
+// final: the page asks first, then shows the answer next to the answer key.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { FiAward, FiCheck, FiEdit3, FiLoader } from 'react-icons/fi';
+import { FiAlertTriangle, FiAward, FiCheck, FiEdit3, FiLoader } from 'react-icons/fi';
 import type { C2Paper } from '@/data/fc-batch01/class-02/slide-types';
 import { groupDraft, type StudentAction, type useGroupStudent } from '@/lib/fc-batch01/group-client';
 import { cn } from '@/lib/utils';
 import { Card } from '../students/StudentShell';
+import AnswerKeyCard from './AnswerKeyCard';
 import { paperColor } from './PaperCard';
 
 export const FIELD_HINTS: Record<string, string> = {
@@ -47,6 +49,8 @@ export default function GroupForm({
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [save, setSave] = useState<'idle' | 'saving' | 'failed'>('idle');
   const { reload } = live;
+  const homework = Boolean(shared.homework);
+  const [asking, setAsking] = useState(false);
 
   const flush = useCallback(async (): Promise<boolean> => {
     if (timer.current) clearTimeout(timer.current);
@@ -98,7 +102,10 @@ export default function GroupForm({
     if (await flush()) await run('pen', { action: 'release' });
   };
   const submit = async () => {
-    if (await flush()) await run('submit');
+    const sent = (await flush()) && (await run('submit'));
+    setAsking(false);
+    // The long form is replaced by the answer and the key: start reading at the top.
+    if (sent && homework) window.scrollTo({ top: 0 });
   };
 
   /* can the pen be taken from someone who stopped typing? */
@@ -124,7 +131,7 @@ export default function GroupForm({
   ];
 
   if (room!.submittedAt) {
-    return (
+    const answer = (
       <Card>
         <div className="flex items-center gap-3">
           <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
@@ -133,7 +140,8 @@ export default function GroupForm({
           <div>
             <h2 className="text-xl">{room!.verified ? 'Evidence checked by your instructor' : 'Submitted'}</h2>
             <p className="text-[13.5px] text-foreground-muted">
-              {room!.submittedBy ? `${room!.submittedBy} sent it for the group.` : 'Your analysis was sent when the time ended.'} Voting opens soon.
+              {room!.submittedBy ? `${room!.submittedBy} sent it for the group.` : 'Your analysis was sent when the time ended.'}{' '}
+              {homework ? 'This is final. Voting opens after the deadline.' : 'Voting opens soon.'}
             </p>
           </div>
         </div>
@@ -145,18 +153,32 @@ export default function GroupForm({
             </div>
           ))}
         </dl>
-        <button type="button" disabled={busy} onClick={() => void run('reopen')} className="mt-2 min-h-11 w-full rounded-xl border border-border text-[14px] font-semibold text-foreground-muted hover:border-accent! hover:text-accent">
-          Change something
-        </button>
+        {!homework && (
+          <button type="button" disabled={busy} onClick={() => void run('reopen')} className="mt-2 min-h-11 w-full rounded-xl border border-border text-[14px] font-semibold text-foreground-muted hover:border-accent! hover:text-accent">
+            Change something
+          </button>
+        )}
       </Card>
+    );
+    if (!room!.modelAnswer) return answer;
+    return (
+      <div className="space-y-4">
+        {answer}
+        <AnswerKeyCard items={room!.modelAnswer} />
+      </div>
     );
   }
 
   return (
     <div className="space-y-3">
+      {homework && room!.fromClass && (
+        <p className="rounded-2xl bg-highlight/10 px-4 py-3 text-[14px] leading-snug">
+          <b>This is what your group submitted in the class.</b> You can improve it and submit again. If you do not, your class answer counts.
+        </p>
+      )}
       <div
         className={cn(
-          'sticky top-14 z-10 flex min-h-[60px] items-center gap-3 rounded-2xl border px-4 py-2.5 shadow-sm',
+          'sticky top-16 z-10 flex min-h-[60px] items-center gap-3 rounded-2xl border px-4 py-2.5 shadow-sm',
           holding ? 'border-accent! bg-accent-soft' : 'border-border bg-surface',
         )}
       >
@@ -247,10 +269,18 @@ export default function GroupForm({
         );
       })}
 
+      {homework && (
+        <p className="flex items-start gap-2.5 rounded-2xl border border-danger/30! bg-danger/5 px-4 py-3 text-[14px] leading-snug">
+          <FiAlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-danger" aria-hidden />
+          <span>
+            <b>You can submit only once.</b> After that, nobody in your group can edit the answer.
+          </span>
+        </p>
+      )}
       <button
         type="button"
         disabled={busy || missing.length > 0}
-        onClick={() => void submit()}
+        onClick={() => (homework ? setAsking(true) : void submit())}
         className={cn(
           'flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl px-4 text-[15px] font-semibold',
           missing.length ? 'bg-border/60 text-foreground-muted' : 'bg-accent text-white hover:bg-accent-hover',
@@ -259,6 +289,41 @@ export default function GroupForm({
         {busy && <FiLoader className="animate-spin" aria-hidden />}
         {missing.length ? `Still needed: ${missing[0]}${missing.length > 1 ? ` and ${missing.length - 1} more` : ''}` : 'Submit for our group'}
       </button>
+      {asking && <ConfirmSubmit busy={busy} onCancel={() => setAsking(false)} onSubmit={() => void submit()} />}
     </div>
+  );
+}
+
+function ConfirmSubmit({ busy, onCancel, onSubmit }: { busy: boolean; onCancel: () => void; onSubmit: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    dialog.current?.showModal();
+  }, []);
+  return (
+    <dialog
+      ref={dialog}
+      aria-labelledby="confirm-submit"
+      onCancel={(e) => {
+        e.preventDefault();
+        if (!busy) onCancel();
+      }}
+      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-border bg-surface p-6 text-foreground shadow-xl backdrop:bg-black/50"
+    >
+      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-danger/10 text-danger">
+        <FiAlertTriangle className="h-6 w-6" aria-hidden />
+      </span>
+      <h2 id="confirm-submit" className="mt-3 text-xl">Submit the final answer?</h2>
+      <p className="mt-2 text-[14.5px] leading-relaxed text-foreground-muted">
+        This submits for your whole group. After that, nobody can edit the answer. Please check it with your group first.
+      </p>
+      <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row">
+        <button type="button" disabled={busy} onClick={onCancel} className="min-h-12 flex-1 rounded-xl border border-border text-[15px] font-semibold hover:border-accent! hover:text-accent">
+          Keep editing
+        </button>
+        <button type="button" disabled={busy} onClick={onSubmit} className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-danger text-[15px] font-semibold text-white disabled:opacity-60">
+          {busy && <FiLoader className="animate-spin" aria-hidden />} Submit, it is final
+        </button>
+      </div>
+    </dialog>
   );
 }

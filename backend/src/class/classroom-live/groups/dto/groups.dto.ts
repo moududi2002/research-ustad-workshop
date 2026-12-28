@@ -1,6 +1,6 @@
 // backend/src/class/classroom-live/groups/dto/groups.dto.ts
 
-import { IsBoolean, IsIn, IsInt, IsObject, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { IsBoolean, IsIn, IsInt, IsISO8601, IsObject, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
 
 const ID = /^[a-f0-9]{24}$/i;
 
@@ -45,6 +45,16 @@ export class GroupControlDto {
   @Min(60)
   @Max(3600)
   durationSec?: number;
+}
+
+export class GroupHomeworkDto {
+  /** open: start it · due: change the deadline · close: end the writing now */
+  @IsIn(['open', 'due', 'close'])
+  action!: 'open' | 'due' | 'close';
+
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  dueAt?: string;
 }
 
 export class GroupSettingsDto {

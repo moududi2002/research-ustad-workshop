@@ -7,6 +7,8 @@ export function teacherNav(permissions: string[]): ClassNavItem[] {
     { label: 'My Classes', href: '/class/teacher' },
     // Slides of the classes this teacher takes.
     { label: 'Classroom', href: '/class/classroom' },
+    // Group activities of these classes (answers and progress).
+    { label: 'Class Activity', href: '/class/teacher/class-activity' },
   ];
 
   if (permissions.includes('resources.manage')) {

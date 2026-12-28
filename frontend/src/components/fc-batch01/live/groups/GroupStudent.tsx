@@ -5,16 +5,19 @@
 // chat and write together → vote for another group. Classmates see only code
 // names. On a phone the group has three tabs; on a computer the chat stays
 // next to the papers and the form.
+// The LMS shows the same page as homework (Class Activity menu, `embedded`).
 
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { FiArrowRight, FiAward, FiBookOpen, FiCheck, FiEdit3, FiKey, FiLogIn, FiLogOut, FiMessageCircle, FiSend } from 'react-icons/fi';
+import { FiArrowRight, FiAward, FiBookOpen, FiCheck, FiEdit3, FiLogIn, FiLogOut, FiMessageCircle, FiSend } from 'react-icons/fi';
 import type { C2Paper } from '@/data/fc-batch01/class-02/slide-types';
 import type { GroupCardView, GroupLobbyItem, GroupStudentView } from '@/data/fc-batch01/live/group-types';
 import { groupChat, groupPost, type StudentAction, type useGroupStudent } from '@/lib/fc-batch01/group-client';
 import { useSecondsLeft } from '@/lib/fc-batch01/useIcebreaker';
+import { formatDhaka } from '@/lib/class/dhakaTime';
 import { cn } from '@/lib/utils';
 import { Card, Countdown, StudentShell, Waiting } from '../students/StudentShell';
+import AnswerKeyCard from './AnswerKeyCard';
 import GroupForm from './GroupForm';
 import PaperCard, { paperColor } from './PaperCard';
 
@@ -27,12 +30,15 @@ export default function GroupStudent({
   sub,
   papers,
   live,
+  embedded = false,
 }: {
   slug: string;
   heading: string;
   sub: string;
   papers: C2Paper[];
   live: Live;
+  /** inside the LMS, which has its own header and menu */
+  embedded?: boolean;
 }) {
   const view = live.view!;
   const { shared, me, room } = view;
@@ -77,9 +83,9 @@ export default function GroupStudent({
   else body = <Cards view={view} busy={busy} onVote={(id) => run('vote', { groupId: id })} />;
 
   const inRoom = shared.phase === 'work' && Boolean(room);
-  return (
-    <StudentShell heading={heading} sub={sub} wide={inRoom || shared.phase === 'vote' || shared.phase === 'ended'}>
+  const page = (
       <div className={cn('space-y-4', inRoom && 'pb-20 lg:pb-0')}>
+        {shared.homework && view.allowed && <HomeworkBar view={view} offset={live.offset} />}
         {error && (
           <p role="alert" className="rounded-xl bg-danger/10 px-4 py-3 text-[14px] font-medium text-danger">
             {error}
@@ -87,6 +93,11 @@ export default function GroupStudent({
         )}
         {body}
       </div>
+  );
+  if (embedded) return page;
+  return (
+    <StudentShell heading={heading} sub={sub} wide={inRoom || shared.phase === 'vote' || shared.phase === 'ended'}>
+      {page}
     </StudentShell>
   );
 }
@@ -94,6 +105,39 @@ export default function GroupStudent({
 /* ------------------------------------------------------------------ */
 /* Before the group                                                    */
 /* ------------------------------------------------------------------ */
+
+/** Deadline of the homework, and what comes next. */
+function HomeworkBar({ view, offset }: { view: GroupStudentView; offset: number }) {
+  const { homework, phase } = view.shared;
+  const secs = useSecondsLeft(homework!.dueAt, offset, phase === 'work') ?? 0;
+  const left =
+    secs >= 86_400
+      ? `${Math.floor(secs / 86_400)} d ${Math.floor((secs % 86_400) / 3600)} h left`
+      : secs >= 3600
+        ? `${Math.floor(secs / 3600)} h ${Math.floor((secs % 3600) / 60)} min left`
+        : secs > 0
+          ? `${Math.max(1, Math.floor(secs / 60))} min left`
+          : 'Closing now';
+  return (
+    <Card className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 p-4">
+      <p className="text-[14px] leading-snug">
+        {phase === 'work' ? (
+          <>
+            <b>Submit by {formatDhaka(homework!.dueAt)}</b>
+            <span className="block text-foreground-muted">After that, everyone can vote for another group.</span>
+          </>
+        ) : phase === 'vote' ? (
+          <b>The deadline has passed. Voting is open.</b>
+        ) : (
+          <b>This activity is finished.</b>
+        )}
+      </p>
+      {phase === 'work' && (
+        <span className={cn('rounded-full px-3 py-1 text-[13px] font-bold tabular-nums', secs < 86_400 ? 'bg-danger/10 text-danger' : 'bg-highlight/10 text-highlight')}>{left}</span>
+      )}
+    </Card>
+  );
+}
 
 function LoginCard() {
   const path = usePathname();
@@ -133,7 +177,7 @@ function CodeName({ me }: { me: NonNullable<GroupStudentView['me']> }) {
         {me.emoji}
       </span>
       <div>
-        <p className="text-[13px] text-white/80">Your code name today</p>
+        <p className="text-[13px] text-white/80">Your code name</p>
         <p className="font-serif text-[26px] font-medium leading-tight">{me.code}</p>
         <p className="mt-1 text-[12.5px] leading-snug text-white/80">Classmates see only this name. Your instructor can see who you are.</p>
       </div>
@@ -169,7 +213,7 @@ function Lobby({ view, busy, onJoin }: { view: GroupStudentView; busy: boolean; 
         <p className="mt-1 text-[14px] text-foreground-muted">When a group fills up, the next one opens here.</p>
         {shared.lobby.length === 0 ? (
           <Card className="mt-3">
-            <p className="text-center text-[14px] text-foreground-muted">Every group is full. Please tell your instructor in Zoom.</p>
+            <p className="text-center text-[14px] text-foreground-muted">Every group is full. Please tell your instructor.</p>
           </Card>
         ) : (
           <ul className="mt-3 space-y-2.5">
@@ -223,7 +267,7 @@ function Room({ slug, live, papers, run, busy }: { slug: string; live: Live; pap
     me: NonNullable<GroupStudentView['me']>;
     room: NonNullable<GroupStudentView['room']>;
   };
-  const [tab, setTab] = useState<Tab>('papers');
+  const [tab, setTab] = useState<Tab>(shared.homework && (room.submittedAt || room.fromClass) ? 'form' : 'papers');
   const talk = messages.filter((m) => !m.system).length;
   const [seen, setSeen] = useState(talk);
   const unread = tab === 'chat' ? 0 : Math.max(0, talk - seen);
@@ -243,7 +287,7 @@ function Room({ slug, live, papers, run, busy }: { slug: string; live: Live; pap
             <h1 className="truncate text-[22px] leading-tight">{room.name || `Group ${room.number}`}</h1>
             <p className="text-[12.5px] text-foreground-muted">{room.name ? `Group ${room.number}` : 'No name yet'}</p>
           </div>
-          {secs ? (
+          {shared.homework ? null : secs ? (
             <Countdown endsAt={shared.endsAt} offsetMs={live.offset} active />
           ) : (
             <span className="shrink-0 rounded-full bg-danger/10 px-2.5 py-1 text-[12px] font-bold text-danger">Time is up, please submit</span>
@@ -296,7 +340,7 @@ function Room({ slug, live, papers, run, busy }: { slug: string; live: Live; pap
         </div>
       </div>
 
-      {!room.submittedAt && (
+      {!room.submittedAt && me.canLeave && (
         <button
           type="button"
           disabled={busy}
@@ -531,21 +575,7 @@ function Cards({ view, busy, onVote }: { view: GroupStudentView; busy: boolean; 
         ))}
       </div>
       {shared.modelAnswer && (
-        <Card className="border-highlight/50!">
-          <h2 className="flex items-center gap-2 text-lg">
-            <FiKey className="text-highlight" aria-hidden /> Instructor’s answer key
-          </h2>
-          <ul className="mt-3 space-y-3">
-            {shared.modelAnswer.map((m) => (
-              <li key={m.gap} className="text-[14px] leading-snug">
-                <p className="font-bold">{m.gap}</p>
-                <p className="text-foreground-muted">
-                  {m.type}. {m.evidence}
-                </p>
-              </li>
-            ))}
-          </ul>
-        </Card>
+        <AnswerKeyCard items={shared.modelAnswer} />
       )}
     </>
   );

@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import type {
+  GroupActivityItem,
   GroupMessageView,
   GroupMonitorMessage,
   GroupMonitorView,
@@ -24,7 +25,8 @@ const lmsBase = () => (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000
 async function call<T>(slug: string, path = '', body?: Record<string, unknown>): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`${lmsBase()}/api/classroom/groups/${encodeURIComponent(liveSlug(slug))}${path}`, {
+    // No slug: the list of activities.
+    res = await fetch(`${lmsBase()}/api/classroom/groups${slug && `/${encodeURIComponent(liveSlug(slug))}`}${path}`, {
       method: body ? 'POST' : 'GET',
       headers: { Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) },
       body: body ? JSON.stringify(body) : undefined,
@@ -49,6 +51,12 @@ export const groupPost = async (slug: string, action: StudentAction, body: Recor
 export const groupDraft = (slug: string, values: Record<string, string>) => call(slug, '/draft', { values });
 export const groupChat = async (slug: string, text: string) =>
   (await call<{ message: GroupMessageView }>(slug, '/chat', { text })).message;
+
+/** Activities of the "Class Activity" menu. */
+export const groupActivities = async () => (await call<{ activities: GroupActivityItem[] }>('')).activities;
+/** Admin: open the activity for students, change the deadline, end the writing. */
+export const groupHomework = (slug: string, action: 'open' | 'due' | 'close', dueAt?: string) =>
+  groupAdminPost(slug, '/homework', { action, ...(dueAt ? { dueAt } : {}) });
 
 export type GroupControl = 'start' | 'timer' | 'merge' | 'vote' | 'end' | 'key';
 export const groupControl = async (slug: string, action: GroupControl, durationSec?: number) =>

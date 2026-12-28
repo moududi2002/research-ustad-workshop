@@ -27,6 +27,9 @@ export const GROUP_MAX = 5;
 /** Groups shown to students at a time. */
 export const GROUPS_SHOWN = 5;
 export const DEFAULT_GROUP_COUNT = 20;
+/** Homework: new groups open for every student who has none, up to this many. */
+export const HOMEWORK_GROUP_COUNT = 60;
+export const HOMEWORK_MAX_DAYS = 30;
 /** The pen can be taken over when its holder has not typed for this long. */
 export const PEN_IDLE_MS = 10_000;
 

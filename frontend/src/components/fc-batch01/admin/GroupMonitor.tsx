@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { FiAlertCircle, FiAward, FiEyeOff, FiMessageCircle, FiSlash } from 'react-icons/fi';
 import type { GroupMonitorGroup, GroupMonitorMessage, GroupMonitorView, GroupPerson } from '@/data/fc-batch01/live/group-types';
 import { groupAdminPost, groupControl, groupHideMessage, groupMessages, useGroupMonitor } from '@/lib/fc-batch01/group-client';
+import { formatDhaka } from '@/lib/class/dhakaTime';
 import { useSecondsLeft } from '@/lib/fc-batch01/useIcebreaker';
 import { cn } from '@/lib/utils';
 
@@ -39,7 +40,7 @@ export default function GroupMonitor({
   const [count, setCount] = useState<number | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const offset = view ? new Date(view.shared.serverNow).getTime() - Date.now() : 0;
-  const secs = useSecondsLeft(view?.shared.endsAt, offset, view?.shared.phase === 'work');
+  const secs = useSecondsLeft(view?.shared.endsAt, offset, view?.shared.phase === 'work' && !view.shared.homework);
 
   const run = async (fn: () => Promise<GroupMonitorView>, ask?: string) => {
     if (ask && !window.confirm(ask)) return;
@@ -99,7 +100,7 @@ export default function GroupMonitor({
             role="switch"
             aria-checked={shared.enabled}
             aria-label="Group mode"
-            disabled={busy}
+            disabled={busy || Boolean(shared.homework)}
             onClick={() =>
               void run(
                 () => groupAdminPost(slug, '/settings', { enabled: !shared.enabled }),
@@ -138,7 +139,10 @@ export default function GroupMonitor({
           <Box>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <p className="text-base font-semibold">{PHASES[phase]}</p>
-              {phase === 'work' && (
+              {phase === 'work' && shared.homework && (
+                <p className="text-sm font-semibold text-highlight">Open in the LMS until {formatDhaka(shared.homework.dueAt)}</p>
+              )}
+              {phase === 'work' && !shared.homework && (
                 <p className={cn('font-mono text-base font-bold', secs ? 'text-highlight' : 'text-danger')}>
                   {secs ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}` : 'Time is up, students can still finish'}
                 </p>
@@ -151,7 +155,7 @@ export default function GroupMonitor({
               <Stat label="Votes" value={stats.votes} />
             </dl>
             <div className="mt-4 flex flex-wrap items-center gap-2">
-              {phase !== 'work' && (
+              {phase !== 'work' && !shared.homework && (
                 <>
                   <NumberBox label="Minutes" value={min} min={1} max={60} onChange={setMinutes} />
                   {btn(
@@ -161,7 +165,10 @@ export default function GroupMonitor({
                   )}
                 </>
               )}
-              {phase === 'work' && (
+              {phase === 'work' && shared.homework && (
+                <p className="text-sm text-foreground-muted">Voting opens by itself at the deadline. Change it in Class Activity (LMS menu).</p>
+              )}
+              {phase === 'work' && !shared.homework && (
                 <>
                   {btn('Open voting', () => groupControl(slug, 'vote'), 'primary', 'Close the writing and open the vote? Groups that wrote a gap are submitted as they are.')}
                   {btn('5 more minutes', () => groupControl(slug, 'timer', 300))}
@@ -169,7 +176,7 @@ export default function GroupMonitor({
                 </>
               )}
               {phase === 'vote' && btn('Show winners', () => groupControl(slug, 'end'), 'primary')}
-              {btn(view.keyShown ? 'Hide the answer key' : 'Send the answer key', () => groupControl(slug, 'key'))}
+              {!shared.homework && btn(view.keyShown ? 'Hide the answer key' : 'Send the answer key', () => groupControl(slug, 'key'))}
             </div>
           </Box>
 
@@ -249,7 +256,7 @@ function GroupBox({
       <div className="flex items-baseline gap-2">
         <h3 className="min-w-0 flex-1 truncate text-lg">{g.name || `Group ${g.number}`}</h3>
         <span className={cn('shrink-0 text-[13px] font-semibold', g.submittedAt ? 'text-accent' : 'text-foreground-muted')}>
-          {g.submittedAt ? 'Submitted' : `${g.filled} of ${view.shared.fields.length} written`}
+          {g.submittedAt ? 'Submitted' : g.fromClass ? 'Submitted in class, not final yet' : `${g.filled} of ${view.shared.fields.length} written`}
           {(view.shared.phase === 'vote' || view.shared.phase === 'ended') && ` · ${g.votes} votes`}
         </span>
       </div>
