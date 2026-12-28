@@ -45,7 +45,9 @@ export default function EnrollmentsManager() {
 
   const [batches, setBatches] = useState<BatchRow[]>([]);
   const [courses, setCourses] = useState<CourseRow[]>([]);
-  const [batchId, setBatchId] = useState(searchParams.get('batchId') ?? '');
+  // The name of the batch, or its id in older links (?batchId=…).
+  const wanted = searchParams.get('batch') ?? searchParams.get('batchId') ?? '';
+  const [batchId, setBatchId] = useState('');
   const [status, setStatus] = useState('all');
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -64,10 +66,12 @@ export default function EnrollmentsManager() {
         setCourses(courseRows);
 
         // No batch in the link: start with Batch-01 (see defaultBatchId).
-        setBatchId((current) => current || defaultBatchId(batchRows));
+        const linked = batchRows.find((row) => row.slug === wanted || row.id === wanted)?.id;
+
+        setBatchId((current) => current || linked || defaultBatchId(batchRows));
       })
       .catch((err) => setError(apiError(err, 'Unable to load batches.')));
-  }, []);
+  }, [wanted]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {

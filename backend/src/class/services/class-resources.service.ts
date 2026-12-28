@@ -32,6 +32,7 @@ import {
   CreatorRole,
   ResourceAccess,
   resourceAccess,
+  studentCanOpenNow,
   studentMaySee,
 } from '../utils/class-resource-access';
 import { ClassSessionUser } from '../types/class.types';
@@ -44,6 +45,7 @@ import { ClassAuditService } from './class-audit.service';
 import { ClassCoursesService } from './class-courses.service';
 import { ClassFilesService } from './class-files.service';
 import { ClassMuxService } from './class-mux.service';
+import { ClassLinkNamesService } from './class-link-names.service';
 import { throttle } from '../utils/rate-limit';
 import { ClassFile, ClassFileInfo } from '../types/class-file.types';
 import { avatarLookup } from '../utils/class-avatar-lookup';
@@ -69,6 +71,7 @@ export class ClassResourcesService {
     private readonly audit: ClassAuditService,
     private readonly courses: ClassCoursesService,
     private readonly files: ClassFilesService,
+    private readonly names: ClassLinkNamesService,
     @Optional() private readonly mux?: ClassMuxService,
   ) {}
 
@@ -737,19 +740,18 @@ export class ClassResourcesService {
       .sort({ createdAt: -1 })
       .toArray();
 
-    const visible = resources.filter(
-      (r) =>
-        studentMaySee(r) &&
-        (!r.releaseAt || r.releaseAt.getTime() <= now.getTime()) &&
-        (r.type !== 'mux' || r.muxStatus === 'ready'),
-    );
-    const infos = await this.files.infoMap(visible.map((r) => r.fileId));
+    const visible = resources.filter((r) => studentCanOpenNow(r, now));
+    const [infos, names] = await Promise.all([
+      this.files.infoMap(visible.map((r) => r.fileId)),
+      this.names.resourceNames(user),
+    ]);
 
     return {
       serverNow: now,
       rows: visible
         .map((r) => ({
           id: r._id.toHexString(),
+          slug: names.get(r._id.toHexString()) ?? null,
           title: r.title,
           description: r.description,
           type: r.type,
@@ -763,7 +765,9 @@ export class ClassResourcesService {
     };
   }
 
-  async studentWatch(user: ClassSessionUser, id: string) {
+  // `idOrName`: the id, or the name in the link (class-02).
+  async studentWatch(user: ClassSessionUser, idOrName: string) {
+    const id = await this.names.resourceId(user, idOrName);
     const resource = await this.db
       .resources()
       .findOne({ _id: toObjectId(id, 'Resource') });
@@ -782,7 +786,11 @@ export class ClassResourcesService {
       throw new NotFoundException('Resource not found');
     }
 
-    const infos = await this.files.infoMap([resource.fileId]);
+    const [infos, names, batchNames] = await Promise.all([
+      this.files.infoMap([resource.fileId]),
+      this.names.resourceNames(user),
+      this.names.batchNames(),
+    ]);
 
     // A short lived token, made for this one request. Long enough for the
     // whole video, never longer than 6 hours.
@@ -813,6 +821,8 @@ export class ClassResourcesService {
         body: resource.body ?? null,
         file: infos.get(resource.fileId?.toHexString() ?? '') ?? null,
         batchId: resource.batchId.toHexString(),
+        slug: names.get(id) ?? null,
+        batchSlug: batchNames.get(resource.batchId.toHexString()) ?? null,
       },
       mux,
       // Shown on top of the video so a leaked recording points back to the account.

@@ -13,6 +13,7 @@ import { ClassSessionUser } from '../types/class.types';
 import { ClassAssignment } from '../types/class-assess.types';
 import { assignmentScope, isSectioned } from '../utils/class-assignment-sections';
 import { ClassBatchAccessService } from './class-batch-access.service';
+import { ClassLinkNamesService } from './class-link-names.service';
 
 const WINDOW_DAYS = 30;
 const MAX_ITEMS = 40;
@@ -53,6 +54,7 @@ export class ClassNotificationsService {
   constructor(
     private readonly db: ClassDatabaseService,
     private readonly access: ClassBatchAccessService,
+    private readonly names: ClassLinkNamesService,
   ) {}
 
   private forumHref(role: ClassSessionUser['role'], batchId: ObjectId, threadId: ObjectId) {
@@ -122,7 +124,7 @@ export class ClassNotificationsService {
 
     return {
       unread: rows.filter((r) => r.unread).length,
-      rows,
+      rows: await this.names.namedLinks(user, rows),
     };
   }
 

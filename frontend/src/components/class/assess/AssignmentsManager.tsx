@@ -133,7 +133,7 @@ export default function AssignmentsManager() {
 
               <div className="flex flex-wrap gap-2">
                 {can('evaluation.manage') && (
-                  <Link href={`${pathname}/${assignment.id}`} className="inline-flex items-center gap-1.5 rounded-lg bg-[#263D55] px-3 py-2 text-xs font-bold text-white hover:bg-[#3A5A78]">
+                  <Link href={`${pathname}/${assignment.slug ?? assignment.id}`} className="inline-flex items-center gap-1.5 rounded-lg bg-[#263D55] px-3 py-2 text-xs font-bold text-white hover:bg-[#3A5A78]">
                     <FiClipboard aria-hidden="true" /> Read & mark
                   </Link>
                 )}

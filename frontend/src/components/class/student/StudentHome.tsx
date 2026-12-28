@@ -166,7 +166,7 @@ export default function StudentHome() {
           ) : (
             <Link
               key={item.enrollmentId}
-              href={`/class/student/courses/${item.batch.id}`}
+              href={`/class/student/courses/${item.batch.slug ?? item.batch.id}`}
               className="rounded-2xl border border-slate-200 bg-white p-6 shadow-soft transition hover:border-[#3A5A78]/40"
             >
               {body}

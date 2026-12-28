@@ -67,3 +67,12 @@ export function studentMaySee(resource: ClassResource) {
     !resource.isPresentation
   );
 }
+
+// … and it is released, and its video is ready.
+export function studentCanOpenNow(resource: ClassResource, now = new Date()) {
+  return (
+    studentMaySee(resource) &&
+    (!resource.releaseAt || resource.releaseAt.getTime() <= now.getTime()) &&
+    (resource.type !== 'mux' || resource.muxStatus === 'ready')
+  );
+}

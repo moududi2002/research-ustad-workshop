@@ -12,6 +12,7 @@ import { FiArrowLeft, FiChevronLeft, FiRefreshCw, FiSearch } from 'react-icons/f
 
 import { apiError } from '@/lib/class/classApi';
 import { getSubmissions, type AssignmentSubmissions, type SubmissionRow } from '@/lib/class/classAssessApi';
+import { useNamedAddress } from '@/lib/class/useNamedAddress';
 import { formatDhaka } from '@/lib/class/dhakaTime';
 import Avatar from '../shared/Avatar';
 import FileDownloadButton from '../shared/FileDownloadButton';
@@ -47,6 +48,8 @@ export default function AssignmentReview({ backHref }: { backHref: string }) {
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState('');
   const [dirty, setDirty] = useState(false);
+
+  useNamedAddress(assignmentId, data?.assignment.slug);
 
   const load = useCallback(async () => {
     setLoading(true);

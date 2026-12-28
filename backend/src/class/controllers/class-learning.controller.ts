@@ -8,6 +8,7 @@ import { Request } from 'express';
 import { ClassAuthGuard } from '../auth/class-auth.guard';
 import { ClassRoles } from '../auth/class-roles.decorator';
 import { ClassLearningService } from '../services/class-learning.service';
+import { BatchIdPipe, ClassLinkNamesService } from '../services/class-link-names.service';
 import { ClassScheduleService } from '../services/class-schedule.service';
 import { ClassSessionUser } from '../types/class.types';
 
@@ -20,17 +21,25 @@ export class ClassLearningController {
   constructor(
     private readonly learning: ClassLearningService,
     private readonly schedule: ClassScheduleService,
+    private readonly names: ClassLinkNamesService,
   ) {}
 
   @Get('courses')
   @ClassRoles('student')
-  myCourses(@Req() req: Request) {
-    return this.learning.myCourses(userOf(req));
+  async myCourses(@Req() req: Request) {
+    const [{ rows }, names] = await Promise.all([
+      this.learning.myCourses(userOf(req)),
+      this.names.batchNames(),
+    ]);
+
+    return {
+      rows: rows.map((row) => row && { ...row, batch: { ...row.batch, slug: names.get(row.batch.id) } }),
+    };
   }
 
   @Get('courses/:batchId')
   @ClassRoles('student')
-  myBatch(@Param('batchId') batchId: string, @Req() req: Request) {
+  myBatch(@Param('batchId', BatchIdPipe) batchId: string, @Req() req: Request) {
     return this.learning.myBatch(userOf(req), batchId);
   }
 

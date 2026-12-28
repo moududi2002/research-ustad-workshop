@@ -26,6 +26,7 @@ import {
   UpdateResourceDto,
 } from '../dto/class-academic.dto';
 import { ClassResourcesService } from '../services/class-resources.service';
+import { BatchIdPipe } from '../services/class-link-names.service';
 import { ClassSessionUser } from '../types/class.types';
 
 const userOf = (req: Request) =>
@@ -157,7 +158,7 @@ export class ClassResourcesController {
 
   @Get('my/:batchId')
   @ClassRoles('student')
-  myList(@Param('batchId') batchId: string, @Req() req: Request) {
+  myList(@Param('batchId', BatchIdPipe) batchId: string, @Req() req: Request) {
     return this.resources.studentList(userOf(req), batchId);
   }
 }

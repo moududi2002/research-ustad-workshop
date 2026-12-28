@@ -9,6 +9,7 @@ import { ClassAuthGuard } from '../auth/class-auth.guard';
 import { ClassRoles } from '../auth/class-roles.decorator';
 import { ClassAttendanceService } from '../services/class-attendance.service';
 import { ClassNoticesService } from '../services/class-notices.service';
+import { BatchIdPipe } from '../services/class-link-names.service';
 import { ClassSessionUser } from '../types/class.types';
 import { toObjectId } from '../utils/class-academic-helpers';
 
@@ -24,7 +25,7 @@ export class ClassEngageLearnController {
   ) {}
 
   @Get('batches/:batchId/attendance')
-  myAttendance(@Param('batchId') batchId: string, @Req() req: Request) {
+  myAttendance(@Param('batchId', BatchIdPipe) batchId: string, @Req() req: Request) {
     return this.attendance.mine(userOf(req), toObjectId(batchId, 'Batch'));
   }
 

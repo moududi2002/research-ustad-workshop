@@ -57,6 +57,12 @@ import { ClassStudentRegistrationController } from './controllers/class-student-
 import { ClassDatabaseService } from './database/class-database.service';
 import { ClassAssignmentsService } from './services/class-assignments.service';
 import { ClassBatchAccessService } from './services/class-batch-access.service';
+import {
+  AssignmentIdPipe,
+  BatchIdPipe,
+  ClassLinkNamesService,
+  ExamIdPipe,
+} from './services/class-link-names.service';
 import { ClassBatchManagementController } from './controllers/class-batch-management.controller';
 import { ClassBatchManagementService } from './services/class-batch-management.service';
 import { ClassFilesService } from './services/class-files.service';
@@ -216,6 +222,10 @@ import { LiveStore } from './classroom-live/live-store';
     ClassResourcesService,
     ClassFilesService,
     ClassBatchAccessService,
+    ClassLinkNamesService,
+    BatchIdPipe,
+    ExamIdPipe,
+    AssignmentIdPipe,
     ClassExamsService,
     ClassAssignmentsService,
     ClassResultsService,

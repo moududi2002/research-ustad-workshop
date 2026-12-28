@@ -67,7 +67,7 @@ export default function ForumPage() {
   useEffect(() => {
     if (!batches) return;
 
-    const wanted = batches.find((b) => b.id === batchParam)?.id;
+    const wanted = batches.find((b) => b.slug === batchParam || b.id === batchParam)?.id;
 
     setBatchId((current) => wanted ?? (batches.some((b) => b.id === current) ? current : defaultBatchId(batches)));
   }, [batches, batchParam]);
@@ -101,8 +101,8 @@ export default function ForumPage() {
     void load();
   }, [load]);
 
-  const go = (batch: string, thread?: string) =>
-    router.push(`${pathname}?batch=${batch}${thread ? `&thread=${thread}` : ''}`, { scroll: false });
+  const go = (id: string, thread?: string) =>
+    router.push(`${pathname}?batch=${batches?.find((b) => b.id === id)?.slug ?? id}${thread ? `&thread=${thread}` : ''}`, { scroll: false });
 
   const batch = batches?.find((b) => b.id === batchId);
 

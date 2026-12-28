@@ -23,6 +23,7 @@ import {
   type ExamStart,
 } from '@/lib/class/classAssessApi';
 import { useExamMonitor } from '@/lib/class/useExamMonitor';
+import { useNamedAddress } from '@/lib/class/useNamedAddress';
 import ClassShell from '../shared/ClassShell';
 import type { FileInfo } from '@/lib/class/classFilesApi';
 import ClassFileImage from '../shared/ClassFileImage';
@@ -277,6 +278,8 @@ export default function StudentExamRunner() {
   const [result, setResult] = useState<ExamResult | null>(null);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState('');
+
+  useNamedAddress(params.examId, result?.exam.slug);
 
   const wantsResult = search.get('result') === '1';
 

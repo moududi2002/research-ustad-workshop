@@ -87,7 +87,7 @@ function Choices({ item }: { item: ExamReviewItem }) {
 export default function ExamResultView({ result }: { result: ExamResult }) {
   return (
     <div className="space-y-6">
-      <Link href={`/class/student/courses/${result.exam.batchId}/work?tab=exams`} className="inline-flex items-center gap-2 text-sm font-bold text-[#3A5A78]">
+      <Link href={`/class/student/courses/${result.exam.batchSlug ?? result.exam.batchId}/work?tab=exams`} className="inline-flex items-center gap-2 text-sm font-bold text-[#3A5A78]">
         <FiArrowLeft aria-hidden="true" /> Exams & assignments
       </Link>
 

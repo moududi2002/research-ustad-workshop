@@ -9,6 +9,8 @@ import type { AvatarInfo } from './classProfileApi';
 
 export interface ForumBatch {
   id: string;
+  // Its name in the link.
+  slug?: string;
   code: string;
   name: string;
   courseTitle: string;

@@ -24,6 +24,8 @@ export interface CourseRow {
 
 export interface BatchRow {
   id: string;
+  // Its name in the link.
+  slug?: string;
   courseId: string;
   name: string;
   code: string;
@@ -117,6 +119,8 @@ export interface MyCourse {
   course: { id: string; title: string; summary: string };
   batch: {
     id: string;
+    // Its name in the link, for example research-foundation-course-batch-01.
+    slug?: string | null;
     name: string;
     code: string;
     status: BatchStatus;

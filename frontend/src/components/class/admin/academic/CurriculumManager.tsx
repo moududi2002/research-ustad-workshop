@@ -37,6 +37,7 @@ import {
 } from '@/lib/class/classAcademicApi';
 import ModuleFormModal from './ModuleFormModal';
 import SessionFormModal from './SessionFormModal';
+import { useNamedAddress } from '@/lib/class/useNamedAddress';
 import { StatusBadge } from './statusBadges';
 import TeacherLinks from '../../shared/TeacherLinks';
 
@@ -57,6 +58,8 @@ export default function CurriculumManager() {
   const batchId = params.batchId;
 
   const [data, setData] = useState<BatchCurriculum | null>(null);
+  useNamedAddress(batchId, data?.batch.slug);
+
   const [teachers, setTeachers] = useState<TeacherOption[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -138,7 +141,7 @@ export default function CurriculumManager() {
           <button type="button" onClick={() => setModuleModal({ module: null })} className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-[#263D55] hover:bg-slate-100">
             <FiPlus aria-hidden="true" /> Add module
           </button>
-          <Link href={`/class/admin/enrollments?batchId=${batch.id}`} className="inline-flex items-center gap-2 rounded-xl bg-white/15 px-4 py-2.5 text-sm font-bold hover:bg-white/25">
+          <Link href={`/class/admin/enrollments?batch=${batch.slug ?? batch.id}`} className="inline-flex items-center gap-2 rounded-xl bg-white/15 px-4 py-2.5 text-sm font-bold hover:bg-white/25">
             <FiUsers aria-hidden="true" /> Students
           </Link>
         </div>

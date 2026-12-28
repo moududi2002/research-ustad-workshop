@@ -35,6 +35,7 @@ import { ClassAssignmentsService } from '../services/class-assignments.service';
 import { ClassBatchAccessService } from '../services/class-batch-access.service';
 import { ClassExamsService } from '../services/class-exams.service';
 import { ClassResultsService } from '../services/class-results.service';
+import { AssignmentIdPipe, ClassLinkNamesService } from '../services/class-link-names.service';
 import { ClassSessionUser } from '../types/class.types';
 
 const userOf = (req: Request) => (req as any).classUser as ClassSessionUser;
@@ -58,6 +59,7 @@ export class ClassAssessController {
     private readonly assignments: ClassAssignmentsService,
     private readonly results: ClassResultsService,
     private readonly access: ClassBatchAccessService,
+    private readonly names: ClassLinkNamesService,
   ) {}
 
   // Any of these permissions is enough to pick a batch.
@@ -145,8 +147,13 @@ export class ClassAssessController {
 
   @Get('batches/:batchId/assignments')
   @ClassPermissions('assignments.manage')
-  listAssignments(@Param('batchId') batchId: string, @Req() req: Request) {
-    return this.assignments.list(userOf(req), batchId);
+  async listAssignments(@Param('batchId') batchId: string, @Req() req: Request) {
+    const [data, names] = await Promise.all([
+      this.assignments.list(userOf(req), batchId),
+      this.names.assignmentNames(),
+    ]);
+
+    return { ...data, rows: data.rows.map((row) => ({ ...row, slug: names.get(row.id) })) };
   }
 
   @Post('batches/:batchId/assignments')
@@ -178,8 +185,13 @@ export class ClassAssessController {
   // Reading and grading submissions belongs to evaluation.
   @Get('assignments/:id/submissions')
   @ClassPermissions('evaluation.manage')
-  submissions(@Param('id') id: string, @Req() req: Request) {
-    return this.assignments.submissions(userOf(req), id);
+  async submissions(@Param('id', AssignmentIdPipe) id: string, @Req() req: Request) {
+    const [data, names] = await Promise.all([
+      this.assignments.submissions(userOf(req), id),
+      this.names.assignmentNames(),
+    ]);
+
+    return { ...data, assignment: { ...data.assignment, slug: names.get(id) } };
   }
 
   @Patch('submissions/:id/grade')

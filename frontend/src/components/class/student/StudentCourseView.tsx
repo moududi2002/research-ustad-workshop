@@ -33,6 +33,7 @@ import { StatusBadge } from '../admin/academic/statusBadges';
 import ClassShell from '../shared/ClassShell';
 import TeacherLinks from '../shared/TeacherLinks';
 import { STUDENT_NAV } from './studentNav';
+import useNamedCourseUrl from './useNamedCourseUrl';
 
 function ResourceList({ items }: { items: StudentResource[] }) {
   if (items.length === 0) return null;
@@ -65,7 +66,7 @@ function ResourceList({ items }: { items: StudentResource[] }) {
             {item.type === 'link' && item.url ? (
               <a href={item.url} target="_blank" rel="noopener noreferrer" className={cls}>{inner}</a>
             ) : (
-              <Link href={`/class/student/watch/${item.id}`} className={cls}>{inner}</Link>
+              <Link href={`/class/student/watch/${item.slug ?? item.id}`} className={cls}>{inner}</Link>
             )}
           </li>
         );
@@ -76,6 +77,7 @@ function ResourceList({ items }: { items: StudentResource[] }) {
 
 export default function StudentCourseView() {
   const params = useParams<{ batchId: string }>();
+  useNamedCourseUrl();
   const [data, setData] = useState<BatchCurriculum | null>(null);
   const [error, setError] = useState('');
   const [resources, setResources] = useState<StudentResource[]>([]);
@@ -96,7 +98,7 @@ export default function StudentCourseView() {
   }, [params.batchId]);
 
   const general = resources.filter((item) => !item.sessionId);
-  const registration = registrationForBatch(my, params.batchId);
+  const registration = registrationForBatch(my, data?.batch.id ?? '');
 
   return (
     <ClassShell nav={STUDENT_NAV}>

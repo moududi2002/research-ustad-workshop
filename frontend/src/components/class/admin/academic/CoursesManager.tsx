@@ -198,10 +198,10 @@ export default function CoursesManager() {
                         </td>
                         <td className="px-5 py-4">
                           <div className="flex flex-wrap gap-2">
-                            <Link href={`/class/admin/batches/${batch.id}`} className="inline-flex items-center gap-1.5 rounded-lg bg-[#263D55] px-3 py-2 text-xs font-bold text-white hover:bg-[#3A5A78]">
+                            <Link href={`/class/admin/batches/${batch.slug ?? batch.id}`} className="inline-flex items-center gap-1.5 rounded-lg bg-[#263D55] px-3 py-2 text-xs font-bold text-white hover:bg-[#3A5A78]">
                               <FiLayers aria-hidden="true" /> Curriculum
                             </Link>
-                            <Link href={`/class/admin/enrollments?batchId=${batch.id}`} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">
+                            <Link href={`/class/admin/enrollments?batch=${batch.slug ?? batch.id}`} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">
                               <FiUsers aria-hidden="true" /> Students
                             </Link>
                             <button type="button" onClick={() => setBatchModal({ course, batch })} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">

@@ -36,6 +36,7 @@ import {
 import { ClassCoursesService } from '../services/class-courses.service';
 import { ClassCurriculumService } from '../services/class-curriculum.service';
 import { ClassEnrollmentsService } from '../services/class-enrollments.service';
+import { BatchIdPipe, ClassLinkNamesService } from '../services/class-link-names.service';
 import { ClassSessionUser } from '../types/class.types';
 
 const actorOf = (req: Request) =>
@@ -51,6 +52,7 @@ export class ClassAcademicController {
     private readonly courses: ClassCoursesService,
     private readonly curriculum: ClassCurriculumService,
     private readonly enrollments: ClassEnrollmentsService,
+    private readonly names: ClassLinkNamesService,
   ) {}
 
   /* ---------------------------------------------------------- courses */
@@ -87,8 +89,13 @@ export class ClassAcademicController {
 
   @Get('batches')
   @ClassPermissions('courses.manage')
-  listBatches(@Query('courseId') courseId?: string) {
-    return this.courses.listBatches(courseId);
+  async listBatches(@Query('courseId') courseId?: string) {
+    const [data, names] = await Promise.all([
+      this.courses.listBatches(courseId),
+      this.names.batchNames(),
+    ]);
+
+    return { ...data, rows: data.rows.map((row) => ({ ...row, slug: names.get(row.id) })) };
   }
 
   @Post('batches')
@@ -123,8 +130,13 @@ export class ClassAcademicController {
 
   @Get('batches/:id/curriculum')
   @ClassPermissions('courses.manage')
-  batchCurriculum(@Param('id') id: string) {
-    return this.curriculum.batchCurriculum(id);
+  async batchCurriculum(@Param('id', BatchIdPipe) id: string) {
+    const [data, names] = await Promise.all([
+      this.curriculum.batchCurriculum(id),
+      this.names.batchNames(),
+    ]);
+
+    return { ...data, batch: { ...data.batch, slug: names.get(id) } };
   }
 
   @Post('courses/:courseId/modules')

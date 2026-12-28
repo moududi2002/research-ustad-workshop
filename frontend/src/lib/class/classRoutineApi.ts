@@ -297,6 +297,8 @@ export async function deleteResource(id: string) {
 
 export interface StudentResource {
   id: string;
+  // Its name in the link, for example class-02.
+  slug?: string | null;
   title: string;
   description: string;
   type: ResourceType;
@@ -326,6 +328,8 @@ export interface WatchData {
     body: string | null;
     file: FileInfo | null;
     batchId: string;
+    slug?: string | null;
+    batchSlug?: string | null;
   };
 
   mux: MuxPlayback | null;

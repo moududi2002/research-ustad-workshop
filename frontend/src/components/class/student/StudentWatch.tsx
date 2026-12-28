@@ -12,6 +12,7 @@ import { FiArrowLeft, FiExternalLink, FiPaperclip, FiRefreshCw } from 'react-ico
 import { apiError } from '@/lib/class/classApi';
 import { formatBytes } from '@/lib/class/classFilesApi';
 import { getWatch, type WatchData } from '@/lib/class/classRoutineApi';
+import { useNamedAddress } from '@/lib/class/useNamedAddress';
 import FileDownloadButton from '../shared/FileDownloadButton';
 import ClassShell from '../shared/ClassShell';
 import MuxVideoPlayer from '../shared/MuxVideoPlayer';
@@ -32,11 +33,13 @@ export default function StudentWatch() {
 
   const resource = data?.resource;
 
+  useNamedAddress(params.resourceId, resource?.slug);
+
   return (
     <ClassShell nav={STUDENT_NAV}>
       <button
         type="button"
-        onClick={() => (data ? router.push(`/class/student/courses/${data.resource.batchId}`) : router.push('/class/student'))}
+        onClick={() => (data ? router.push(`/class/student/courses/${data.resource.batchSlug ?? data.resource.batchId}`) : router.push('/class/student'))}
         className="mb-5 inline-flex items-center gap-2 text-sm font-bold text-[#3A5A78]"
       >
         <FiArrowLeft aria-hidden="true" /> Back to course

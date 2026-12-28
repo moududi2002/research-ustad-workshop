@@ -25,6 +25,7 @@ import { EmptyBox, ErrorBox, Pill } from '../assess/AssessUi';
 import ClassShell from '../shared/ClassShell';
 import AssignmentSubmitModal from './AssignmentSubmitModal';
 import { STUDENT_NAV } from './studentNav';
+import useNamedCourseUrl from './useNamedCourseUrl';
 
 type Tab = 'exams' | 'assignments' | 'results';
 
@@ -66,13 +67,13 @@ function ExamsTab({ rows }: { rows: StudentExamRow[] }) {
             )}
 
             {(exam.state === 'open' || exam.state === 'in_progress') && (
-              <Link href={`/class/student/exams/${exam.id}`} className="rounded-xl bg-[#3A5A78] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#263D55]">
+              <Link href={`/class/student/exams/${exam.slug ?? exam.id}`} className="rounded-xl bg-[#3A5A78] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#263D55]">
                 {exam.state === 'in_progress' ? 'Continue' : 'Start exam'}
               </Link>
             )}
 
             {exam.state === 'submitted' && (
-              <Link href={`/class/student/exams/${exam.id}?result=1`} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50">
+              <Link href={`/class/student/exams/${exam.slug ?? exam.id}?result=1`} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50">
                 View result
               </Link>
             )}
@@ -132,7 +133,7 @@ function AssignmentsTab({
               </p>
             )}
             {assignment.sectionCount > 0 ? (
-              <Link href={`/class/student/assignments/${assignment.id}`} className={openClass(assignment)}>{openLabel(assignment)}</Link>
+              <Link href={`/class/student/assignments/${assignment.slug ?? assignment.id}`} className={openClass(assignment)}>{openLabel(assignment)}</Link>
             ) : (
               <button type="button" onClick={() => onOpen(assignment)} className={openClass(assignment)}>{openLabel(assignment)}</button>
             )}
@@ -230,6 +231,7 @@ function ResultsTab({ data, batchId }: { data: MyResults; batchId: string }) {
 
 export default function StudentWorkPage() {
   const params = useParams<{ batchId: string }>();
+  useNamedCourseUrl();
   const router = useRouter();
   const search = useSearchParams();
 

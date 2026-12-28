@@ -314,6 +314,8 @@ export type SectionAnswers = Record<string, SectionAnswer>;
 
 export interface ManagedAssignment {
   id: string;
+  // Its name in the link.
+  slug?: string;
   batchId: string;
   sessionId: string | null;
   title: string;
@@ -511,6 +513,8 @@ export type StudentExamState = 'upcoming' | 'open' | 'in_progress' | 'closed' | 
 
 export interface StudentExamRow {
   id: string;
+  // Its name in the link.
+  slug?: string;
   title: string;
   description: string;
   startsAt: string | null;
@@ -618,7 +622,7 @@ export interface ExamReviewItem {
 }
 
 export interface ExamResult {
-  exam: { id: string; batchId: string; title: string };
+  exam: { id: string; batchId: string; title: string; slug?: string; batchSlug?: string };
   // true = a teacher is still reading the written answers.
   pending: boolean;
   pendingCount: number;
@@ -647,6 +651,9 @@ export type StudentAssignmentState = 'todo' | 'submitted' | 'graded' | 'returned
 
 export interface StudentAssignment {
   id: string;
+  // Its name in the link.
+  slug?: string;
+  batchSlug?: string;
   batchId: string;
   // The class it belongs to.
   className: string | null;

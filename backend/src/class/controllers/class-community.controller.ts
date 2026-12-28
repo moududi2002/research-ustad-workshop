@@ -28,6 +28,7 @@ import {
   UpdateThreadDto,
 } from '../dto/class-community.dto';
 import { ClassForumService } from '../services/class-forum.service';
+import { ClassLinkNamesService } from '../services/class-link-names.service';
 import { ClassMessagesService } from '../services/class-messages.service';
 import { ClassNotificationsService } from '../services/class-notifications.service';
 import { ClassSessionUser } from '../types/class.types';
@@ -41,11 +42,19 @@ const ipOf = (req: Request) => req.ip || 'unknown';
 @UseGuards(ClassAuthGuard)
 @ClassRoles('student', 'teacher', 'admin', 'super_admin')
 export class ClassForumController {
-  constructor(private readonly forum: ClassForumService) {}
+  constructor(
+    private readonly forum: ClassForumService,
+    private readonly names: ClassLinkNamesService,
+  ) {}
 
   @Get('batches')
-  batches(@Req() req: Request) {
-    return this.forum.batches(userOf(req));
+  async batches(@Req() req: Request) {
+    const [{ rows }, names] = await Promise.all([
+      this.forum.batches(userOf(req)),
+      this.names.batchNames(),
+    ]);
+
+    return { rows: rows.map((row) => ({ ...row, slug: names.get(row.id) })) };
   }
 
   @Get('batches/:batchId/threads')

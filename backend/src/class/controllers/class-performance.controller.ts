@@ -10,6 +10,7 @@ import { ClassAuthGuard } from '../auth/class-auth.guard';
 import { ClassPermissions, ClassRoles } from '../auth/class-roles.decorator';
 import { ClassPerformanceService } from '../services/class-performance.service';
 import { ClassResultPdfService } from '../services/class-result-pdf.service';
+import { BatchIdPipe } from '../services/class-link-names.service';
 import { ClassSessionUser } from '../types/class.types';
 import { toObjectId } from '../utils/class-academic-helpers';
 import { contentDisposition, safeFileName } from '../utils/class-file-helpers';
@@ -49,7 +50,7 @@ export class ClassPerformanceLearnController {
 
   @Get('batches/:batchId/result.pdf')
   async resultPdf(
-    @Param('batchId') batchId: string,
+    @Param('batchId', BatchIdPipe) batchId: string,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {

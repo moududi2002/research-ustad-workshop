@@ -23,6 +23,7 @@ import { formatDhaka } from '@/lib/class/dhakaTime';
 import AiWarning, { AiPromise } from '../assess/AiWarning';
 import { ErrorBox, Pill } from '../assess/AssessUi';
 import SectionAnswerView from '../assess/SectionAnswerView';
+import { useNamedAddress } from '@/lib/class/useNamedAddress';
 import ClassShell from '../shared/ClassShell';
 import FileDownloadButton from '../shared/FileDownloadButton';
 import SectionInput from './SectionInput';
@@ -297,8 +298,11 @@ export default function StudentAssignmentPage() {
   // A new number starts the form again with what the server has.
   const [round, setRound] = useState(0);
 
+  useNamedAddress(assignmentId, assignment?.slug);
+
   const show = useCallback((next: StudentAssignmentDetail) => {
-    setAssignment(next);
+    // The answer after a submit has no names for the links: keep them.
+    setAssignment((old) => ({ slug: old?.slug, batchSlug: old?.batchSlug, ...next }));
     setRound((n) => n + 1);
   }, []);
 
@@ -311,7 +315,7 @@ export default function StudentAssignmentPage() {
   return (
     <ClassShell nav={STUDENT_NAV}>
       <Link
-        href={assignment ? `/class/student/courses/${assignment.batchId}/work?tab=assignments` : '/class/student'}
+        href={assignment ? `/class/student/courses/${assignment.batchSlug ?? assignment.batchId}/work?tab=assignments` : '/class/student'}
         className="mb-5 inline-flex items-center gap-2 text-sm font-bold text-[#3A5A78]"
       >
         <FiArrowLeft aria-hidden="true" /> {assignment ? 'All assignments' : 'My courses'}

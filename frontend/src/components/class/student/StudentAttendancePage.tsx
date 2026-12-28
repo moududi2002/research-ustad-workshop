@@ -16,9 +16,11 @@ import { EmptyBox, ErrorBox, Pill } from '../assess/AssessUi';
 import { ATTENDANCE_TONE } from '../engage/AttendanceManager';
 import ClassShell from '../shared/ClassShell';
 import { STUDENT_NAV } from './studentNav';
+import useNamedCourseUrl from './useNamedCourseUrl';
 
 export default function StudentAttendancePage() {
   const params = useParams<{ batchId: string }>();
+  useNamedCourseUrl();
   const [data, setData] = useState<MyAttendance | null>(null);
   const [error, setError] = useState('');
 
