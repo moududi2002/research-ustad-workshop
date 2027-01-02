@@ -58,8 +58,9 @@ export const speakers: Record<'anichur' | 'musa' | 'dipanjali' | 'jahidul' | 'ar
     role: 'Guest Speaker',
     designations: [
       'Advisor, Research Ustad',
-      'Former Postdoctoral Fellow',
-      'Lecturer, Department of CSE, University of Rajshahi',
+      'Global Research Fellow (GLoRE), Universiti Kuala Lumpur (UniKL) (Malaysian Institute of Information Technology)',
+      'Former Postdoctoral Fellow, The University of Aizu, Japan',
+      'Faculty Member, Department of CSE, University of Rajshahi',
     ],
     // Add a photo at /public/images/fc-batch01/speakers/musa-miah.png
     // and set `image` to show it instead of the monogram.
