@@ -12,7 +12,15 @@ export interface GroupField {
   label: string;
   maxLength: number;
   evidence?: boolean;
+  /** default text · multi: several options joined with MULTI_SEP */
+  type?: 'text' | 'choice' | 'multi';
+  options?: string[];
+  min?: number;
 }
+export const MULTI_SEP = ' · ';
+
+/** detective: find a gap in papers (Class 02) · designer: design a study (Class 03) */
+export type GroupKind = 'detective' | 'designer';
 
 export interface GroupLobbyItem {
   id: string;
@@ -47,6 +55,8 @@ export interface GroupCardView {
 
 export interface GroupSharedView {
   slug: string;
+  /** missing on an older server: detective */
+  kind?: GroupKind;
   enabled: boolean;
   phase: GroupPhase;
   endsAt: string | null;

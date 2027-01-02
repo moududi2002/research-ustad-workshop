@@ -17,13 +17,40 @@ import Reveal from '../../primitives/Reveal';
 import Icon from '../../primitives/Icon';
 import ActivityHeader from '../../primitives/ActivityHeader';
 import { LiveStatusPill, QrBadge, QrBig, StageOverlay, StatTrio } from '../../../live/PresenterKit';
+import { useGroupShared } from '@/lib/fc-batch01/group-client';
+import { useIsPrint } from '../../primitives/DeckMode';
+import GroupDesignerC3 from './GroupDesignerC3';
 import { useSlideLive } from '../activities/useSlideLive';
 import { SmallButton } from '../activities/Activity1Slide';
 import { cn } from '@/lib/utils';
 
 export const SCEN_COLORS: Record<string, string> = { A: '#3A5A78', B: '#333456', C: '#C99589' };
 
+// With Group mode on (Classroom Management) the slide runs the virtual groups;
+// off, in print, or without the server it is the one-phone-per-group activity.
 export function C3Designer({ slide }: { slide: C3DesignerSlide }) {
+  const isPrint = useIsPrint();
+  const { shared, apply, offset } = useGroupShared(slide.live?.slug ?? '', Boolean(slide.live) && !isPrint);
+  if (shared?.enabled) {
+    return (
+      <GroupDesignerC3
+        slide={slide}
+        shared={shared}
+        apply={apply}
+        offsetMs={offset}
+        colors={SCEN_COLORS}
+        wheel={
+          <div onClick={(e) => e.stopPropagation()} className="rounded-3xl bg-surface p-7 shadow-2xl">
+            <ChallengeWheel items={slide.challenges} size={360} />
+          </div>
+        }
+      />
+    );
+  }
+  return <SimpleDesigner slide={slide} />;
+}
+
+function SimpleDesigner({ slide }: { slide: C3DesignerSlide }) {
   const { isPrint, view, mode, offsetMs, joinUrl } = useSlideLive(slide.live);
   const [qrOpen, setQrOpen] = useState(false);
   const [board, setBoard] = useState(false);

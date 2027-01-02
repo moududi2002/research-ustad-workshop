@@ -2,6 +2,7 @@
 'use client';
 
 // Activity 03 with virtual groups: brief → live group board → vote → winners.
+// Class 03 uses the same slide with its own words and brief (GroupDesignerC3).
 // The audience sees this slide, so it shows group names and code animals only.
 // Real names are on the instructor's page ("Monitor").
 
@@ -22,11 +23,13 @@ import {
 } from 'react-icons/fi';
 import type { C2DetectiveSlide } from '@/data/fc-batch01/class-02/slide-types';
 import type { GroupBoardItem, GroupCardView, GroupSharedView } from '@/data/fc-batch01/live/group-types';
+import type { LiveLink } from '@/data/fc-batch01/types';
 import { usePresenterAction } from '@/lib/fc-batch01/activity-client';
 import { groupAdminPost, groupControl, type GroupControl } from '@/lib/fc-batch01/group-client';
 import { useHasAdminToken, useOrigin } from '@/lib/fc-batch01/useIcebreaker';
 import { cn } from '@/lib/utils';
 import { LiveStatusPill, QrBadge, QrBig, StageOverlay } from '../../../live/PresenterKit';
+import { groupTexts } from '../../../live/groups/group-texts';
 import ActivityHeader from '../../primitives/ActivityHeader';
 import SlideFrame from '../../primitives/SlideFrame';
 import { SmallButton } from '../activities/Activity1Slide';
@@ -40,30 +43,46 @@ const STEPS = [
   ['Vote for another group', 7],
 ] as const;
 
-const TITLES: Record<GroupSharedView['phase'], string> = {
+export type GroupTitles = Record<GroupSharedView['phase'], string>;
+const TITLES: GroupTitles = {
   idle: 'Work in a virtual group from your own phone or computer. Everyone gets a code name, so nobody sees who is who.',
   work: 'Read your paper, talk in the group chat, and write one analysis together. Every gap needs a paper as evidence.',
   vote: 'Read the gaps and vote for the most convincing one. You cannot vote for your own group.',
   ended: 'These gaps convinced the class most. Let us check the evidence together.',
 };
 
-export default function GroupDetectiveC2({
+type LiveProps = { shared: GroupSharedView; apply: (v: GroupSharedView) => void; offsetMs: number };
+
+export default function GroupDetectiveC2({ slide, ...live }: { slide: C2DetectiveSlide } & LiveProps) {
+  return (
+    <GroupSlide {...live} slide={slide} titles={TITLES} modelAnswer={slide.modelAnswer} brief={<Brief slide={slide} shared={live.shared} />} />
+  );
+}
+
+export function GroupSlide({
   slide,
+  titles,
+  brief,
+  modelAnswer,
+  tool,
   shared,
   apply,
   offsetMs,
-}: {
-  slide: C2DetectiveSlide;
-  shared: GroupSharedView;
-  apply: (v: GroupSharedView) => void;
-  offsetMs: number;
+}: LiveProps & {
+  slide: { live?: LiveLink; activity: number; title: string; minutes: number };
+  titles: GroupTitles;
+  brief: React.ReactNode;
+  modelAnswer?: C2DetectiveSlide['modelAnswer'];
+  /** one more button, which opens `node` over the slide */
+  tool?: { label: string; icon: React.ReactNode; node: React.ReactNode };
 }) {
   const live = slide.live!;
+  const text = groupTexts(shared.kind);
   const origin = useOrigin();
   const canControl = useHasAdminToken();
   const joinUrl = origin ? `${origin}${live.joinPath}` : '';
   const { busy, error, run } = usePresenterAction();
-  const [overlay, setOverlay] = useState<'qr' | 'key' | null>(null);
+  const [overlay, setOverlay] = useState<'qr' | 'key' | 'tool' | null>(null);
   const [zoom, setZoom] = useState<string | null>(null);
   const zoomed = shared.cards.find((c) => c.id === zoom) ?? null;
   const { phase, stats } = shared;
@@ -89,10 +108,15 @@ export default function GroupDetectiveC2({
               <QrBig url={joinUrl} note="Everyone joins with their own LMS login" />
             </StageOverlay>
           )}
-          {overlay === 'key' && (
+          {overlay === 'tool' && tool && (
+            <StageOverlay key="tool" onClose={() => setOverlay(null)}>
+              {tool.node}
+            </StageOverlay>
+          )}
+          {overlay === 'key' && modelAnswer && (
             <StageOverlay key="key" onClose={() => setOverlay(null)}>
               <AnswerKey
-                items={slide.modelAnswer}
+                items={modelAnswer}
                 canControl={canControl}
                 onPhones={Boolean(shared.modelAnswer)}
                 busy={busy === 'key'}
@@ -106,6 +130,10 @@ export default function GroupDetectiveC2({
               <ZoomCard
                 card={zoomed}
                 fields={shared.fields}
+                mainField={text.main}
+                title={text.write.replace('Our', 'Group')}
+                verify={text.verify}
+                verified={text.verified}
                 canControl={canControl}
                 busy={busy === 'verify'}
                 onVerify={() =>
@@ -123,7 +151,7 @@ export default function GroupDetectiveC2({
       <ActivityHeader
         activity={slide.activity}
         title={slide.title}
-        instruction={TITLES[phase]}
+        instruction={titles[phase]}
         minutes={slide.minutes}
         status={
           phase === 'vote' ? (
@@ -138,10 +166,10 @@ export default function GroupDetectiveC2({
       />
 
       <div className="mt-4 h-[392px]">
-        {phase === 'idle' && <Brief slide={slide} shared={shared} />}
+        {phase === 'idle' && brief}
         {phase === 'work' && <Board items={shared.board} stats={stats} />}
-        {phase === 'vote' && <VoteCards cards={shared.cards} onOpen={setZoom} />}
-        {phase === 'ended' && <Podium cards={shared.cards} onOpen={setZoom} />}
+        {phase === 'vote' && <VoteCards main={text.main} cards={shared.cards} onOpen={setZoom} />}
+        {phase === 'ended' && <Podium main={text.main} cards={shared.cards} onOpen={setZoom} />}
       </div>
 
       <div className="mt-2.5 flex items-center justify-between gap-4">
@@ -159,9 +187,16 @@ export default function GroupDetectiveC2({
           )}
         </p>
         <div className="flex shrink-0 gap-2">
-          <SmallButton onClick={() => setOverlay('key')} icon={<FiKey />}>
-            Answer key
-          </SmallButton>
+          {tool && (
+            <SmallButton onClick={() => setOverlay('tool')} icon={tool.icon}>
+              {tool.label}
+            </SmallButton>
+          )}
+          {modelAnswer && (
+            <SmallButton onClick={() => setOverlay('key')} icon={<FiKey />}>
+              Answer key
+            </SmallButton>
+          )}
           {canControl && (
             <>
               <a
@@ -176,7 +211,7 @@ export default function GroupDetectiveC2({
               {phase === 'work' && !shared.homework && [
                 button('merge', 'Merge small groups', <FiGitMerge />, false, undefined, 'Move students who are alone or in pairs into other small groups?'),
                 button('timer', '5 more minutes', <FiPlus />, false, 300),
-                button('vote', 'Open voting', <FiBarChart2 />, true, undefined, 'Close the writing and open the vote? Groups that wrote a gap are submitted as they are.'),
+                button('vote', 'Open voting', <FiBarChart2 />, true, undefined, text.closeAsk),
               ]}
               {phase === 'vote' && [
                 !shared.homework && button('start', 'Back to writing', <FiChevronLeft />, false, 300),
@@ -279,7 +314,7 @@ function Board({ items, stats }: { items: GroupBoardItem[]; stats: GroupSharedVi
   );
 }
 
-function VoteCards({ cards, onOpen }: { cards: GroupCardView[]; onOpen: (id: string) => void }) {
+function VoteCards({ main, cards, onOpen }: { main: string; cards: GroupCardView[]; onOpen: (id: string) => void }) {
   if (!cards.length) return <Empty />;
   const cols = cards.length <= 6 ? 3 : cards.length <= 12 ? 4 : 5;
   const rows = Math.max(2, Math.ceil(cards.length / cols));
@@ -294,10 +329,10 @@ function VoteCards({ cards, onOpen }: { cards: GroupCardView[]; onOpen: (id: str
           >
             <span className="flex w-full items-center">
               <span className="min-w-0 flex-1 truncate text-[15px] font-bold leading-tight text-accent">{c.name}</span>
-              {rows < 4 && <EvidenceChips ids={c.values.gap__ev ?? ''} />}
+              {rows < 4 && <EvidenceChips ids={c.values[`${main}__ev`] ?? ''} />}
             </span>
             <span className={cn('mt-1 leading-snug', rows > 3 ? 'line-clamp-2 text-[13px]' : rows > 2 ? 'line-clamp-3 text-[14px]' : 'line-clamp-5 text-[16px]')}>
-              {c.values.gap}
+              {c.values[main]}
             </span>
           </button>
         </motion.li>
@@ -306,7 +341,7 @@ function VoteCards({ cards, onOpen }: { cards: GroupCardView[]; onOpen: (id: str
   );
 }
 
-function Podium({ cards, onOpen }: { cards: GroupCardView[]; onOpen: (id: string) => void }) {
+function Podium({ main, cards, onOpen }: { main: string; cards: GroupCardView[]; onOpen: (id: string) => void }) {
   if (!cards.length) return <Empty />;
   const sorted = [...cards].sort((a, b) => (b.votes ?? 0) - (a.votes ?? 0) || a.number - b.number);
   const top = sorted.slice(0, 3);
@@ -332,9 +367,9 @@ function Podium({ cards, onOpen }: { cards: GroupCardView[]; onOpen: (id: string
                   </span>
                 </span>
               </span>
-              <span className="mt-3 line-clamp-5 text-[17px] leading-snug">{c.values.gap}</span>
+              <span className="mt-3 line-clamp-5 text-[17px] leading-snug">{c.values[main]}</span>
               <span className="mt-auto pt-2 text-[13px] text-foreground-muted">
-                Evidence <EvidenceChips ids={c.values.gap__ev ?? ''} />
+                {c.values[`${main}__ev`] && 'Evidence'} <EvidenceChips ids={c.values[`${main}__ev`] ?? ''} />
               </span>
             </button>
           </motion.li>
@@ -357,6 +392,6 @@ function Podium({ cards, onOpen }: { cards: GroupCardView[]; onOpen: (id: string
 
 const Empty = () => (
   <div className="flex h-full items-center justify-center rounded-2xl border border-border bg-surface-muted/60 text-[17px] text-foreground-muted">
-    No group has submitted an analysis yet.
+    No group has submitted yet.
   </div>
 );

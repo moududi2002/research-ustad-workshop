@@ -19,6 +19,8 @@ import { cn } from '@/lib/utils';
 import { Card, Countdown, StudentShell, Waiting } from '../students/StudentShell';
 import AnswerKeyCard from './AnswerKeyCard';
 import GroupForm from './GroupForm';
+import DesignTask, { DesignChecks } from './DesignTask';
+import { groupTexts } from './group-texts';
 import PaperCard, { paperColor } from './PaperCard';
 
 type Live = ReturnType<typeof useGroupStudent>;
@@ -71,7 +73,7 @@ export default function GroupStudent({
       <>
         <CodeName me={me} />
         <Waiting title="Almost ready" text="Groups open here when your instructor starts the activity. Keep this page open." />
-        <PapersPreview papers={papers} />
+        {shared.kind === 'designer' ? <DesignTask fields={shared.fields} /> : <PapersPreview papers={papers} />}
       </>
     );
   else if (shared.phase === 'work')
@@ -267,6 +269,7 @@ function Room({ slug, live, papers, run, busy }: { slug: string; live: Live; pap
     me: NonNullable<GroupStudentView['me']>;
     room: NonNullable<GroupStudentView['room']>;
   };
+  const text = groupTexts(shared.kind);
   const [tab, setTab] = useState<Tab>(shared.homework && (room.submittedAt || room.fromClass) ? 'form' : 'papers');
   const talk = messages.filter((m) => !m.system).length;
   const [seen, setSeen] = useState(talk);
@@ -298,7 +301,7 @@ function Room({ slug, live, papers, run, busy }: { slug: string; live: Live; pap
             <li key={m.code} className={cn('flex items-center gap-1.5 rounded-full py-1 pl-1.5 pr-3 text-[13px]', m.code === me.code ? 'bg-accent-soft font-bold' : 'bg-surface-muted')}>
               <span className="text-[17px]" aria-hidden>{m.emoji}</span>
               {m.code === me.code ? `${m.code} (you)` : m.code}
-              <span className="ml-0.5 text-[11.5px] font-bold" style={{ color: paperColor(m.paper) }}>{m.paper}</span>
+              {m.paper && <span className="ml-0.5 text-[11.5px] font-bold" style={{ color: paperColor(m.paper) }}>{m.paper}</span>}
             </li>
           ))}
         </ul>
@@ -312,17 +315,21 @@ function Room({ slug, live, papers, run, busy }: { slug: string; live: Live; pap
           {/* computer: two tabs, the chat is always on the right */}
           <div className="mb-3 hidden gap-1 rounded-xl bg-border/50 p-1 lg:flex">
             <DeskTab on={tab !== 'form'} onClick={() => open('papers')}>
-              <FiBookOpen aria-hidden /> Papers
+              <FiBookOpen aria-hidden /> {text.read}
             </DeskTab>
             <DeskTab on={tab === 'form'} onClick={() => open('form')}>
-              <FiEdit3 aria-hidden /> Our analysis
+              <FiEdit3 aria-hidden /> {text.write}
             </DeskTab>
           </div>
 
           <div className={cn('space-y-3', tab === 'chat' && 'hidden lg:block', tab === 'form' && 'hidden lg:hidden')}>
-            <p className="text-[14px] text-foreground-muted">
-              Each member reads one paper, then tells the group what it found and what is missing.
-            </p>
+            {shared.kind === 'designer' ? (
+              <DesignTask fields={shared.fields} />
+            ) : (
+              <p className="text-[14px] text-foreground-muted">
+                Each member reads one paper, then tells the group what it found and what is missing.
+              </p>
+            )}
             {[...papers]
               .sort((a, b) => Number(b.id === mySeat?.paper) - Number(a.id === mySeat?.paper))
               .map((p) => (
@@ -352,8 +359,8 @@ function Room({ slug, live, papers, run, busy }: { slug: string; live: Live; pap
       )}
 
       <nav aria-label="Group" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-3 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
-        <PhoneTab on={tab === 'papers'} onClick={() => open('papers')} icon={<FiBookOpen />} label="Papers" />
-        <PhoneTab on={tab === 'form'} onClick={() => open('form')} icon={<FiEdit3 />} label="Our analysis" />
+        <PhoneTab on={tab === 'papers'} onClick={() => open('papers')} icon={<FiBookOpen />} label={text.read} />
+        <PhoneTab on={tab === 'form'} onClick={() => open('form')} icon={<FiEdit3 />} label={text.write} />
         <PhoneTab on={tab === 'chat'} onClick={() => open('chat')} icon={<FiMessageCircle />} label="Chat" badge={unread} />
       </nav>
     </>
@@ -435,7 +442,7 @@ function NameBox({ first, namer, busy, onSave }: { first: boolean; namer: string
 }
 
 function Chat({ slug, live, me, visible }: { slug: string; live: Live; me: string; visible: boolean }) {
-  const { messages, room } = live.view!;
+  const { messages, room, shared } = live.view!;
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -469,7 +476,7 @@ function Chat({ slug, live, me, visible }: { slug: string; live: Live; me: strin
       </div>
       <div ref={list} role="log" aria-live="polite" className="min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain px-3 py-3">
         {!messages.some((m) => !m.system) && (
-          <p className="px-4 py-6 text-center text-[13.5px] text-foreground-muted">Say hello, then share one limitation from your paper.</p>
+          <p className="px-4 py-6 text-center text-[13.5px] text-foreground-muted">{groupTexts(shared.kind).chatHint}</p>
         )}
         {messages.map((m) =>
           m.system ? (
@@ -531,6 +538,7 @@ function Chat({ slug, live, me, visible }: { slug: string; live: Live; me: strin
 
 function Cards({ view, busy, onVote }: { view: GroupStudentView; busy: boolean; onVote: (id: string) => void }) {
   const { shared, me, room } = view;
+  const text = groupTexts(shared.kind);
   const voting = shared.phase === 'vote';
   const cards = voting ? shared.cards : [...shared.cards].sort((a, b) => (b.votes ?? 0) - (a.votes ?? 0));
   const top = Math.max(0, ...cards.map((c) => c.votes ?? 0));
@@ -538,14 +546,15 @@ function Cards({ view, busy, onVote }: { view: GroupStudentView; busy: boolean; 
   return (
     <>
       <div>
-        <h1 className="text-2xl">{voting ? 'Which gap convinced you most?' : 'Results'}</h1>
+        <h1 className="text-2xl">{voting ? text.question : 'Results'}</h1>
         <p className="mt-1 text-[14px] text-foreground-muted">
-          {voting ? 'Read the cards and vote for one other group. You can change your vote.' : 'Thank you! Here is what every group found.'}
+          {voting ? 'Read the cards and vote for one other group. You can change your vote.' : text.result}
         </p>
       </div>
+      {voting && shared.kind === 'designer' && <DesignChecks title="Before you vote, ask:" />}
       {cards.length === 0 && (
         <Card>
-          <p className="text-center text-[14px] text-foreground-muted">No group has submitted an analysis.</p>
+          <p className="text-center text-[14px] text-foreground-muted">{text.none}</p>
         </Card>
       )}
       <div className="grid gap-3 md:grid-cols-2">
@@ -596,7 +605,8 @@ function ResultCard({
   children?: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
-  const rest = view.shared.fields.filter((f) => f.key !== 'gap' && f.key !== 'topic' && card.values[f.key]);
+  const text = groupTexts(view.shared.kind);
+  const rest = view.shared.fields.filter((f) => f.key !== text.main && f.key !== text.second && card.values[f.key]);
   return (
     <Card className={cn('flex flex-col p-4', winner && 'border-highlight! ring-1 ring-highlight/40')}>
       <div className="flex items-center gap-2">
@@ -609,18 +619,18 @@ function ResultCard({
         )}
       </div>
       <p className="mt-2 text-[12.5px] font-semibold text-foreground-muted">
-        Gap <Evidence ids={card.values.gap__ev} />
+        {text.mainLabel} <Evidence ids={card.values[`${text.main}__ev`]} />
       </p>
-      <p className="font-serif text-[17px] leading-snug">{card.values.gap}</p>
-      {card.values.topic && (
+      <p className="font-serif text-[17px] leading-snug">{card.values[text.main]}</p>
+      {card.values[text.second] && (
         <>
-          <p className="mt-2.5 text-[12.5px] font-semibold text-foreground-muted">Proposed topic</p>
-          <p className="text-[14px] leading-snug">{card.values.topic}</p>
+          <p className="mt-2.5 text-[12.5px] font-semibold text-foreground-muted">{text.secondLabel}</p>
+          <p className="text-[14px] leading-snug">{card.values[text.second]}</p>
         </>
       )}
       {rest.length > 0 && (
         <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="mt-2.5 self-start py-1 text-[13px] font-semibold text-accent">
-          {open ? 'Show less' : 'Read the full analysis'}
+          {open ? 'Show less' : text.more}
         </button>
       )}
       {open && (

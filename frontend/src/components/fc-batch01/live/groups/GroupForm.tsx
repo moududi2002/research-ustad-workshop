@@ -8,10 +8,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FiAlertTriangle, FiAward, FiCheck, FiEdit3, FiLoader } from 'react-icons/fi';
 import type { C2Paper } from '@/data/fc-batch01/class-02/slide-types';
+import { MULTI_SEP } from '@/data/fc-batch01/live/group-types';
 import { groupDraft, type StudentAction, type useGroupStudent } from '@/lib/fc-batch01/group-client';
 import { cn } from '@/lib/utils';
 import { Card } from '../students/StudentShell';
 import AnswerKeyCard from './AnswerKeyCard';
+import { groupTexts } from './group-texts';
 import { paperColor } from './PaperCard';
 
 export const FIELD_HINTS: Record<string, string> = {
@@ -24,6 +26,12 @@ export const FIELD_HINTS: Record<string, string> = {
   verify: 'Google Scholar “Cited by” on P2 and P3, search string',
   topic: 'A focused, researchable title',
   why: 'Who benefits, and why now?',
+  // Class 03
+  rq: 'Is daily study time related to CGPA among undergraduate students?',
+  population: 'Undergraduates of 3 public universities, or a public diabetes dataset',
+  sampling: 'How selected and how many? Stratified random, 300 students',
+  collection: '20-item online questionnaire, piloted with 15 students',
+  analysis: 'Descriptive statistics and multiple regression in Python',
 };
 const PEN_IDLE_MS = 10_000;
 
@@ -126,7 +134,7 @@ export default function GroupForm({
   const missing = [
     ...(room!.name ? [] : ['a group name']),
     ...shared.fields.flatMap((f) =>
-      (values[f.key] ?? '').trim().length < 2 ? [f.label] : f.evidence && !values[`${f.key}__ev`] ? [`evidence for “${f.label}”`] : [],
+      (values[f.key] ?? '').trim().length < 2 || (f.type === 'multi' && values[f.key].split(MULTI_SEP).length < (f.min ?? 1)) ? [f.label] : f.evidence && !values[`${f.key}__ev`] ? [`evidence for “${f.label}”`] : [],
     ),
   ];
 
@@ -138,9 +146,9 @@ export default function GroupForm({
             {room!.verified ? <FiAward className="h-6 w-6" aria-hidden /> : <FiCheck className="h-6 w-6" aria-hidden />}
           </span>
           <div>
-            <h2 className="text-xl">{room!.verified ? 'Evidence checked by your instructor' : 'Submitted'}</h2>
+            <h2 className="text-xl">{room!.verified ? `${groupTexts(shared.kind).verified} by your instructor` : 'Submitted'}</h2>
             <p className="text-[13.5px] text-foreground-muted">
-              {room!.submittedBy ? `${room!.submittedBy} sent it for the group.` : 'Your analysis was sent when the time ended.'}{' '}
+              {room!.submittedBy ? `${room!.submittedBy} sent it for the group.` : groupTexts(shared.kind).autoSent}{' '}
               {homework ? 'This is final. Voting opens after the deadline.' : 'Voting opens soon.'}
             </p>
           </div>
@@ -214,6 +222,39 @@ export default function GroupForm({
 
       {shared.fields.map((f, i) => {
         const v = values[f.key] ?? '';
+        if (f.options) {
+          const picked = f.type === 'multi' ? v.split(MULTI_SEP).filter(Boolean) : [v];
+          return (
+            <Card key={f.key} className="p-4">
+              <p id={`field-${f.key}`} className="text-[14.5px] font-bold">
+                {i + 1}. {f.label}
+              </p>
+              <div role="group" aria-labelledby={`field-${f.key}`} className="mt-2 flex flex-wrap gap-2">
+                {f.options.map((o) => {
+                  const on = picked.includes(o);
+                  const next = f.type === 'multi' ? (on ? picked.filter((x) => x !== o) : [...picked, o]).join(MULTI_SEP) : o;
+                  return (
+                    <button
+                      key={o}
+                      type="button"
+                      disabled={!holding}
+                      aria-pressed={on}
+                      onClick={() => change({ [f.key]: next })}
+                      className={cn(
+                        'min-h-10 rounded-2xl border-2 px-3.5 py-2 text-left text-[13.5px] font-semibold leading-snug',
+                        on ? 'border-accent! bg-accent text-white' : 'border-border! text-foreground-muted',
+                        !holding && !on && 'opacity-60',
+                      )}
+                    >
+                      {on && '✓ '}
+                      {o}
+                    </button>
+                  );
+                })}
+              </div>
+            </Card>
+          );
+        }
         const ev = (values[`${f.key}__ev`] ?? '').split(',').filter(Boolean);
         return (
           <Card key={f.key} className={cn('p-4', f.evidence && 'border-highlight/40!')}>

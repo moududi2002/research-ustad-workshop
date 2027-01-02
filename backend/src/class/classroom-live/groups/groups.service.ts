@@ -9,7 +9,7 @@
 //   ended: votes are shown
 //
 // The timer only informs: writing stays open until the instructor opens the
-// vote. Then every group with a name and a gap is submitted as it is, so no
+// vote. Then every group with its main answer written is submitted as it is, so no
 // group loses its work at the last second.
 //
 // Homework: after the class an admin opens the same activity in the LMS for
@@ -47,6 +47,7 @@ import {
   GROUPS_SHOWN,
   HOMEWORK_GROUP_COUNT,
   HOMEWORK_MAX_DAYS,
+  MULTI_SEP,
   PEN_IDLE_MS,
   pickCodeName,
   type GroupActivity,
@@ -256,7 +257,13 @@ export class GroupsService implements OnModuleInit, OnModuleDestroy {
     const $set: Record<string, unknown> = { penAt: new Date() };
     const paperIds = activity.papers.map((p) => p.id);
     for (const f of activity.fields) {
-      if (typeof raw[f.key] === 'string') $set[`values.${f.key}`] = (raw[f.key] as string).slice(0, f.maxLength);
+      const v = raw[f.key];
+      if (typeof v === 'string') {
+        // Only offered options are stored for a choice.
+        if (f.type === 'choice') $set[`values.${f.key}`] = f.options?.includes(v) ? v : '';
+        else if (f.type === 'multi') $set[`values.${f.key}`] = (f.options ?? []).filter((o) => v.split(MULTI_SEP).includes(o)).join(MULTI_SEP);
+        else $set[`values.${f.key}`] = v.slice(0, f.maxLength);
+      }
       const ev = raw[`${f.key}__ev`];
       if (f.evidence && typeof ev === 'string') {
         $set[`values.${f.key}__ev`] = paperIds.filter((id) => ev.split(',').includes(id)).join(',');
@@ -380,6 +387,7 @@ export class GroupsService implements OnModuleInit, OnModuleDestroy {
         s.phase = 'ended';
         s.endsAt = null;
       } else {
+        if (!this.activity(slug).modelAnswer) throw new BadRequestException('This activity has no answer key.');
         s.keyShown = !s.keyShown;
       }
       await s.save();
@@ -628,6 +636,7 @@ export class GroupsService implements OnModuleInit, OnModuleDestroy {
 
     return {
       slug,
+      kind: activity.kind,
       enabled: s.enabled,
       phase: s.phase,
       endsAt: s.endsAt?.toISOString() ?? null,
@@ -681,7 +690,7 @@ export class GroupsService implements OnModuleInit, OnModuleDestroy {
             }))
         : [],
       // Homework: nobody can change an answer any more once the vote is open.
-      ...(s.keyShown || (s.homework && showCards) ? { modelAnswer: activity.modelAnswer } : {}),
+      ...(activity.modelAnswer && (s.keyShown || (s.homework && showCards)) ? { modelAnswer: activity.modelAnswer } : {}),
     };
   }
 
@@ -735,7 +744,7 @@ export class GroupsService implements OnModuleInit, OnModuleDestroy {
       submittedBy: g.submittedBy,
       verified: g.verified,
       fromClass: Boolean(s.homework && g.classAnswer),
-      ...(s.homework && g.submittedAt ? { modelAnswer: activity.modelAnswer } : {}),
+      ...(activity.modelAnswer && s.homework && g.submittedAt ? { modelAnswer: activity.modelAnswer } : {}),
     };
   }
 
@@ -877,7 +886,7 @@ export class GroupsService implements OnModuleInit, OnModuleDestroy {
   }
 
   private paperOf(activity: GroupActivity, seat: number) {
-    return activity.papers[seat % activity.papers.length].id;
+    return activity.papers.length ? activity.papers[seat % activity.papers.length].id : '';
   }
 
   /**
@@ -984,18 +993,20 @@ export class GroupsService implements OnModuleInit, OnModuleDestroy {
     const out: string[] = [];
     if (g.name.length < 2) out.push('group name');
     for (const f of activity.fields) {
-      if ((g.values[f.key] ?? '').trim().length < 2) out.push(f.label);
+      const v = (g.values[f.key] ?? '').trim();
+      if (v.length < 2 || (f.type === 'multi' && v.split(MULTI_SEP).length < (f.min ?? 1))) out.push(f.label);
       else if (f.evidence && !g.values[`${f.key}__ev`]) out.push(`evidence for “${f.label}”`);
     }
     return out;
   }
 
-  /** Time is over: groups that wrote a gap are submitted as they are. */
+  /** Time is over: groups that wrote the main answer are submitted as they are. */
   private async submitOpenDrafts(slug: string) {
+    const { mainField } = this.activity(slug);
     const { groups, members } = await this.load(slug);
     const count = this.counter(members);
     for (const g of groups) {
-      if (g.submittedAt || !count(g) || (g.values.gap ?? '').trim().length < 2) continue;
+      if (g.submittedAt || !count(g) || (g.values[mainField] ?? '').trim().length < 2) continue;
       await this.store.groups.updateOne(
         { _id: idOf(g) },
         { $set: { submittedAt: new Date(), submittedBy: null, name: g.name || `Group ${g.number}`, pen: null, penAt: null } },

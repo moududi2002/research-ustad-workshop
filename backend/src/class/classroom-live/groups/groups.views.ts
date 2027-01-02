@@ -5,6 +5,7 @@
 
 import type { GapMatrixDefinition } from '../activities/activities.definition';
 import type { GroupPhase } from '../schemas/live.types';
+import type { GroupField, GroupKind } from './groups.config';
 
 export interface GroupLobbyItem {
   id: string;
@@ -39,6 +40,7 @@ export interface GroupCardView {
 
 export interface GroupSharedView {
   slug: string;
+  kind: GroupKind;
   enabled: boolean;
   phase: GroupPhase;
   endsAt: string | null;
@@ -48,7 +50,7 @@ export interface GroupSharedView {
   serverNow: string;
   size: number;
   max: number;
-  fields: GapMatrixDefinition['fields'];
+  fields: GroupField[];
   stats: { students: number; seated: number; groups: number; full: number; submitted: number; votes: number };
   lobby: GroupLobbyItem[];
   board: GroupBoardItem[];

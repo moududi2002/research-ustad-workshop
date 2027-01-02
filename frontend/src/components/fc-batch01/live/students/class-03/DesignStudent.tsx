@@ -1,7 +1,8 @@
 // src/components/fc-batch01/live/students/class-03/DesignStudent.tsx
 'use client';
 
-// Activity 03 on the phone (one phone per group).
+// Activity 03 on the phone. Group mode (Classroom Management) decides what
+// opens: virtual groups with code names, or this form (one phone per group).
 // Phase 1: design a methodology. Phase 2: review another group's design —
 // could you repeat their study? Afterwards: your own reproducibility score.
 
@@ -10,6 +11,8 @@ import { motion } from 'framer-motion';
 import { FiArrowRight, FiCheckCircle, FiRepeat } from 'react-icons/fi';
 import type { ActivityPublicView } from '@/data/fc-batch01/live/activity-types';
 import { respondActivity, useActivityLive } from '@/lib/fc-batch01/activity-client';
+import { useGroupStudent } from '@/lib/fc-batch01/group-client';
+import GroupStudent from '../../groups/GroupStudent';
 import { Card, Countdown, Loading, StudentShell, SubmitButton, useAccepting, useClientToken, Waiting } from '../StudentShell';
 import { cn } from '@/lib/utils';
 
@@ -24,7 +27,20 @@ const HINTS: Record<string, string> = {
   analysis: 'e.g. descriptive stats + multiple regression in Python',
 };
 
-export default function DesignStudent({ slug, heading }: { slug: string; heading: string }) {
+type Props = { slug: string; heading: string };
+
+export default function DesignStudent(props: Props) {
+  const live = useGroupStudent(props.slug);
+  if (live.mode === 'on') return <GroupStudent {...props} sub={SUB} papers={[]} live={live} />;
+  if (live.mode === 'off') return <SimpleDesign {...props} />;
+  return (
+    <StudentShell heading={props.heading} sub={SUB}>
+      <Loading error={null} />
+    </StudentShell>
+  );
+}
+
+function SimpleDesign({ slug, heading }: Props) {
   const token = useClientToken();
   const { view, mine, recordMine, error, offline, offset } = useActivityLive(slug, { enabled: Boolean(token), clientToken: token });
 

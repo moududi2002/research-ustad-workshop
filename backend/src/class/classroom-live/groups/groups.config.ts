@@ -8,16 +8,35 @@
 
 import { FC_BATCH01_ACTIVITIES, type GapMatrixDefinition } from '../activities/activities.definition';
 
+/** detective: read papers and find a gap (Class 02) · designer: design a study (Class 03) */
+export type GroupKind = 'detective' | 'designer';
+
+export interface GroupField {
+  key: string;
+  label: string;
+  maxLength: number;
+  evidence?: boolean;
+  /** default text · choice: one of `options` · multi: several, joined with MULTI_SEP */
+  type?: 'text' | 'choice' | 'multi';
+  options?: string[];
+  /** multi: at least this many */
+  min?: number;
+}
+export const MULTI_SEP = ' · ';
+
 export interface GroupActivity {
   slug: string;
+  kind: GroupKind;
   title: string;
   /** CLASSROOM_COURSES key and class page: who is enrolled, who teaches it. */
   courseKey: string;
   classSlug: string;
   defaultDurationSec: number;
   papers: GapMatrixDefinition['papers'];
-  fields: GapMatrixDefinition['fields'];
-  modelAnswer: GapMatrixDefinition['modelAnswer'];
+  fields: GroupField[];
+  /** The answer the class votes on. A group that wrote it is submitted when the vote opens. */
+  mainField: string;
+  modelAnswer?: GapMatrixDefinition['modelAnswer'];
 }
 
 /** A group counts as full with this many; then the next group opens. */
@@ -40,26 +59,46 @@ const BATCHES = [
 
 const CONTENT: { rest: string; classSlug: string; defaultDurationSec: number }[] = [
   { rest: 'class02-activity3', classSlug: 'class-02', defaultDurationSec: 18 * 60 },
+  { rest: 'class03-activity3', classSlug: 'class-03', defaultDurationSec: 12 * 60 },
 ];
 
-function content(rest: string): GapMatrixDefinition {
+type Content = Pick<GroupActivity, 'kind' | 'title' | 'papers' | 'fields' | 'mainField' | 'modelAnswer'>;
+
+function content(rest: string): Content {
   const def = FC_BATCH01_ACTIVITIES.find((d) => d.slug === `fc-batch01-${rest}`);
-  if (!def || def.kind !== 'gap-matrix') throw new Error(`No group content for ${rest}`);
-  return def;
+  if (def?.kind === 'gap-matrix') {
+    const { title, papers, fields, modelAnswer } = def;
+    return { kind: 'detective', title, papers, fields, mainField: 'gap', modelAnswer };
+  }
+  if (def?.kind === 'design-swap') {
+    return {
+      kind: 'designer',
+      title: 'Activity 03 · Research Designer',
+      papers: [],
+      fields: [
+        {
+          key: 'scenario',
+          label: 'Research problem',
+          type: 'choice',
+          maxLength: 200,
+          options: def.scenarios.map((s) => `${s.id} · ${s.title}`),
+        },
+        ...def.fields.map((f) => ({ ...f, maxLength: f.maxLength ?? 200 })),
+      ],
+      mainField: 'rq',
+    };
+  }
+  throw new Error(`No group content for ${rest}`);
 }
 
 export const GROUP_ACTIVITIES: GroupActivity[] = BATCHES.flatMap((b) =>
   CONTENT.map((c) => {
-    const def = content(c.rest);
     return {
+      ...content(c.rest),
       slug: b.prefix + c.rest,
-      title: def.title,
       courseKey: b.courseKey,
       classSlug: c.classSlug,
       defaultDurationSec: c.defaultDurationSec,
-      papers: def.papers,
-      fields: def.fields,
-      modelAnswer: def.modelAnswer,
     };
   }),
 );

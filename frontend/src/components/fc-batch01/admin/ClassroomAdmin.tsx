@@ -102,8 +102,8 @@ function ClassMapping({ courseKey, version }: { courseKey: string; version: numb
   );
 }
 
-// Activities that can run in virtual groups (Class 02 · Activity 03, every batch).
-const hasGroups = (slug: string) => slug.endsWith('-class02-activity3');
+// Activities that can run in virtual groups (Activity 03 of Class 02 and 03, every batch).
+const hasGroups = (slug: string) => /-class0[23]-activity3$/.test(slug);
 
 type ClassTabs = { id: string; label: string; tabs: Tab[] }[];
 

@@ -124,8 +124,8 @@ function ActivityCard({ item: a, onChanged }: { item: GroupActivityItem; onChang
 
       {canManage && !a.homework && a.phase !== 'idle' && due === null && (
         <p className="mt-3 rounded-xl bg-[#F5F8FB] p-3 text-sm leading-6 text-slate-600">
-          Groups from the class stay together and can improve their answer. Students without a group choose one. Each group submits once and then
-          sees the answer key. Voting opens by itself at the deadline.
+          Groups from the class stay together and can improve their answer. Students without a group choose one. Each group submits only
+          once{a.slug.endsWith('-class02-activity3') && ' and then sees the answer key'}. Voting opens by itself at the deadline.
         </p>
       )}
 

@@ -11,6 +11,7 @@ import { groupAdminPost, groupControl, groupHideMessage, groupMessages, useGroup
 import { formatDhaka } from '@/lib/class/dhakaTime';
 import { useSecondsLeft } from '@/lib/fc-batch01/useIcebreaker';
 import { cn } from '@/lib/utils';
+import { groupTexts } from '../live/groups/group-texts';
 
 const PHASES = { idle: 'Not started', work: 'Groups are working', vote: 'Voting is open', ended: 'Finished' } as const;
 
@@ -170,13 +171,13 @@ export default function GroupMonitor({
               )}
               {phase === 'work' && !shared.homework && (
                 <>
-                  {btn('Open voting', () => groupControl(slug, 'vote'), 'primary', 'Close the writing and open the vote? Groups that wrote a gap are submitted as they are.')}
+                  {btn('Open voting', () => groupControl(slug, 'vote'), 'primary', groupTexts(shared.kind).closeAsk)}
                   {btn('5 more minutes', () => groupControl(slug, 'timer', 300))}
                   {btn('Merge small groups', () => groupControl(slug, 'merge'), 'plain', 'Move students who are alone or in pairs into other small groups?')}
                 </>
               )}
               {phase === 'vote' && btn('Show winners', () => groupControl(slug, 'end'), 'primary')}
-              {!shared.homework && btn(view.keyShown ? 'Hide the answer key' : 'Send the answer key', () => groupControl(slug, 'key'))}
+              {!shared.homework && shared.kind !== 'designer' && btn(view.keyShown ? 'Hide the answer key' : 'Send the answer key', () => groupControl(slug, 'key'))}
             </div>
           </Box>
 
@@ -274,7 +275,7 @@ function GroupBox({
         </button>
         {g.submittedAt && (
           <button type="button" disabled={busy} aria-pressed={g.verified} onClick={() => onFlags({ verified: !g.verified })} className={cn(action, g.verified && 'border-accent! bg-accent-soft text-accent')}>
-            <FiAward aria-hidden /> {g.verified ? 'Evidence checked' : 'Mark evidence checked'}
+            <FiAward aria-hidden /> {g.verified ? groupTexts(view.shared.kind).verified : groupTexts(view.shared.kind).verify}
           </button>
         )}
         <button type="button" disabled={busy} aria-pressed={g.hidden} onClick={() => onFlags({ hidden: !g.hidden })} className={action}>

@@ -671,7 +671,7 @@ export const class03Slides: FcSlide[] = [
       'What could make your results biased?',
       'How will you ensure ethical research?',
     ],
-    notes: '20–25 min. Admin → Activity 03 → Start (10 min). Then “Start swap & review” in the admin panel (4 min). On the slide: “Show designs” → click a card → spin the wheel for each group.',
+    notes: 'Group mode on (default): Start, Open voting and Show winners are on this slide. Group mode off: 20–25 min. Admin → Activity 03 → Start (10 min). Then “Start swap & review” in the admin panel (4 min). On the slide: “Show designs” → click a card → spin the wheel for each group.',
   },
 
   /* ================================================================ */

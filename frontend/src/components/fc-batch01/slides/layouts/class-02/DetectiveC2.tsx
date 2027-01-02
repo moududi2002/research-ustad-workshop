@@ -423,6 +423,10 @@ export function EvidenceChips({ ids }: { ids: string }) {
 export function ZoomCard({
   card,
   fields,
+  mainField = 'gap',
+  title = 'Group analysis',
+  verify = 'Mark evidence checked',
+  verified = 'Evidence checked',
   canControl,
   busy,
   onVerify,
@@ -430,6 +434,11 @@ export function ZoomCard({
 }: {
   card: Pick<GapCardView, 'name' | 'values' | 'verified'>;
   fields: { key: string; label: string; evidence?: boolean }[];
+  /** shown large */
+  mainField?: string;
+  title?: string;
+  verify?: string;
+  verified?: string;
   canControl: boolean;
   busy: boolean;
   onVerify: () => void;
@@ -446,7 +455,7 @@ export function ZoomCard({
     >
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-accent">Group analysis</p>
+          <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-accent">{title}</p>
           <h3 className="mt-1 font-serif text-[30px] leading-tight">{card.name}</h3>
         </div>
         <div className="flex items-center gap-2">
@@ -460,12 +469,12 @@ export function ZoomCard({
                 card.verified ? 'bg-accent text-white' : 'border border-accent/50! text-accent hover:bg-accent-soft',
               )}
             >
-              <FiAward className="h-4 w-4" /> {card.verified ? 'Evidence checked ✓' : 'Mark evidence checked'}
+              <FiAward className="h-4 w-4" /> {card.verified ? `${verified} ✓` : verify}
             </button>
           ) : (
             card.verified && (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-[13px] font-semibold text-white">
-                <FiAward className="h-4 w-4" /> Evidence checked
+                <FiAward className="h-4 w-4" /> {verified}
               </span>
             )
           )}
@@ -480,14 +489,14 @@ export function ZoomCard({
             key={f.key}
             className={cn(
               'rounded-xl px-3.5 py-2.5',
-              f.key === 'gap' ? 'col-span-2 border-2 border-highlight/50! bg-highlight/[0.07]' : f.evidence ? 'bg-highlight/[0.05]' : 'bg-surface-muted/70',
+              f.key === mainField ? 'col-span-2 border-2 border-highlight/50! bg-highlight/[0.07]' : f.evidence ? 'bg-highlight/[0.05]' : 'bg-surface-muted/70',
             )}
           >
             <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-foreground-subtle">
               {f.label}
               {f.evidence && <EvidenceChips ids={card.values[`${f.key}__ev`] ?? ''} />}
             </p>
-            <p className={cn('mt-0.5 leading-snug', f.key === 'gap' ? 'font-serif text-[19px]' : 'text-[14px]')}>{card.values[f.key]}</p>
+            <p className={cn('mt-0.5 leading-snug', f.key === mainField ? 'font-serif text-[19px]' : 'text-[14px]')}>{card.values[f.key]}</p>
           </div>
         ))}
       </div>
